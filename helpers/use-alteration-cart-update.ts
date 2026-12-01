@@ -36,8 +36,8 @@ export function useAlterationCartUpdate (
     return isRemoving.value || isAddingToCart.value;
   });
 
-  async function submit (operation: AlterationCartOperation): Promise<void> {
-    if (operation === 'remove') {
+  async function submit (pendingOperation: AlterationCartOperation): Promise<void> {
+    if (pendingOperation === 'remove') {
       const cartItem = existingCartItem.value;
 
       if (!cartItem) {

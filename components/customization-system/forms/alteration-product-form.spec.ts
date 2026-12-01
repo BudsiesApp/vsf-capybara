@@ -70,7 +70,7 @@ jest.mock('theme/helpers/use-rendered-order-template-refs', () => ({
 }));
 jest.mock('theme/components/customization-system/customization-option.vue', () => ({
   name: 'CustomizationOption',
-  props: ['customization', 'value'],
+  props: ['customization', 'value', 'isDisabled'],
   render: h => h('div')
 }));
 jest.mock('theme/components/molecules/m-form-errors.vue', () => ({
@@ -256,10 +256,16 @@ describe('alteration product form', () => {
     expect(mockAddToCartHandler).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a danger notice and unlocks the button after a server failure', async () => {
-    mockDispatch.mockImplementation(action => action === 'cart/removeItem'
-      ? Promise.resolve({ serverResponses: [{ status: 404 }] })
-      : Promise.resolve());
+  it('shows a danger notice and unlocks the controls after a server failure', async () => {
+    mockDispatch.mockImplementation(action => {
+      if (action === 'cart/removeItem') {
+        mockExistingCartItem.value = undefined;
+
+        return Promise.resolve({ serverResponses: [{ status: 404 }] });
+      }
+
+      return Promise.resolve();
+    });
     const wrapper = await mountForm();
     await selectUpgrades(wrapper, []);
     await submitForm(wrapper);
@@ -271,7 +277,8 @@ describe('alteration product form', () => {
     });
     expect(wrapper.emitted('added-to-cart')).toBeUndefined();
     expect(mockPush).not.toHaveBeenCalled();
-    expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
+    expect(wrapper.findComponent({ name: 'CustomizationOption' }).props('isDisabled')).toBe(false);
+    expect(wrapper.find('button').text()).toBe('Add to Cart');
   });
 
   it('validates and preserves the success flow for a selected upgrade', async () => {
