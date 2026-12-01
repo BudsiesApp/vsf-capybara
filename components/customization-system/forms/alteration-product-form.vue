@@ -150,6 +150,7 @@ import { useAlterationProductCustomizations } from 'theme/helpers/use-alteration
 import { useOrderItemAndAlterationProductMapping } from 'theme/helpers/use-order-item-and-alteration-product-mapping';
 
 import { useAddToCart } from 'theme/helpers/use-add-to-cart';
+import { useAlterationCartUpdate } from 'theme/helpers/use-alteration-cart-update';
 import { useCollapsedCustomizationsView } from 'theme/helpers/use-collapsed-customizations-view';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { getNestedFormRefs, useFormValidation } from 'theme/helpers/use-form-validation';
@@ -399,7 +400,7 @@ export default defineComponent({
       return orderItem.value.quantity;
     });
 
-    const { addToCartHandler, isSubmitting } = useAddToCart(
+    const { addToCartHandler, isSubmitting: isAddingToCart } = useAddToCart(
       alterationProduct,
       quantity,
       customizationState,
@@ -408,9 +409,9 @@ export default defineComponent({
       plushieId.value
     );
 
-    const canAddToCart = computed<boolean>(() => {
-      return selectedOptionValuesIds.value.length !== 0;
-    });
+    const { canAddToCart, hasSelectedUpgrades, isSubmitting, submit } = useAlterationCartUpdate(
+      selectedOptionValuesIds, existingCartItem, addToCartHandler, isAddingToCart
+    );
 
     const hasAvailableUpgrades = computed<boolean>(() => {
       return filteredCustomizations.value.length > 0;
@@ -471,14 +472,25 @@ export default defineComponent({
         return;
       }
 
-      const isValid = await formValidation.validateAndGoToFirstError();
+      if (hasSelectedUpgrades.value) {
+        const isValid = await formValidation.validateAndGoToFirstError();
 
-      if (!isValid) {
-        return;
+        if (!isValid) {
+          return;
+        }
       }
 
       try {
-        await addToCartHandler();
+        const outcome = await submit();
+        if (outcome === 'removed') {
+          applicationStore.dispatch('notification/spawnNotification', {
+            type: 'info',
+            message: applicationI18n.t('Upgrades were removed from the cart').toString(),
+            timeToLive: 10 * 1000,
+            action1: { label: applicationI18n.t('OK') }
+          });
+          return;
+        }
         context.emit('added-to-cart');
 
         const notification = {
