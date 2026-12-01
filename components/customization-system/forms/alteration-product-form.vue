@@ -94,7 +94,7 @@
             <SfButton
               class="_add-to-cart color-primary"
               type="submit"
-              :disabled="!canAddToCart || isSubmitting"
+              :disabled="!canSubmit || isSubmitting"
               v-show="isContentExpanded"
             >
               {{ addToCartButtonText }}
@@ -409,8 +409,11 @@ export default defineComponent({
       plushieId.value
     );
 
-    const { canAddToCart, hasSelectedUpgrades, isSubmitting, submit } = useAlterationCartUpdate(
-      selectedOptionValuesIds, existingCartItem, addToCartHandler, isAddingToCart
+    const { canSubmit, isSubmitting, operation, submit } = useAlterationCartUpdate(
+      selectedOptionValuesIds,
+      existingCartItem,
+      addToCartHandler,
+      isAddingToCart
     );
 
     const hasAvailableUpgrades = computed<boolean>(() => {
@@ -468,21 +471,20 @@ export default defineComponent({
     }
 
     async function onAddToCart () {
-      if (!canAddToCart.value || isSubmitting.value) {
+      const pendingOperation = operation.value;
+
+      if (!pendingOperation || isSubmitting.value) {
         return;
       }
 
-      if (hasSelectedUpgrades.value) {
-        const isValid = await formValidation.validateAndGoToFirstError();
-
-        if (!isValid) {
-          return;
-        }
+      if (pendingOperation === 'save' && !(await formValidation.validateAndGoToFirstError())) {
+        return;
       }
 
       try {
-        const outcome = await submit();
-        if (outcome === 'removed') {
+        await submit(pendingOperation);
+
+        if (pendingOperation === 'remove') {
           applicationStore.dispatch('notification/spawnNotification', {
             type: 'info',
             message: applicationI18n.t('Upgrades were removed from the cart').toString(),
@@ -548,7 +550,7 @@ export default defineComponent({
       ...formValidation,
       addedToCartOptionValueId,
       addToCartButtonText,
-      canAddToCart,
+      canSubmit,
       filteredOptionValues,
       isContentExpanded,
       customizationOption,

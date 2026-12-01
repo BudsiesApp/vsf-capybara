@@ -1,8 +1,11 @@
 import { useStore } from '@vue-storefront/core/application-services';
+import { computed, Ref, ref } from 'vue';
+
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
 import throwServerErrorFromDiffLog from '@vue-storefront/core/modules/cart/helpers/throwServerErrorFromDiffLog';
 import { PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID } from 'src/modules/customization-system';
-import { computed, Ref, ref } from 'vue';
+
+export type AlterationCartOperation = 'save' | 'remove';
 
 export function useAlterationCartUpdate (
   selectedOptionValuesIds: Ref<string[]>,
@@ -12,28 +15,49 @@ export function useAlterationCartUpdate (
 ) {
   const store = useStore();
   const isRemoving = ref(false);
-  const hasSelectedUpgrades = computed(() => selectedOptionValuesIds.value.some(
-    id => id !== PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID
-  ));
-  const canAddToCart = computed(() => !!existingCartItem.value || hasSelectedUpgrades.value);
-  const isSubmitting = computed(() => isRemoving.value || isAddingToCart.value);
+  const hasSelectedUpgrades = computed<boolean>(() => {
+    return selectedOptionValuesIds.value.some(id => id !== PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID);
+  });
+  const operation = computed<AlterationCartOperation | undefined>(() => {
+    if (hasSelectedUpgrades.value) {
+      return 'save';
+    }
 
-  async function submit (): Promise<'removed' | 'added'> {
-    const item = existingCartItem.value;
-    if (item && !hasSelectedUpgrades.value) {
+    if (existingCartItem.value) {
+      return 'remove';
+    }
+
+    return undefined;
+  });
+  const canSubmit = computed<boolean>(() => {
+    return !!operation.value;
+  });
+  const isSubmitting = computed<boolean>(() => {
+    return isRemoving.value || isAddingToCart.value;
+  });
+
+  async function submit (operation: AlterationCartOperation): Promise<void> {
+    if (operation === 'remove') {
+      const cartItem = existingCartItem.value;
+
+      if (!cartItem) {
+        return;
+      }
+
       isRemoving.value = true;
+
       try {
-        const diffLog = await store.dispatch('cart/removeItem', { product: item, removeByParentSku: false });
+        const diffLog = await store.dispatch('cart/removeItem', { product: cartItem, removeByParentSku: false });
         throwServerErrorFromDiffLog(diffLog);
-        return 'removed';
       } finally {
         isRemoving.value = false;
       }
+
+      return;
     }
 
     await addToCartHandler();
-    return 'added';
   }
 
-  return { canAddToCart, hasSelectedUpgrades, isSubmitting, submit };
+  return { canSubmit, isSubmitting, operation, submit };
 }
