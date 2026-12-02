@@ -26,6 +26,12 @@ describe('production time card projection', () => {
     expect(cards.value[2]).toMatchObject({ placeholder: false, data: { isHolidayPeriod: false, slotsLeft: Infinity } });
   });
 
+  it('orders Standard first and Holiday Rush before regular Rush when all turnaround times tie', () => {
+    const rows = [regular, holiday, standard].map(row => ({ ...row, turnaroundTime: 28 }));
+    const cards = useProductionTimeCards(values, ref(rows), prices, ref(true), ref(true));
+    expect(cards.value.map(card => card.data?.optionName)).toEqual(['Standard', 'Holiday Rush', 'Rush']);
+  });
+
   it('hides pre-cutoff sold-out Holiday rows despite other-location availability', () => {
     const rows = [{ ...standard, isHolidayOffer: true }, holiday, ...international];
     const cards = useProductionTimeCards(values, ref<any[]>(rows), prices, ref(true), ref(true));

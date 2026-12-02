@@ -55,7 +55,12 @@ export function useProductionTimeCards (
       if (first !== undefined && second !== undefined && first !== second) return second - first;
       if (first !== undefined && second === undefined) return -1;
       if (first === undefined && second !== undefined) return 1;
-      if (holiday.value && a.data?.isHolidayPeriod !== b.data?.isHolidayPeriod) return a.data?.isHolidayPeriod ? -1 : 1;
+      const aIsStandard = a.value.id === PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID;
+      const bIsStandard = b.value.id === PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID;
+      if (aIsStandard !== bIsStandard) return aIsStandard ? -1 : 1;
+      if (holiday.value && !aIsStandard && a.value.id === b.value.id && a.data?.isHolidayPeriod !== b.data?.isHolidayPeriod) {
+        return a.data?.isHolidayPeriod ? -1 : 1;
+      }
       return a.value.sn - b.value.sn || a.value.id.localeCompare(b.value.id);
     });
   });
