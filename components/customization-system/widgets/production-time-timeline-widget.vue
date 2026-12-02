@@ -11,7 +11,7 @@
     <p
       v-if="isHolidayPeriod && holidayControlsReady"
       class="_location-selector"
-      :class="{ '-single-option': sortedValues.length === 1 }"
+      :class="{ '-single-option': cards.length === 1 }"
     >
       {{ $t('Delivery location:') }}
       <strong>{{ isDomesticHolidayLocation ? $t('United States') : $t('International') }}</strong>
@@ -23,48 +23,54 @@
 
     <ul v-if="!isHolidayPeriod || holidayControlsReady" class="_options-list">
       <li
-        v-for="optionValue in sortedValues"
-        :key="optionValue.id"
+        v-for="card in cards"
+        :key="card.key"
         class="_option"
         :class="{
-          '-selected': isSelected(optionValue),
-          '-disabled': isOptionValueDisabled(optionValue),
-          '-single-option': sortedValues.length === 1
+          '-selected': isCardSelected(card),
+          '-disabled': isCardDisabled(card),
+          '-single-option': cards.length === 1
         }"
       >
         <span
-          v-if="sortedValues.length > 1"
+          v-if="cards.length > 1"
           class="_timeline"
           :class="{
-            '-selected': isSelected(optionValue),
-            '-disabled': isOptionValueDisabled(optionValue)
+            '-selected': isCardSelected(card),
+            '-disabled': isCardDisabled(card)
           }"
           aria-hidden="true"
         >
           <span class="_timeline-mark" />
         </span>
 
-        <label class="_label">
+        <label v-if="!card.placeholder" class="_label">
           <input
             class="_input"
             :type="inputType"
             :name="radioInputName"
-            :value="optionValue.id"
+            :value="card.value.id"
             :aria-describedby="ariaDescribedby"
             :aria-invalid="ariaInvalid"
-            :disabled="isOptionValueDisabled(optionValue)"
-            @click="onInputClick(optionValue)"
+            :disabled="isCardDisabled(card)"
+            @click="onInputClick(card.value)"
             v-model="selectedOption"
           >
 
           <production-time-option-card
             class="_card"
-            :is-disabled="isOptionValueDisabled(optionValue)"
-            :is-fastest-available="isFastestAvailable(optionValue)"
-            :is-selected="isSelected(optionValue)"
-            v-bind="productionTimeOptionCardDataByOptionValueId[optionValue.id]"
+            :is-disabled="isCardDisabled(card)"
+            :is-fastest-available="card.key === fastestCardKey"
+            :is-selected="isCardSelected(card)"
+            v-bind="card.data"
           />
         </label>
+        <production-time-option-card
+          v-else
+          class="_card -placeholder"
+          :is-disabled="true"
+          v-bind="card.data"
+        />
       </li>
     </ul>
 
@@ -100,25 +106,11 @@ import {
   useOptionValuesPrice
 } from 'src/modules/customization-system';
 import { useErrorAccessibility } from 'theme/helpers/use-error-accessibility';
+import { useProductionTimeCards } from 'theme/helpers/use-production-time-cards';
+import { ProductionTimeCardEntry } from '../types/production-time-card-entry.interface';
 
 import ProductionTimeOptionCard from '../production-time-option-card.vue';
-import { ProductionTimeOptionCardData } from '../types/production-time-option-card-data.interface';
 
-function getRushAddonForOptionValue (
-  optionValue: OptionValue,
-  standardAddon: RushAddon | undefined,
-  addonBySku: Record<string, RushAddon>
-): RushAddon | undefined {
-  if (optionValue.id === PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID) {
-    return standardAddon;
-  }
-
-  if (!optionValue.sku) {
-    return;
-  }
-
-  return addonBySku[optionValue.sku];
-}
 
 export default defineComponent({
   name: 'ProductionTimeTimelineWidget',
@@ -196,125 +188,34 @@ export default defineComponent({
       return applicationStore.getters['budsies/getProductRushAddons'](props.productId);
     });
 
-    const productionTimeOptionCardDataByOptionValueId = computed<Record<string, ProductionTimeOptionCardData>>(() => {
-      const dictionary: Record<string, ProductionTimeOptionCardData> = {};
-      const matchingAddons = props.isHolidayPeriod
-        ? productRushAddons.value.filter((addon) => addon.isDomestic === (holidayLocation.value === HolidayDeliveryLocation.DOMESTIC))
-        : productRushAddons.value;
-      const standardAddon = matchingAddons.find((addon) => !addon.id);
-      const addonBySku: Record<string, RushAddon> = {};
-
-      for (const addon of matchingAddons) {
-        if (addon.id) {
-          addonBySku[addon.id] = addon;
-        }
-      }
-
-      for (const optionValue of values.value) {
-        const addon = getRushAddonForOptionValue(
-          optionValue,
-          standardAddon,
-          addonBySku
-        );
-        const price = optionValuePriceDictionary.value[optionValue.id];
-
-        if (!addon || !price) {
-          continue;
-        }
-
-        dictionary[optionValue.id] = {
-          isInTimeForChristmas: props.isHolidayPeriod && addon.isInTimeForChristmas,
-          isHolidayPeriod: props.isHolidayPeriod,
-          optionName: props.isHolidayPeriod ? addon.text : optionValue.name || addon.text,
-          optionValueSku: optionValue.sku || '',
-          price,
-          slotsLeft: typeof addon.slotsLeft === 'number' ? addon.slotsLeft : Infinity,
-          turnaroundTime: addon.turnaroundTime
-        };
-      }
-
-      return dictionary;
+    const isDomesticHolidayLocation = computed<boolean>(() => {
+      return holidayLocation.value === HolidayDeliveryLocation.DOMESTIC;
     });
-
-    const sortedValues = computed<OptionValue[]>(() => {
-      const cardDataByOptionValueId = productionTimeOptionCardDataByOptionValueId.value;
-      let locationValues = values.value;
-
-      if (props.isHolidayPeriod) {
-        locationValues = values.value.filter((optionValue) => !!cardDataByOptionValueId[optionValue.id]);
-      }
-
-      return [...locationValues].sort((a, b) => {
-        const firstCardData = cardDataByOptionValueId[a.id];
-        const secondCardData = cardDataByOptionValueId[b.id];
-        const firstTurnaroundTime = firstCardData?.turnaroundTime;
-        const secondTurnaroundTime = secondCardData?.turnaroundTime;
-
-        if (firstTurnaroundTime !== undefined && secondTurnaroundTime !== undefined) {
-          return secondTurnaroundTime - firstTurnaroundTime;
-        }
-
-        if (firstTurnaroundTime !== undefined) {
-          return -1;
-        }
-
-        if (secondTurnaroundTime !== undefined) {
-          return 1;
-        }
-
-        if (a.sn !== b.sn) {
-          return a.sn - b.sn;
-        }
-
-        return a.id.localeCompare(b.id);
-      });
-    });
+    const cards = useProductionTimeCards(values, productRushAddons, optionValuePriceDictionary, computed(() => props.isHolidayPeriod), isDomesticHolidayLocation);
 
     watch([() => props.reportReadinessBusy, () => props.isHolidayPeriod, holidayControlsReady], ([report, holiday, ready]) => {
       if (report) context.emit('widget-busy-changed', holiday && !ready);
     }, { immediate: true, flush: 'sync' });
     onBeforeUnmount(() => { if (props.reportReadinessBusy) context.emit('widget-busy-changed', false); });
 
-    const fastestAvailableOptionValueId = computed<string | undefined>(() => {
-      if (props.isDisabled) {
-        return;
-      }
+    function isCardPurchasable (card: ProductionTimeCardEntry): boolean {
+      return !card.placeholder && card.data?.slotsLeft !== 0;
+    }
 
-      const cardDataByOptionValueId = productionTimeOptionCardDataByOptionValueId.value;
-      let fastestAvailableOption: OptionValue | undefined;
-      let fastestAvailableTurnaroundTime: number | undefined;
-
-      for (const optionValue of values.value) {
-        const cardData = cardDataByOptionValueId[optionValue.id];
-
-        if (!cardData || cardData.slotsLeft === 0) {
-          continue;
-        }
-
-        if (
-          fastestAvailableTurnaroundTime === undefined ||
-          cardData.turnaroundTime < fastestAvailableTurnaroundTime
-        ) {
-          fastestAvailableOption = optionValue;
-          fastestAvailableTurnaroundTime = cardData.turnaroundTime;
-        }
-      }
-
-      return fastestAvailableOption?.id;
+    const fastestCardKey = computed<string | undefined>(() => {
+      if (props.isDisabled) return undefined;
+      return cards.value.filter((card) => card.data && isCardPurchasable(card))
+        .reduce<ProductionTimeCardEntry | undefined>((fastest, card) => {
+          return !fastest || (card.data?.turnaroundTime ?? Infinity) < (fastest.data?.turnaroundTime ?? Infinity) ? card : fastest;
+        }, undefined)?.key;
     });
 
-    function isOptionValueSoldOut (optionValue: OptionValue): boolean {
-      const cardData = productionTimeOptionCardDataByOptionValueId.value[optionValue.id];
-
-      return !!cardData && cardData.slotsLeft === 0;
+    function isCardDisabled (card: ProductionTimeCardEntry): boolean {
+      return props.isDisabled || !isCardPurchasable(card);
     }
 
-    function isOptionValueDisabled (optionValue: OptionValue): boolean {
-      return props.isDisabled || isOptionValueSoldOut(optionValue);
-    }
-
-    function isFastestAvailable (optionValue: OptionValue): boolean {
-      return optionValue.id === fastestAvailableOptionValueId.value;
+    function isCardSelected (card: ProductionTimeCardEntry): boolean {
+      return !card.placeholder && listWidgetFields.isSelected(card.value);
     }
 
     function onInputClick (optionValue: OptionValue): void {
@@ -329,10 +230,6 @@ export default defineComponent({
       context.emit('input', undefined);
     }
 
-    const isDomesticHolidayLocation = computed<boolean>(() => {
-      return holidayLocation.value === HolidayDeliveryLocation.DOMESTIC;
-    });
-
     function toggleHolidayLocation (): void {
       setLocation(
         isDomesticHolidayLocation.value
@@ -342,16 +239,16 @@ export default defineComponent({
     }
 
     watch(
-      [sortedValues, value, holidayLocationReady, () => props.restorationSettled],
-      ([visibleValues, selectedValue, locationReady, restorationSettled]) => {
+      [cards, value, holidayLocationReady, () => props.restorationSettled],
+      ([visibleCards, selectedValue, locationReady, restorationSettled]) => {
         const selectedOptionValueId = typeof selectedValue === 'string' ? selectedValue : undefined;
 
-        if (!props.isHolidayPeriod || !locationReady || !restorationSettled || !visibleValues.length || visibleValues.some(({ id }) => id === selectedOptionValueId)) {
+        if (!props.isHolidayPeriod || !locationReady || !restorationSettled || !visibleCards.length || visibleCards.some((card) => card.value.id === selectedOptionValueId && isCardPurchasable(card))) {
           return;
         }
 
-        const standardValue = visibleValues.find(({ id }) => id === PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID);
-        if (standardValue) context.emit('input', standardValue.id);
+        const standardCard = visibleCards.find((card) => card.value.id === PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID);
+        if (standardCard) context.emit('input', standardCard.value.id);
       },
       { immediate: true }
     );
@@ -368,13 +265,13 @@ export default defineComponent({
       groupRole,
       holidayControlsReady,
       holidayLocationReady,
-      isFastestAvailable,
-      isOptionValueDisabled,
+      isCardDisabled,
+      isCardSelected,
+      fastestCardKey,
+      cards,
       isDomesticHolidayLocation,
       onInputClick,
-      productionTimeOptionCardDataByOptionValueId,
       radioInputName,
-      sortedValues,
       toggleHolidayLocation,
       ...listWidgetFields
     };
@@ -544,6 +441,7 @@ export default defineComponent({
   }
 
   ._card {
+    &.-placeholder { opacity: 0.6; }
     pointer-events: none;
   }
 
