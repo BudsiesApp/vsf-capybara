@@ -247,7 +247,15 @@ export function useConstructor (plushSkus: PlushSkus) {
         qty: 1,
         product_option: { extension_attributes: { am_giftcard_options: options } }
       };
-      await store.dispatch('cart/addItem', { productToAdd });
+      const diffLog = await store.dispatch('cart/addItem', { productToAdd });
+      // Local validation and the stock check reject the card with an error notification instead of throwing.
+      const rejections = (diffLog?.clientNotifications || []).filter(notification => notification.type === 'error');
+
+      if (rejections.length) {
+        await Promise.all(rejections.map(notification => store.dispatch('notification/spawnNotification', notification)));
+        return;
+      }
+
       await router.push(localizedRoute({ name: 'detailed-cart' }));
     } catch (error) {
       // The cart request already reported a server rejection.

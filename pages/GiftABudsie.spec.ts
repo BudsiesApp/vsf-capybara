@@ -772,6 +772,26 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
+  it('stays on the page with the inputs and shows the error when the cart rejects the card locally', async () => {
+    const wrapper = await renderPage();
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+    const rejection = { type: 'error', message: 'The product is out of stock and cannot be added to the cart!' };
+    mockDispatch.mockImplementation((name: string) =>
+      Promise.resolve(name === 'cart/addItem' ? { clientNotifications: [rejection] } : {})
+    );
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(mockDispatch).toHaveBeenCalledWith('notification/spawnNotification', rejection);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+    expect(wrapper.find('[data-submit]').attributes('disabled')).toBeUndefined();
+    wrapper.destroy();
+  });
+
   it('waits for both story slots and page data without remounting the story components', async () => {
     const emitPageRenderedEvent = require('src/modules/shared').emitPageRenderedEvent as jest.Mock;
     emitPageRenderedEvent.mockClear();
