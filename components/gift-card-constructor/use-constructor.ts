@@ -287,6 +287,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     timezone,
     submitting,
     item,
+    cardProduct,
     designs,
     selectedDesign,
     ready,

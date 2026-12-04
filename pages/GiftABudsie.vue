@@ -109,6 +109,7 @@
 <script lang="ts">
 import { computed, defineComponent } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
+import { htmlDecode } from '@vue-storefront/core/filters';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
@@ -132,6 +133,21 @@ export default defineComponent({
     ConstructorFields,
     ConstructorSummary,
     ConstructorMiniSummary
+  },
+  metaInfo () {
+    const product = this.cardProduct;
+    return {
+      title: htmlDecode(product?.meta_title || product?.name),
+      meta: product?.meta_description
+        ? [
+          {
+            vmid: 'description',
+            name: 'description',
+            content: htmlDecode(product.meta_description)
+          }
+        ]
+        : []
+    };
   },
   async asyncData ({ store }) {
     try {

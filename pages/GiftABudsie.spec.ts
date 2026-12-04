@@ -316,11 +316,23 @@ describe('Gift a Budsie page', () => {
     }
   });
 
-  it('exposes a lazy route', () => {
-    expect(routes.find(route => route.name === 'gift-a-budsie')).toMatchObject({
-      path: '/gift-a-budsie/',
-      component: expect.any(Function)
-    });
+  it('serves the constructor at the gift cards route', async () => {
+    const route = routes.find(item => item.name === 'gift-cards');
+    expect(route).toMatchObject({ path: '/giftcards/', component: expect.any(Function) });
+    expect((await route.component()).default).toBe(GiftABudsie);
+    expect(routes.find(item => item.path === '/gift-a-budsie/')).toBeUndefined();
+  });
+
+  it('takes the page title and description from the gift card product, as the old page did', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: { ...mockProducts.am_gift_card, meta_title: 'Budsies Gift Cards', meta_description: 'Give a Budsie' }
+    };
+    const wrapper = await renderPage();
+    const metaInfo = (wrapper.vm.$options as any).metaInfo.call(wrapper.vm);
+    expect(metaInfo.title).toBe('Budsies Gift Cards');
+    expect(metaInfo.meta).toEqual([{ vmid: 'description', name: 'description', content: 'Give a Budsie' }]);
+    wrapper.destroy();
   });
 
   it('keeps block-root prices and all constructor divs outside phrasing containers', async () => {
