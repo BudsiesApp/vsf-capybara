@@ -1,0 +1,49 @@
+$constructor-card-radius: 6px;
+$constructor-border-width: 1px;
+
+@mixin constructor-form {
+  ._question {
+    --heading-title-font-size: var(--customization-option-label-size, var(--font-base));
+    --heading-title-font-weight: var(--customization-option-label-weight, var(--font-bold));
+    --heading-title-margin: 0;
+
+    &.-required ::v-deep .sf-heading__title::after {
+      color: var(--customization-option-required-field-mark-color);
+      content: "*";
+    }
+  }
+
+  ._help {
+    color: var(--c-text-muted);
+    font-size: var(--customization-option-description-size, var(--font-sm));
+    margin: var(--spacer-2xs) 0 0;
+  }
+
+  ._widget {
+    margin: var(--customization-option-widget-margin, var(--spacer-sm) 0 0);
+  }
+
+  ._block + ._block {
+    margin-top: var(--spacer-lg);
+  }
+}
+
+@mixin constructor-card {
+  border: $constructor-border-width solid var(--c-divider);
+  border-radius: $constructor-card-radius;
+  background: var(--c-white);
+}
+
+@mixin constructor-option {
+  @include constructor-card;
+
+  --radio-container-padding: var(--spacer-sm);
+  --radio-content-margin: 0 0 0 var(--spacer-sm);
+
+  transition: background-color 0.15s, border-color 0.15s;
+
+  &.sf-radio--is-active {
+    border-color: var(--c-primary);
+    background: var(--c-light);
+  }
+}
