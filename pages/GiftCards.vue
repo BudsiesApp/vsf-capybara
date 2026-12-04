@@ -428,7 +428,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         return [];
       }
 
-      return product.gift_card_images_data.map((item) => {
+      return product.gift_card_images_data.filter((item) => [4, 6, 7, 8, 9].includes(Number(item.id))).map((item) => {
         return {
           id: item.id,
           name: item.title,

@@ -40,6 +40,8 @@ const CrossSells = () =>
   import(/* webpackChunkName: "vsf-cross-sells" */ 'theme/pages/CrossSells');
 const GiftCards = () =>
   import(/* webpackChunkName: "vsf-gift-cards" */ 'theme/pages/GiftCards');
+const GiftABudsie = () =>
+  import(/* webpackChunkName: "vsf-gift-a-budsie" */ 'theme/pages/GiftABudsie');
 const CreativityKitProduct = () =>
   import(/* webpackChunkName: "vsf-creativity-kit-product" */ 'theme/pages/CreativityKitProduct');
 const Raffle = () =>
@@ -494,6 +496,7 @@ let routes = [
   },
   { name: 'recover-cart', path: '/alerts/recover/cart/id/:id/code/:code/', component: CartRecovery },
   { name: 'gift-cards', path: '/giftcards/', component: GiftCards },
+  { name: 'gift-a-budsie', path: '/gift-a-budsie/', component: GiftABudsie },
   {
     name: 'giftbox',
     path: '/gift-box/',
