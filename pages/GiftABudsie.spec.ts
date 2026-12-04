@@ -798,9 +798,12 @@ describe('Gift a Budsie page', () => {
     await add.trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
-    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-recipient').setValue('Alex ');
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex ');
+    await wrapper.find('#constructor-recipient').setValue(' Alex Smith ');
     await wrapper.find('#constructor-email').setValue('invalid');
-    await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('#constructor-sender').setValue('Sam Lee ');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await add.trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
@@ -831,7 +834,8 @@ describe('Gift a Budsie page', () => {
             extension_attributes: {
               am_giftcard_options: expect.objectContaining({
                 am_giftcard_amount_custom: 154.95,
-                am_giftcard_recipient_name: 'Alex',
+                am_giftcard_recipient_name: 'Alex Smith',
+                am_giftcard_sender_name: 'Sam Lee',
                 am_giftcard_covers: 'Covers one Budsie, plus shipping to the United States.'
               })
             }

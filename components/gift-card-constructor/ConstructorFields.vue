@@ -23,7 +23,7 @@
           </label>
 
           <SfInput
-            v-model.trim="recipient"
+            v-model="recipient"
             name="constructor-recipient"
             :required="true"
             :placeholder="$t('e.g. Emma')"
@@ -81,7 +81,7 @@
           </label>
 
           <SfInput
-            v-model.trim="sender"
+            v-model="sender"
             name="constructor-sender"
             autocomplete="name"
             :placeholder="$t('e.g. Grandma Sue')"

@@ -237,8 +237,8 @@ export function useConstructor (plushSkus: PlushSkus) {
       const options = makeConstructorCardOptions({
         imageId: designId.value,
         amountCents: amount.value,
-        sender: sender.value,
-        recipient: recipient.value,
+        sender: sender.value.trim(),
+        recipient: recipient.value.trim(),
         email: email.value,
         message: message.value,
         coverage: coverage.value,
