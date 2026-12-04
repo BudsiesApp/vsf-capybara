@@ -15,8 +15,7 @@ import {
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
-import { makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
-import { constructorDesignIds, eligibleConstructorDesigns } from 'src/modules/gift-card/helpers/constructor-designs';
+import { adaptGiftCardImage, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import { constructorCoverage } from 'src/modules/gift-card/helpers/constructor-coverage';
 import {
   ConstructorPlush,
@@ -93,10 +92,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
   const designs = computed(() =>
-    eligibleConstructorDesigns(
-      (cardProduct.value?.gift_card_images_data || []) as GiftCardImage[],
-      constructorDesignIds[plush.value]
-    )
+    ((cardProduct.value?.gift_card_images_data || []) as GiftCardImage[]).map(adaptGiftCardImage)
   );
   watch(
     designs,

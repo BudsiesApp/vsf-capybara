@@ -6,7 +6,6 @@ import { extend } from 'vee-validate';
 import { required, email } from 'vee-validate/dist/rules';
 import { createRenderer } from 'vue-server-renderer';
 import GiftABudsie from './GiftABudsie.vue';
-import { constructorDesignIds } from 'src/modules/gift-card/helpers/constructor-designs';
 import routes from 'theme/router';
 
 const mockPush = jest.fn().mockResolvedValue(undefined);
@@ -882,41 +881,33 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
-  it('retains a design only while it belongs to the selected plush and is assigned', async () => {
-    const previousBudsie = constructorDesignIds.budsie;
-    const previousSelfie = constructorDesignIds.selfie;
-    constructorDesignIds.budsie = [4, 6];
-    constructorDesignIds.selfie = [6];
+  it('offers every assigned design, including only new templates, for both plushes', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
       am_gift_card: {
         ...mockProducts.am_gift_card,
-        gift_card_images_data: [4, 6, 10].map(id => ({
+        gift_card_images_data: [31, 32].map(id => ({
           id,
           title: `Card ${id}`,
           image_path: '/card.png',
           width: 580,
-          height: 259,
+          height: 387,
           elements: []
         }))
       }
     };
     const wrapper = await renderPage();
-    expect((wrapper.vm as any).designId).toBe(4);
+    expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
+    expect((wrapper.vm as any).designId).toBe(31);
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     await wrapper.find('[data-next]').trigger('click');
-    await chooseRadio(wrapper, 'design', '6');
+    await chooseRadio(wrapper, 'design', '32');
     await wrapper.find('[data-edit]').trigger('click');
     await chooseRadio(wrapper, 'plush', 'selfie');
     await Vue.nextTick();
-    expect((wrapper.vm as any).designId).toBe(6);
-    expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([6]);
-    constructorDesignIds.budsie = [4];
-    await chooseRadio(wrapper, 'plush', 'budsie');
-    await Vue.nextTick();
-    expect((wrapper.vm as any).designId).toBe(4);
+    expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
+    expect((wrapper.vm as any).designId).toBe(32);
     wrapper.destroy();
-    constructorDesignIds.budsie = previousBudsie;
-    constructorDesignIds.selfie = previousSelfie;
   });
 
   it('does not value or submit a gift when a configured upgrade product is missing', async () => {
