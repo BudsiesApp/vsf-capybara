@@ -1,0 +1,196 @@
+<template>
+  <div class="constructor-delivery">
+    <SfHeading
+      id="constructor-delivery-label"
+      class="_question -required sf-heading--left sf-heading--no-underline"
+      :level="3"
+      :title="$t('When Should It Arrive?')"
+    />
+
+    <div
+      class="_options _widget"
+      role="group"
+      aria-labelledby="constructor-delivery-label"
+    >
+      <SfRadio
+        v-if="timezoneOptions.length"
+        :selected="delivery"
+        value="christmas"
+        name="delivery"
+        class="_option"
+        @input="delivery = $event"
+      >
+        <template #label>
+          <div class="_option-copy">
+            <strong class="_name">
+              {{ $t('Christmas Morning') }}
+            </strong>
+
+            <span class="_date">
+              {{ deliveryLabel }}
+            </span>
+
+            <span class="_description">
+              {{ $t('We’ll email it to them first thing, their time.') }}
+            </span>
+          </div>
+        </template>
+      </SfRadio>
+
+      <SfRadio
+        :selected="delivery"
+        value="now"
+        name="delivery"
+        class="_option"
+        @input="delivery = $event"
+      >
+        <template #label>
+          <div class="_option-copy">
+            <strong class="_name">
+              {{ $t('Send Now') }}
+            </strong>
+
+            <span class="_date">
+              {{ $t('Arrives in minutes') }}
+            </span>
+
+            <span class="_description">
+              {{ $t('We’ll email it right away as a printable PDF.') }}
+            </span>
+          </div>
+        </template>
+      </SfRadio>
+    </div>
+
+    <validation-provider
+      v-if="value.scheduled"
+      v-slot="{ errors }"
+      slim
+      rules="required"
+      :name="$t('Recipient time zone')"
+    >
+      <div class="_timezone">
+        <label id="constructor-timezone-label">
+          {{ $t('Recipient time zone') }}
+        </label>
+
+        <SfSelect
+          v-model="timezone"
+          name="constructor-timezone"
+          :label="$t('Select their time zone')"
+          label-id="constructor-timezone-label"
+          class="sf-select--underlined"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+          :should-lock-scroll-on-open="isMobile"
+        >
+          <SfSelectOption
+            v-for="zone in timezoneOptions"
+            :key="zone.value"
+            :value="zone.value"
+          >
+            {{ zone.label }}
+          </SfSelectOption>
+        </SfSelect>
+      </div>
+    </validation-provider>
+  </div>
+</template>
+
+<script lang="ts">
+import { computed, defineComponent, PropType } from 'vue';
+import { ValidationProvider } from 'vee-validate';
+import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
+import { useMobileObserver } from 'src/modules/shared';
+import { ConstructorTimezoneOption } from 'src/modules/gift-card/helpers/constructor-timezones';
+import type { CardPersonalization } from './ConstructorFields.vue';
+
+export default defineComponent({
+  name: 'ConstructorDelivery',
+  components: { SfHeading, SfRadio, SfSelect, ValidationProvider },
+  props: {
+    value: {
+      type: Object as PropType<CardPersonalization>,
+      required: true
+    },
+    timezoneOptions: {
+      type: Array as PropType<ConstructorTimezoneOption[]>,
+      required: true
+    },
+    deliveryLabel: {
+      type: String,
+      required: true
+    }
+  },
+  setup (props, { emit }) {
+    const { isMobile } = useMobileObserver();
+    const delivery = computed({
+      get: () => props.value.scheduled ? 'christmas' : 'now',
+      set: (value: string) => emit('input', { ...props.value, scheduled: value === 'christmas' })
+    });
+    const timezone = computed({
+      get: () => props.value.timezone,
+      set: (value: string) => emit('input', { ...props.value, timezone: value })
+    });
+    return { delivery, timezone, isMobile };
+  }
+});
+</script>
+
+<style lang="scss" scoped>
+@import '~@storefront-ui/shared/styles/helpers/breakpoints';
+@import './form';
+
+.constructor-delivery {
+  @include constructor-form;
+
+  ._options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacer-sm);
+  }
+
+  ._option {
+    @include constructor-option;
+
+    --radio-container-align-items: flex-start;
+  }
+
+  ._option-copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-2xs);
+    text-align: left;
+  }
+
+  ._name {
+    font-size: var(--font-base);
+    font-weight: var(--font-semibold);
+  }
+
+  ._date {
+    font-weight: var(--font-medium);
+  }
+
+  ._description {
+    color: var(--c-text-muted);
+    font-size: var(--font-sm);
+  }
+
+  ._timezone {
+    margin-top: var(--spacer-sm);
+
+    label {
+      display: block;
+      font-weight: var(--font-semibold);
+    }
+  }
+
+  @include for-mobile {
+    ._options {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+</style>
