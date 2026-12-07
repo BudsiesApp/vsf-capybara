@@ -5,13 +5,13 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { ProductPrice } from '@vue-storefront/core/helpers/price';
 import { htmlDecode } from '@vue-storefront/core/filters';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
+import { getThumbnailPath, PriceHelper } from '@vue-storefront/core/helpers';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
 import { PERSISTED_CUSTOMER_FIRST_NAME, PERSISTED_CUSTOMER_LAST_NAME } from 'src/modules/persisted-customer-data';
 import {
   adaptConstructorProduct,
-  constructorAmountCents,
+  constructorValuation,
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
@@ -20,7 +20,6 @@ import { constructorCoverage } from 'src/modules/gift-card/helpers/constructor-c
 import {
   ConstructorPlush,
   coverageCountryPhrases,
-  getConstructorShipping,
   shippingCountries
 } from 'src/modules/gift-card/helpers/constructor-shipping';
 import {
@@ -29,14 +28,16 @@ import {
 } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
 import ServerError from 'src/modules/shared/types/server-error';
+import { wholeUnit } from 'src/modules/gift-card/helpers/constructor-money';
+import { ShippingEstimateEntry } from 'src/modules/gift-card/types/GiftCardState';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const giftCardSku = 'am_gift_card';
-export type PlushSkus = Record<ConstructorPlush, string>;
+export type PlushSkus = Record<ConstructorPlush, { bundle: string; shipping: string }>;
 
 export async function loadConstructorProducts (store: any, plushSkus: PlushSkus): Promise<void> {
   const skus = [
-    ...new Set([giftCardSku, ...Object.values(plushSkus), ...Object.values(constructorUpgradeSkus).flat()])
+    ...new Set([giftCardSku, ...Object.values(plushSkus).map(skus => skus.bundle), ...Object.values(constructorUpgradeSkus).flat()])
   ];
   const query = new SearchQuery().applyFilter({ key: 'sku', value: { in: skus } });
   await store.dispatch('product/findProducts', { query, size: skus.length, options: { prefetchGroupProducts: false } });
@@ -88,7 +89,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     }, {})
   );
   const itemFor = (kind: ConstructorPlush) =>
-    adaptConstructorProduct(kind, products.value[plushSkus[kind]], products.value, prices.value);
+    adaptConstructorProduct(kind, products.value[plushSkus[kind].bundle], products.value, prices.value);
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
   const designs = computed(() =>
@@ -105,10 +106,23 @@ export function useConstructor (plushSkus: PlushSkus) {
   );
   const selectedDesign = computed(() => designs.value.find(image => image.id === designId.value));
   const ready = computed(() => !!item.value && !!cardProduct.value && !!selectedDesign.value);
-  const shipping = computed(() => getConstructorShipping(plush.value, quantity.value, country.value));
-  const amount = computed(() =>
-    item.value ? constructorAmountCents(item.value, quantity.value, upgradesEnabled.value, shipping.value) : undefined
-  );
+  const estimateEntry = computed<ShippingEstimateEntry | undefined>(() =>
+    store.getters['giftCard/shippingEstimates'][`${plushSkus[plush.value].shipping}:${country.value}`]);
+  const estimateStatus = computed(() => {
+    const entry = estimateEntry.value;
+    if (!entry || entry.status === 'loading') return 'loading';
+    if (entry.status === 'failed') return 'failed';
+    return entry.estimate.prices[quantity.value] === null ? 'unavailable' : 'ready';
+  });
+  const valuation = computed(() => {
+    const entry = estimateEntry.value;
+    if (!item.value || !entry || entry.status !== 'loaded') return undefined;
+    const shipping = entry.estimate.prices[quantity.value];
+    if (shipping === null) return undefined;
+    return constructorValuation(item.value, quantity.value, upgradesEnabled.value, shipping,
+      entry.estimate.goodsTaxRate, entry.estimate.shippingTaxRate);
+  });
+  const amount = computed(() => valuation.value === undefined ? undefined : valuation.value.value * 100);
   const countryOptions = countries.filter(option => shippingCountries.includes(option.code));
   const coverage = computed(() =>
     constructorCoverage(
@@ -120,18 +134,18 @@ export function useConstructor (plushSkus: PlushSkus) {
       translate
     )
   );
-  const formatCents = (usd: number) =>
-    `${store.getters[GET_ACTIVE_CURRENCY]?.symbol ?? ''}${(
-      usd * store.getters[GET_CURRENCY_EXCHANGE_RATE]
-    ).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const formatDisplay = (usd: number) => PriceHelper.formatPrice(
+    usd * store.getters[GET_CURRENCY_EXCHANGE_RATE], store.getters[GET_ACTIVE_CURRENCY].symbol
+  );
+  const formatCents = (usd: number) => formatDisplay(wholeUnit(usd));
   const finalPrice = (price: { regular: number; special: number | null }) => price.special ?? price.regular;
   const upgradesPrice = computed(() =>
-    (item.value?.upgrades || []).reduce((sum, upgrade) => sum + finalPrice(upgrade.price), 0)
+    (item.value?.upgrades || []).reduce((sum, upgrade) => sum + wholeUnit(finalPrice(upgrade.price)), 0)
   );
   const upgradesRegularAmount = computed(() => {
     const upgrades = item.value?.upgrades || [];
     return upgrades.some(upgrade => upgrade.price.special !== null)
-      ? formatCents(upgrades.reduce((sum, upgrade) => sum + upgrade.price.regular, 0)) : '';
+      ? formatDisplay(upgrades.reduce((sum, upgrade) => sum + wholeUnit(upgrade.price.regular), 0)) : '';
   });
   const descriptionText = (description?: string) =>
     htmlDecode((description || '').replace(/<[^>]*>/g, ' '))
@@ -141,7 +155,10 @@ export function useConstructor (plushSkus: PlushSkus) {
     /^https?:\/\//.test(image) ? image : getThumbnailPath(image, 210, 210, '');
   const plushThumbnail = (image: string) => getThumbnailPath(image, 240, 240, 'product');
 
-  const formattedAmount = computed(() => (amount.value === undefined ? '' : formatCents(amount.value / 100)));
+  const formattedAmount = computed(() => {
+    if (!valuation.value) return '';
+    return formatDisplay(valuation.value.value);
+  });
   const plushOptions = computed(() =>
     (['budsie', 'selfie'] as ConstructorPlush[]).map(id => {
       const catalogItem = itemFor(id);
@@ -183,25 +200,27 @@ export function useConstructor (plushSkus: PlushSkus) {
         key: 'plush',
         label: label(plush.value === 'budsie' ? 'Budsie' : 'Selfie'),
         detail: each(finalPrice(item.value.price)),
-        regular: item.value.price.special !== null ? formatCents(item.value.price.regular * quantity.value) : '',
-        amount: formatCents(finalPrice(item.value.price) * quantity.value)
+        regular: item.value.price.special !== null ? formatDisplay(wholeUnit(item.value.price.regular) * quantity.value) : '',
+        amount: formatDisplay(wholeUnit(finalPrice(item.value.price)) * quantity.value)
       },
       ...(upgradesEnabled.value
         ? item.value.upgrades.map(upgrade => ({
             key: upgrade.option.sku,
             label: label(upgrade.option.name),
             detail: each(finalPrice(upgrade.price)),
-            regular: upgrade.price.special !== null ? formatCents(upgrade.price.regular * quantity.value) : '',
-            amount: formatCents(finalPrice(upgrade.price) * quantity.value)
+            regular: upgrade.price.special !== null ? formatDisplay(wholeUnit(upgrade.price.regular) * quantity.value) : '',
+            amount: formatDisplay(wholeUnit(finalPrice(upgrade.price)) * quantity.value)
           }))
         : []),
-      {
-        key: 'shipping', label: translate('Standard shipping'), amount: formatCents(shipping.value / 100),
+      ...(estimateStatus.value === 'ready' || estimateStatus.value === 'loading' ? [{
+        key: 'shipping', label: translate('Standard shipping'), amount: valuation.value ? formatCents(valuation.value.shipping) : '—',
         detail: translate(multiple ? '{quantity} plushies, to {country}' : 'To {country}', {
           quantity: String(quantity.value), country: destination
         }), regular: ''
       },
-      { key: 'total', label: translate('Gift Card Value'), amount: formattedAmount.value, detail: '', regular: '' }
+      ...(estimateStatus.value === 'loading' || (valuation.value?.tax || 0) > 0
+        ? [{ key: 'tax', label: translate('Tax'), amount: valuation.value ? formatCents(valuation.value.tax) : '—', detail: '', regular: '' }] : []),
+      { key: 'total', label: translate('Gift Card Value'), amount: formattedAmount.value || '—', detail: '', regular: '' }] : [])
     ];
   });
 
@@ -215,6 +234,11 @@ export function useConstructor (plushSkus: PlushSkus) {
   };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
+    const loadEstimates = () => Object.values(plushSkus).forEach(({ shipping: sku }) => {
+      store.dispatch('giftCard/loadShippingEstimate', { sku, countryId: country.value });
+    });
+    loadEstimates();
+    watch(country, loadEstimates);
     timezone.value = normalizeConstructorTimezone(
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -291,13 +315,15 @@ export function useConstructor (plushSkus: PlushSkus) {
     designs,
     selectedDesign,
     ready,
+    estimateStatus,
+    canContinue: computed(() => ready.value && estimateStatus.value === 'ready'),
     amount,
     countryOptions,
     coverage,
     formatCents,
-    upgradesPrice,
+    upgradesPrice: computed(() => formatDisplay(upgradesPrice.value)),
     upgradesRegularAmount,
-    shippingAmount: computed(() => formatCents(shipping.value / 100)),
+    shippingAmount: computed(() => valuation.value ? formatCents(valuation.value.shipping) : ''),
     submit,
     constructorTimezoneOptions,
     deliveryTime,

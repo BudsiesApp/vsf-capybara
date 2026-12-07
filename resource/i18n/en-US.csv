@@ -1349,3 +1349,5 @@
 "Your Gift","Your Gift"
 "e.g. Emma","e.g. Emma"
 "e.g. Grandma Sue","e.g. Grandma Sue"
+"Sorry, we currently don't ship to {country}.","Sorry, we currently don't ship to {country}."
+"Shipping rates couldn't be loaded. Please try again.","Shipping rates couldn't be loaded. Please try again."

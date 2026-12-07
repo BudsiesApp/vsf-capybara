@@ -20,9 +20,10 @@
           class="_field"
           :style="fieldStyle(field)"
         >
-          <div :style="field.css">
-            {{ fieldText(field.name) }}
-          </div>
+          <div
+            :style="field.css"
+            v-text="fieldText(field.name)"
+          />
         </div>
       </div>
     </div>

@@ -58,7 +58,15 @@
         />
       </div>
 
+      <p v-if="status === 'failed'" role="alert">
+        {{ $t("Shipping rates couldn't be loaded. Please try again.") }}
+      </p>
+      <p v-if="status === 'unavailable'" role="alert">
+        {{ $t("Sorry, we currently don't ship to {country}.", { country }) }}
+      </p>
+
       <i18n
+        v-if="status === 'ready'"
         :path="note"
         tag="div"
         class="_note"
@@ -109,6 +117,8 @@ export default defineComponent({
   name: 'ConstructorSummary',
   components: { SfButton, SfHeading, ConstructorPrice },
   props: {
+    status: { type: String, required: true },
+    country: { type: String, required: true },
     rows: {
       type: Array as PropType<SummaryRow[]>,
       required: true

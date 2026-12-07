@@ -39,7 +39,7 @@
           :plush-options="plushOptions"
           :country-options="countryOptions"
           :upgrades="upgradeOptions"
-          :upgrades-amount="formatCents(upgradesPrice)"
+          :upgrades-amount="upgradesPrice"
           :upgrades-regular-amount="upgradesRegularAmount"
           :shipping-label="shippingLabel"
           :shipping-amount="shippingAmount"
@@ -66,7 +66,7 @@
           :timezone-options="constructorTimezoneOptions"
           :delivery-label="deliveryLabel"
           :message-placeholder="messagePlaceholder"
-          :ready="ready"
+          :ready="canContinue"
           :submitting="submitting"
           :amount="formattedAmount"
           @submit="submit"
@@ -82,7 +82,9 @@
           :plush="notePlush"
           :quantity="quantity"
           :step="step"
-          :ready="ready"
+          :ready="canContinue"
+          :status="estimateStatus"
+          :country="countryName"
           :amount="formattedAmount"
           @next="step = 2"
         />
@@ -121,7 +123,10 @@ import ConstructorMiniSummary from 'theme/components/gift-card-constructor/Const
 import { useConstructorCopy } from 'theme/components/gift-card-constructor/use-constructor-copy';
 import { loadConstructorProducts, useConstructor } from 'theme/components/gift-card-constructor/use-constructor';
 
-const plushSkus = { budsie: 'CustomBudsie1_bundle', selfie: 'CustomSelfie_bundle' };
+const plushSkus = {
+  budsie: { bundle: 'CustomBudsie1_bundle', shipping: 'simpleBudsie' },
+  selfie: { bundle: 'CustomSelfie_bundle', shipping: 'simpleSelfie' }
+};
 
 export default defineComponent({
   name: 'GiftABudsie',

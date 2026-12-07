@@ -48,6 +48,7 @@ describe('indexed gift card preview', () => {
     expect(wrapper.findAll('img')).toHaveLength(1);
     expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>');
     expect(wrapper.text()).toContain('$468.90');
+    expect(wrapper.findAll('._field').at(1).find('div').element.textContent).toBe('$468.90');
     expect(wrapper.text()).toContain('XXXX-XXXX-XXXX');
     expect(wrapper.find('._coverage').text()).toBe('Covers one Budsie.');
     await wrapper.setProps({ recipient: 'Alex' });
