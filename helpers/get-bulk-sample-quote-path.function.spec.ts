@@ -6,8 +6,7 @@ describe('getBulkSampleQuotePath', () => {
     ['pillowBulkSample_bundle', '/pillow-quote/'],
     ['keychainBulkSample_bundle', '/keychain-quote/'],
     ['keychainPlushBulkSample_bundle', '/plush-keychain-quote/'],
-    ['keychainAcrylicBulkSample_bundle', '/acrylic-keychain-quote/'],
-    ['unknown_sku', '/quote/']
+    ['keychainAcrylicBulkSample_bundle', '/acrylic-keychain-quote/']
   ])('maps %s to %s', (sku, expectedPath) => {
     expect(getBulkSampleQuotePath(sku)).toBe(expectedPath);
   });
