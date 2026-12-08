@@ -94,6 +94,40 @@
           </div>
         </validation-provider>
 
+        <validation-provider
+          :rules="{ required: { allowFalse: false } }"
+          :name="$t('Bulk pricing estimate')"
+          v-slot="{ errors }"
+          tag="div"
+          class="_agreement-container"
+        >
+          <SfCheckbox
+            class="_pricing-estimate-confirmation"
+            :disabled="isDisabled"
+            v-model="pricingEstimateReceived"
+          >
+            <template #label>
+              <span>
+                {{ $t("I received a bulk pricing estimate. (if you have not received a quote yet, please") }}
+
+                <a href="/quote/" target="_blank">{{
+                  $t("request a quote")
+                }}</a>
+
+                {{
+                  $t(
+                    "before ordering a prototype, so you know your bulk pricing estimate upfront. A prototype order doesn't commit you to a bulk order.)"
+                  )
+                }}
+              </span>
+            </template>
+          </SfCheckbox>
+
+          <div class="_error-text">
+            {{ errors[0] }}
+          </div>
+        </validation-provider>
+
         <m-form-errors
           class="_form-errors"
           :form-errors="formErrors"
@@ -384,6 +418,7 @@ export default defineComponent({
       productPurchaseFlow.value
     );
     const agreement = ref<boolean>(false);
+    const pricingEstimateReceived = ref<boolean>(false);
 
     const shouldMakeAnother = ref<boolean>(false);
 
@@ -495,6 +530,7 @@ export default defineComponent({
       ...formValidation,
       ...useBulkImagesUpload(),
       agreement,
+      pricingEstimateReceived,
       availableCustomizations,
       availableOptionCustomizations,
       bottomStorySlug,
@@ -655,7 +691,8 @@ export default defineComponent({
     margin: var(--spacer-sm) auto 0;
   }
 
-  ._agreement {
+  ._agreement,
+  ._pricing-estimate-confirmation {
     margin-top: var(--spacer-xl);
     font-size: var(--font-sm);
     text-align: start;
@@ -672,6 +709,10 @@ export default defineComponent({
         }
       }
     }
+  }
+
+  ._pricing-estimate-confirmation {
+    margin-top: var(--spacer-sm);
   }
 
   @media (min-width: $tablet-min) {
