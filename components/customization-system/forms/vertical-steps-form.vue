@@ -110,7 +110,7 @@
               <span>
                 {{ $t("I received a bulk pricing estimate. (if you have not received a quote yet, please") }}
 
-                <a :href="bulkSampleQuotePath" target="_blank">{{
+                <a href="/quote/" target="_blank">{{
                   $t("request a quote")
                 }}</a>
 
@@ -209,7 +209,6 @@ import {
   useAdditionalContent
 } from '@vue-storefront/core/additional-content';
 
-import { getBulkSampleQuotePath } from 'theme/helpers/get-bulk-sample-quote-path.function';
 import { useAddToCart } from 'theme/helpers/use-add-to-cart';
 import { useBulkImagesUpload } from 'theme/helpers/use-bulk-images-upload';
 import { useComponentUnmountedChecker } from 'theme/helpers/use-component-unmounted-checker';
@@ -420,9 +419,6 @@ export default defineComponent({
     );
     const agreement = ref<boolean>(false);
     const pricingEstimateReceived = ref<boolean>(false);
-    const bulkSampleQuotePath = computed<string>(() => {
-      return getBulkSampleQuotePath(product.value.sku);
-    });
 
     const shouldMakeAnother = ref<boolean>(false);
 
@@ -538,7 +534,6 @@ export default defineComponent({
       availableCustomizations,
       availableOptionCustomizations,
       bottomStorySlug,
-      bulkSampleQuotePath,
       customizationAvailableOptionValues,
       customizationOptionValue,
       customizationOption,
