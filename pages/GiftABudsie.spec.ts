@@ -297,10 +297,10 @@ async function renderPage () {
 describe('Gift a Budsie page', () => {
   beforeEach(() => {
     const makeEntry = (prices: number[]) => ({
-      status: 'loaded', estimate: { goodsTaxRate: 0, shippingTaxRate: 0,
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0,
         prices: Object.fromEntries(prices.map((price, index) => [index + 1, price])) }
     });
-    Vue.set(mockGetters, 'giftCard/shippingEstimates', {
+    Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {
       'simpleBudsie:US': makeEntry([1595, 2290, 2985, 3580, 4175]),
       'simpleSelfie:US': makeEntry([695, 895, 1595, 1795, 1895]),
       'simpleBudsie:CA': makeEntry([2795, 3490, 6090, 6685, 7280]),
@@ -340,8 +340,8 @@ describe('Gift a Budsie page', () => {
     expect(routes.find(item => item.path === '/gift-a-budsie/')).toBeUndefined();
   });
 
-  it('distinguishes loading, failed, unavailable and available shipping estimates', async () => {
-    const entries = mockGetters['giftCard/shippingEstimates'];
+  it('distinguishes loading, failed, unavailable and available shipping and tax rates', async () => {
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
     Vue.set(entries, 'simpleBudsie:US', { status: 'loading' });
     const wrapper = await renderPage();
@@ -355,22 +355,22 @@ describe('Gift a Budsie page', () => {
     expect(summary().text()).toContain("Shipping rates couldn't be loaded. Please try again.");
     expect(summary().findAll('button')).toHaveLength(1);
     expect(wrapper.find('._error').exists()).toBe(false);
-    Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', estimate: { ...loaded.estimate, prices: { ...loaded.estimate.prices, 1: null } } });
+    Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: null } } });
     await Vue.nextTick();
     expect(summary().text()).toContain("Sorry, we currently don't ship to United States.");
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     expect(summary().text()).toContain('$301');
-    expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingEstimate')).toHaveLength(2);
+    expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(2);
     wrapper.destroy();
   });
 
   it('converts the USD value and rows normally while preserving the USD preview', async () => {
     mockGetters['currency/getCurrencyExchangeRate'] = 0.86;
     mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
-    const entries = mockGetters['giftCard/shippingEstimates'];
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleSelfie:US'];
-    Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', estimate: { ...loaded.estimate, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
+    Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'plush', 'selfie');
     const amounts = wrapper.find('.constructor-summary').findAll('._row ._price').wrappers.map(price => price.text());
@@ -378,7 +378,7 @@ describe('Gift a Budsie page', () => {
     expect(wrapper.find('._shipping').text()).toContain('€6.02');
     expect(wrapper.find('._note').text()).toContain('€132.44');
     expect((wrapper.vm as any).amount).toBe(15400);
-    expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingEstimate')).toHaveLength(2);
+    expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(2);
     await wrapper.find('[data-next]').trigger('click');
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('€132.44');
     expect(wrapper.find('[data-submit]').text()).toContain('€132.44');
@@ -404,9 +404,9 @@ describe('Gift a Budsie page', () => {
   });
 
   it('converts USD row totals independently and accepts normal one-cent display gaps', async () => {
-    const entries = mockGetters['giftCard/shippingEstimates'];
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleSelfie:US'];
-    Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', estimate: { ...loaded.estimate, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
+    Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
     mockGetters['currency/getCurrencyExchangeRate'] = 0.861;
     mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
     const wrapper = await renderPage();
@@ -427,10 +427,10 @@ describe('Gift a Budsie page', () => {
   });
 
   it('only dispatches on country changes and ignores old-country responses', async () => {
-    const entries = mockGetters['giftCard/shippingEstimates'];
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
     Vue.set(entries, 'simpleBudsie:CA', { status: 'failed' });
     const wrapper = await renderPage();
-    const calls = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingEstimate');
+    const calls = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
     expect(calls()).toHaveLength(2);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
@@ -444,7 +444,7 @@ describe('Gift a Budsie page', () => {
     expect(wrapper.text()).toContain("Shipping rates couldn't be loaded. Please try again.");
     await selectValue(wrapper, 'constructor-country', 'US');
     expect(calls()).toHaveLength(6);
-    Vue.set(entries, 'simpleBudsie:CA', { status: 'loaded', estimate: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 99900, 2: 99900 } } });
+    Vue.set(entries, 'simpleBudsie:CA', { status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 99900, 2: 99900 } } });
     await Vue.nextTick();
     expect(wrapper.find('.constructor-summary').text()).not.toContain('999');
     Vue.set(entries, 'simpleBudsie:CA', { status: 'failed' });
@@ -576,7 +576,7 @@ describe('Gift a Budsie page', () => {
     mockGetters['backend-settings/getSettingByCompositeKey'] = (key: string) =>
       key === 'giftCard' ? mockSettings : undefined;
     mockGetters['product/getProductBySkuDictionary'] = {};
-    mockGetters['giftCard/shippingEstimates'] = {};
+    mockGetters['giftCard/shippingAndTaxRates'] = {};
     mockGetters['user/isLoggedIn'] = true;
     mockGetters['persistedCustomerData/firstName'] = 'Sam';
     mockGetters['persistedCustomerData/lastName'] = 'Example';
@@ -593,7 +593,7 @@ describe('Gift a Budsie page', () => {
       expect(html).toContain('Selfie');
       expect(html).toContain('—');
       expect(html).not.toContain('$155');
-      expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingEstimate')).toHaveLength(0);
+      expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(0);
       const serverPage = document.createElement('div');
       serverPage.innerHTML = html;
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');

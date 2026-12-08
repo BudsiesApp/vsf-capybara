@@ -29,7 +29,7 @@ import {
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
 import ServerError from 'src/modules/shared/types/server-error';
 import { wholeUnit } from 'src/modules/gift-card/helpers/constructor-money';
-import { ShippingEstimateEntry } from 'src/modules/gift-card/types/GiftCardState';
+import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardState';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const giftCardSku = 'am_gift_card';
@@ -106,21 +106,21 @@ export function useConstructor (plushSkus: PlushSkus) {
   );
   const selectedDesign = computed(() => designs.value.find(image => image.id === designId.value));
   const ready = computed(() => !!item.value && !!cardProduct.value && !!selectedDesign.value);
-  const estimateEntry = computed<ShippingEstimateEntry | undefined>(() =>
-    store.getters['giftCard/shippingEstimates'][`${plushSkus[plush.value].shipping}:${country.value}`]);
-  const estimateStatus = computed(() => {
-    const entry = estimateEntry.value;
+  const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
+    store.getters['giftCard/shippingAndTaxRates'][`${plushSkus[plush.value].shipping}:${country.value}`]);
+  const ratesStatus = computed(() => {
+    const entry = ratesEntry.value;
     if (!entry || entry.status === 'loading') return 'loading';
     if (entry.status === 'failed') return 'failed';
-    return entry.estimate.prices[quantity.value] === null ? 'unavailable' : 'ready';
+    return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
   const valuation = computed(() => {
-    const entry = estimateEntry.value;
+    const entry = ratesEntry.value;
     if (!item.value || !entry || entry.status !== 'loaded') return undefined;
-    const shipping = entry.estimate.prices[quantity.value];
+    const shipping = entry.rates.prices[quantity.value];
     if (shipping === null) return undefined;
     return constructorValuation(item.value, quantity.value, upgradesEnabled.value, shipping,
-      entry.estimate.goodsTaxRate, entry.estimate.shippingTaxRate);
+      entry.rates.goodsTaxRate, entry.rates.shippingTaxRate);
   });
   const amount = computed(() => valuation.value === undefined ? undefined : valuation.value.value * 100);
   const countryOptions = countries.filter(option => shippingCountries.includes(option.code));
@@ -212,13 +212,13 @@ export function useConstructor (plushSkus: PlushSkus) {
             amount: formatDisplay(wholeUnit(finalPrice(upgrade.price)) * quantity.value)
           }))
         : []),
-      ...(estimateStatus.value === 'ready' || estimateStatus.value === 'loading' ? [{
+      ...(ratesStatus.value === 'ready' || ratesStatus.value === 'loading' ? [{
         key: 'shipping', label: translate('Standard shipping'), amount: valuation.value ? formatCents(valuation.value.shipping) : '—',
         detail: translate(multiple ? '{quantity} plushies, to {country}' : 'To {country}', {
           quantity: String(quantity.value), country: destination
         }), regular: ''
       },
-      ...(estimateStatus.value === 'loading' || (valuation.value?.tax || 0) > 0
+      ...(ratesStatus.value === 'loading' || (valuation.value?.tax || 0) > 0
         ? [{ key: 'tax', label: translate('Tax'), amount: valuation.value ? formatCents(valuation.value.tax) : '—', detail: '', regular: '' }] : []),
       { key: 'total', label: translate('Gift Card Value'), amount: formattedAmount.value || '—', detail: '', regular: '' }] : [])
     ];
@@ -234,11 +234,11 @@ export function useConstructor (plushSkus: PlushSkus) {
   };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
-    const loadEstimates = () => Object.values(plushSkus).forEach(({ shipping: sku }) => {
-      store.dispatch('giftCard/loadShippingEstimate', { sku, countryId: country.value });
+    const loadRates = () => Object.values(plushSkus).forEach(({ shipping: sku }) => {
+      store.dispatch('giftCard/loadShippingAndTaxRates', { sku, countryId: country.value });
     });
-    loadEstimates();
-    watch(country, loadEstimates);
+    loadRates();
+    watch(country, loadRates);
     timezone.value = normalizeConstructorTimezone(
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
@@ -315,8 +315,8 @@ export function useConstructor (plushSkus: PlushSkus) {
     designs,
     selectedDesign,
     ready,
-    estimateStatus,
-    canContinue: computed(() => ready.value && estimateStatus.value === 'ready'),
+    ratesStatus,
+    canContinue: computed(() => ready.value && ratesStatus.value === 'ready'),
     amount,
     countryOptions,
     coverage,

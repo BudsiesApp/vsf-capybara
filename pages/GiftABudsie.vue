@@ -83,7 +83,7 @@
           :quantity="quantity"
           :step="step"
           :ready="canContinue"
-          :status="estimateStatus"
+          :rates-status="ratesStatus"
           :country="countryName"
           :amount="formattedAmount"
           @next="step = 2"
