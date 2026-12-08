@@ -11,6 +11,7 @@ export class PlushSamplePage extends VerticalStepsProductPage {
   public readonly CUSTOMER_TYPE_CUSTOMIZATION_OPTION_LABEL = 'Which of the following best describes you?';
   public readonly EMAIL_CUSTOMIZATION_OPTION_LABEL = 'Enter your email address';
   public readonly AGREEMENT_CHECKBOX_SELECTOR = '.sf-checkbox._agreement label';
+  public readonly PRICING_ESTIMATE_CHECKBOX_SELECTOR = '.sf-checkbox._pricing-estimate-confirmation .sf-checkbox__checkmark';
 
   public constructor (
     public readonly page: Page,
@@ -25,7 +26,8 @@ export class PlushSamplePage extends VerticalStepsProductPage {
   public async fillRequiredFields (
     name = 'Test name',
     email = 'test@test.test',
-    description = 'Test description'
+    description = 'Test description',
+    confirmPricingEstimate = true
   ): Promise<void> {
     await this.customizableProductPage.fillCustomizationImageValue(this.UPLOAD_PHOTO_CUSTOMIZATION_OPTION_LABEL);
 
@@ -42,6 +44,9 @@ export class PlushSamplePage extends VerticalStepsProductPage {
     await this.customizableProductPage.fillCustomizationTextValue(this.descriptionCustomizationOptionValue, description);
     await this.customizableProductPage.fillCustomizationTextValue(this.EMAIL_CUSTOMIZATION_OPTION_LABEL, email);
     await this.customizableProductPage.page.locator(this.AGREEMENT_CHECKBOX_SELECTOR).click();
+    if (confirmPricingEstimate) {
+      await this.customizableProductPage.page.locator(this.PRICING_ESTIMATE_CHECKBOX_SELECTOR).click();
+    }
   }
 
   public async goto (): Promise<void> {

@@ -8,6 +8,7 @@ const DESCRIPTION_CUSTOMIZATION_OPTION_VALUE = 'Describe Your Bulk Pillow Sample
 const CUSTOMER_TYPE_CUSTOMIZATION_OPTION_LABEL = 'Which of the following best describes you?';
 const EMAIL_CUSTOMIZATION_OPTION_LABEL = 'Enter your email address';
 const AGREEMENT_CHECKBOX_SELECTOR = '.sf-checkbox._agreement label';
+const PRICING_ESTIMATE_CHECKBOX_SELECTOR = '.sf-checkbox._pricing-estimate-confirmation .sf-checkbox__checkmark';
 
 const PRODUCT_NAME = 'Bulk Pillow Sample';
 const NAME_TEXT = 'Test name';
@@ -25,6 +26,7 @@ async function fillRequiredFields (customizableProductPage: CustomizableProductP
   await customizableProductPage.fillCustomizationTextValue(DESCRIPTION_CUSTOMIZATION_OPTION_VALUE, DESCRIPTION_TEXT);
   await customizableProductPage.fillCustomizationTextValue(EMAIL_CUSTOMIZATION_OPTION_LABEL, TEST_EMAIL);
   await customizableProductPage.page.locator(AGREEMENT_CHECKBOX_SELECTOR).click();
+  await customizableProductPage.page.locator(PRICING_ESTIMATE_CHECKBOX_SELECTOR).click();
 }
 
 test('form layout is correct', async ({ customizableProductPage, page, verticalStepsProductPage }) => {
@@ -39,6 +41,7 @@ test('form layout is correct', async ({ customizableProductPage, page, verticalS
 
   const emailWidget = customizableProductPage.getCustomizationWidgetByLabel(EMAIL_CUSTOMIZATION_OPTION_LABEL);
   const agreementCheckbox = page.locator(AGREEMENT_CHECKBOX_SELECTOR);
+  const pricingEstimateCheckbox = page.locator(PRICING_ESTIMATE_CHECKBOX_SELECTOR);
 
   await expect(uploadPhotoWidget).toBeVisible();
   await expect(sizeWidget).toBeVisible();
@@ -48,6 +51,7 @@ test('form layout is correct', async ({ customizableProductPage, page, verticalS
 
   await expect(emailWidget).toBeVisible();
   await expect(agreementCheckbox).toBeVisible();
+  await expect(pricingEstimateCheckbox).toBeVisible();
 });
 
 test('form errors displayed correctly', async ({ verticalStepsProductPage, customizableProductPage }) => {
@@ -86,6 +90,7 @@ test('product can be edited', async ({ cartPage, customizableProductPage }) => {
   await customizableProductPage.fillCustomizationTextValue(DESCRIPTION_CUSTOMIZATION_OPTION_VALUE, UPDATED_DESCRIPTION_TEXT);
 
   await customizableProductPage.page.locator(AGREEMENT_CHECKBOX_SELECTOR).click();
+  await customizableProductPage.page.locator(PRICING_ESTIMATE_CHECKBOX_SELECTOR).click();
 
   await customizableProductPage.addToCartAndVerifyResponse();
   await cartPage.waitPageToBeVisible();

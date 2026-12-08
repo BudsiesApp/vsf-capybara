@@ -16,6 +16,7 @@ test('form layout is correct', async ({ customizableProductPage, page, verticalS
 
   const emailWidget = customizableProductPage.getCustomizationWidgetByLabel(plushSamplePage.EMAIL_CUSTOMIZATION_OPTION_LABEL);
   const agreementCheckbox = page.locator(plushSamplePage.AGREEMENT_CHECKBOX_SELECTOR);
+  const pricingEstimateCheckbox = page.locator(plushSamplePage.PRICING_ESTIMATE_CHECKBOX_SELECTOR);
 
   await expect(uploadPhotoWidget).toBeVisible();
   await expect(sizeWidget).toBeVisible();
@@ -26,11 +27,28 @@ test('form layout is correct', async ({ customizableProductPage, page, verticalS
 
   await expect(emailWidget).toBeVisible();
   await expect(agreementCheckbox).toBeVisible();
+  await expect(pricingEstimateCheckbox).toBeVisible();
 });
 
 test('form errors displayed correctly', async ({ verticalStepsProductPage, customizableProductPage }) => {
   await customizableProductPage.addToCart();
   await expect(verticalStepsProductPage.formErrors).toBeVisible();
+});
+
+test('add to cart is blocked without the pricing estimate confirmation', async ({ customizableProductPage, page, plushSamplePage }) => {
+  await plushSamplePage.fillRequiredFields(undefined, undefined, undefined, false);
+
+  let isAddToCartRequested = false;
+  page.on('request', request => {
+    if (request.url().includes(customizableProductPage.ADD_TO_CART_API_RESOURCE)) {
+      isAddToCartRequested = true;
+    }
+  });
+
+  await customizableProductPage.addToCart();
+
+  await expect(page.locator('._pricing-estimate-confirmation ~ ._error-text')).toBeVisible();
+  expect(isAddToCartRequested).toBe(false);
 });
 
 test('product added to cart successfully', async ({ cartPage, customizableProductPage, plushSamplePage }) => {
@@ -64,6 +82,7 @@ test('product can be edited', async ({ cartPage, customizableProductPage, plushS
   await customizableProductPage.fillCustomizationTextValue(plushSamplePage.descriptionCustomizationOptionValue, UPDATED_DESCRIPTION_TEXT);
 
   await customizableProductPage.page.locator(plushSamplePage.AGREEMENT_CHECKBOX_SELECTOR).click();
+  await customizableProductPage.page.locator(plushSamplePage.PRICING_ESTIMATE_CHECKBOX_SELECTOR).click();
 
   await customizableProductPage.addToCartAndVerifyResponse();
   await cartPage.waitPageToBeVisible();
