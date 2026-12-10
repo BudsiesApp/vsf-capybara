@@ -32,6 +32,7 @@
       </div>
 
       <SfHeading
+        v-if="ratesStatus !== 'amount'"
         class="_card-title sf-heading--left sf-heading--no-underline"
         :level="3"
         :title="$t('What the Card Covers')"
@@ -91,7 +92,7 @@
         type="button"
         class="_next color-primary sf-button--full-width"
         data-next
-        :disabled="!ready"
+        :aria-disabled="!ready"
         @click="$emit('next')"
       >
         {{ $t('Next: Personalize') }}

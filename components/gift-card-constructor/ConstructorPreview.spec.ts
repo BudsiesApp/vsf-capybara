@@ -3,6 +3,7 @@ import ConstructorPreview from './ConstructorPreview.vue';
 import { adaptGiftCardImage } from 'src/modules/gift-card/helpers/amasty-contract';
 
 jest.mock('@vue-storefront/core/helpers', () => ({ getThumbnailPath: (path: string) => path }));
+jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 (global as any).ResizeObserver = class {
   public observe () {}
@@ -50,13 +51,13 @@ describe('indexed gift card preview', () => {
     expect(wrapper.text()).toContain('$468.90');
     expect(wrapper.findAll('._field').at(1).find('div').element.textContent).toBe('$468.90');
     expect(wrapper.text()).toContain('XXXX-XXXX-XXXX');
-    expect(wrapper.find('._coverage').text()).toBe('Covers one Budsie.');
+    expect(wrapper.find('._coverage').exists()).toBe(false);
     await wrapper.setProps({ recipient: 'Alex' });
     expect(wrapper.find('._field').text()).toBe('Alex');
     wrapper.destroy();
   });
 
-  it('uses the coverage element when present', () => {
+  it('ignores the coverage element when present', () => {
     const template = adaptGiftCardImage({
       id: 4,
       title: 'Card',
@@ -67,7 +68,20 @@ describe('indexed gift card preview', () => {
     });
     const wrapper = mount(ConstructorPreview, { propsData: { template, coverage: 'Coverage text', balance: 100 } });
     expect(wrapper.find('._coverage').exists()).toBe(false);
-    expect(wrapper.find('._field').text()).toBe('Coverage text');
+    expect(wrapper.find('._field').text()).toBe('');
+    wrapper.destroy();
+  });
+
+  it('replaces and restores each independent placeholder', async () => {
+    const template = adaptGiftCardImage({ id: 99, title: 'Card', image_path: '/card.png', width: 580, height: 259,
+      elements: ['to', 'message', 'from'].map(name => ({ name, pos_x: 0, pos_y: 0, width: 100, height: 50 })) });
+    const wrapper = mount(ConstructorPreview, { propsData: { template, balance: 5000 } });
+    const texts = () => wrapper.findAll('._field').wrappers.map(field => field.text());
+    expect(texts()).toEqual(['Recipient name', 'Your message', 'Sender name']);
+    await wrapper.setProps({ recipient: 'Alex', message: 'Hello', sender: 'Sam' });
+    expect(texts()).toEqual(['Alex', 'Hello', 'Sam']);
+    await wrapper.setProps({ recipient: '', message: '', sender: '' });
+    expect(texts()).toEqual(['Recipient name', 'Your message', 'Sender name']);
     wrapper.destroy();
   });
 

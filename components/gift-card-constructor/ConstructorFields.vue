@@ -33,7 +33,19 @@
         </div>
       </validation-provider>
 
+      <label class="-full">
+        <input v-model="emailToMe" type="checkbox">
+        {{ $t("Email it to me instead — I'll give it in person") }}
+      </label>
+      <validation-provider v-if="value.emailToMe" v-slot="{ errors }" slim rules="required|email" :name="$t('Your email')">
+        <div ref="buyerEmailAnchor" class="_form-field">
+          <label for="constructor-buyer-email" class="-required">{{ $t('Your email') }}</label>
+          <SfInput v-model.trim="buyerEmail" name="constructor-buyer-email" type="email" autocomplete="email" :required="true" :valid="!errors.length" :error-message="errors[0]" />
+        </div>
+      </validation-provider>
+
       <validation-provider
+        v-if="!value.emailToMe"
         v-slot="{ errors }"
         slim
         rules="required|email"
@@ -127,6 +139,8 @@
       <constructor-delivery
         :value="value"
         :timezone-options="timezoneOptions"
+        :christmas-available="christmasAvailable"
+        :date-error="dateError"
         :delivery-label="deliveryLabel"
         @input="$emit('input', $event)"
       />
@@ -149,16 +163,19 @@ import { computed, defineComponent, PropType, ref, shallowRef } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
-import { ConstructorTimezoneOption } from 'src/modules/gift-card/helpers/constructor-timezones';
+import { ConstructorTimezoneOption, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
 
 export interface CardPersonalization {
   recipient: string;
   email: string;
+  emailToMe: boolean;
+  buyerEmail: string;
   sender: string;
   message: string;
-  scheduled: boolean;
+  delivery: 'now' | 'christmas' | 'date';
+  deliveryDate: string;
   timezone: string;
 }
 
@@ -181,6 +198,10 @@ export default defineComponent({
     timezoneOptions: {
       type: Array as PropType<ConstructorTimezoneOption[]>,
       required: true
+    },
+    christmasAvailable: {
+      type: Boolean,
+      default: true
     },
     deliveryLabel: {
       type: String,
@@ -208,12 +229,16 @@ export default defineComponent({
     const validationObserver = shallowRef<InstanceType<typeof ValidationObserver> | null>(null);
     const recipientAnchor = ref<HTMLElement | null>(null);
     const emailAnchor = ref<HTMLElement | null>(null);
+    const buyerEmailAnchor = ref<HTMLElement | null>(null);
     const senderAnchor = ref<HTMLElement | null>(null);
     const timezoneAnchor = ref<HTMLElement | null>(null);
+    const dateError = ref(false);
     const { validateAndGoToFirstError } = useFormValidation(validationObserver, () => ({
       [getFieldAnchorName(i18n.t('Recipient name').toString())]: recipientAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient email address').toString())]: emailAnchor.value,
+      [getFieldAnchorName(i18n.t('Your email').toString())]: buyerEmailAnchor.value,
       [getFieldAnchorName(i18n.t('Sender name').toString())]: senderAnchor.value,
+      [getFieldAnchorName(i18n.t('Delivery date').toString())]: timezoneAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient time zone').toString())]: timezoneAnchor.value
     }));
 
@@ -225,7 +250,10 @@ export default defineComponent({
     }
 
     async function onSubmit () {
-      if (await validateAndGoToFirstError()) {
+      const valid = await validateAndGoToFirstError();
+      dateError.value = props.value.delivery === 'date' && !!props.value.timezone && !validConstructorDate(props.value.deliveryDate, props.value.timezone, new Date());
+      if (dateError.value && valid) timezoneAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (valid && !dateError.value) {
         emit('submit');
       }
     }
@@ -234,14 +262,18 @@ export default defineComponent({
       messageLimit: MESSAGE_LIMIT,
       recipient: field('recipient'),
       email: field('email'),
+      emailToMe: field('emailToMe'),
+      buyerEmail: field('buyerEmail'),
       sender: field('sender'),
       message: field('message'),
       validationObserver,
       recipientAnchor,
       emailAnchor,
+      buyerEmailAnchor,
       senderAnchor,
       timezoneAnchor,
-      onSubmit
+      onSubmit,
+      dateError
     };
   }
 });

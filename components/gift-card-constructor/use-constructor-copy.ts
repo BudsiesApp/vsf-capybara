@@ -8,8 +8,8 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   const t = (key: string, values: Record<string, string | number> = {}) => i18n.t(key, values).toString();
   const multiple = computed(() => state.quantity.value > 1);
   const stepTitle = computed(() => t(state.step.value === 1 ? 'Build Your Gift' : 'Personalize & Send'));
-  const name = computed(() => state.plush.value === 'budsie' ? 'Budsie' : 'Selfie');
-  const plural = computed(() => state.plush.value === 'budsie' ? 'Budsies' : 'Selfies');
+  const name = computed(() => state.plush.value === 'budsie' ? 'Budsie' : state.plush.value === 'selfie' ? 'Selfie' : 'Specialty Commission');
+  const plural = computed(() => state.plush.value === 'budsie' ? 'Budsies' : state.plush.value === 'selfie' ? 'Selfies' : 'Specialty Commissions');
   const countryName = computed(() =>
     state.countryOptions.find(option => option.code === state.country.value)?.name || ''
   );
@@ -18,6 +18,10 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     return phrase ? t(phrase) : countryName.value;
   });
   const giftTitle = computed(() => {
+    if (state.amountChoice.value) return t('Gift Card Value');
+    if (state.plush.value === 'commission') {
+      return t('Gift card for {quantity} {plush}', { quantity: state.quantity.value, plush: t(multiple.value ? plural.value : name.value) });
+    }
     if (multiple.value) {
       return t('Gift card for {quantity} {plush}', { quantity: state.quantity.value, plush: t(plural.value) });
     }
@@ -25,6 +29,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   });
   const selectedPlush = computed(() => state.plushOptions.value.find(option => option.id === state.plush.value));
   const upgradeDescription = computed(() => {
+    if (state.plush.value === 'commission') return '';
     if (!state.upgradesEnabled.value) {
       return t('No upgrades');
     }
@@ -32,29 +37,19 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     return multiple.value ? t('{upgrades}, on each', { upgrades }) : upgrades;
   });
   const shippingLabel = computed(() => {
-    const domestic = state.country.value === 'US';
-    if (domestic) {
-      return t(multiple.value
-        ? 'Standard shipping for {quantity} plushies to {country}'
-        : 'Standard shipping to {country}', {
-        quantity: state.quantity.value,
-        country: countryPhrase.value
-      });
-    }
-    return t(multiple.value
-      ? 'Standard international shipping for {quantity} plushies to {country}'
-      : 'Standard international shipping to {country}', {
+    return t('Shipping & taxes for {quantity} to {country}', {
       quantity: state.quantity.value,
       country: countryPhrase.value
     });
   });
   const balanceNote = computed(() => {
+    const hasUpgrades = state.plush.value !== 'commission' && state.upgradesEnabled.value;
     if (multiple.value) {
-      return state.upgradesEnabled.value
+      return hasUpgrades
         ? 'A {value} balance covers these {quantity} {plush}, their upgrades & shipping at today’s prices.'
         : 'A {value} balance covers these {quantity} {plush} & shipping at today’s prices.';
     }
-    return state.upgradesEnabled.value
+    return hasUpgrades
       ? 'A {value} balance covers this {plush}, its upgrades & shipping at today’s prices.'
       : 'A {value} balance covers this {plush} & shipping at today’s prices.';
   });
@@ -70,11 +65,13 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       : 'Merry Christmas! Pick a favorite photo and Budsies will turn it into a doll just for you.');
   });
   const previewLabel = computed(() => {
-    if (!state.email.value) {
+    const email = state.emailToMe.value ? state.buyerEmail.value : state.email.value;
+    if (!email) {
       return t('What they’ll see in their email');
     }
+    if (state.delivery.value === 'date') return t('Arrives {date} at {email}', { date: state.deliveryDate.value, email });
     return t(state.scheduled.value ? 'Arrives Dec 25 at {email}' : 'Sends now to {email}', {
-      email: state.email.value
+      email
     });
   });
   const christmas = new Date(new Date().getFullYear(), 11, 25);

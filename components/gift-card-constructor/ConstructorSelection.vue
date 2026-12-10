@@ -20,7 +20,7 @@
         <SfRadio
           v-for="option in plushOptions"
           :key="option.id"
-          :selected="plush"
+          :selected="amountChoice ? '' : plush"
           :value="option.id"
           name="plush"
           class="_plush-option"
@@ -58,9 +58,22 @@
           </template>
         </SfRadio>
       </div>
+      <div class="_amounts">
+        <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset)" @click="amountChoice = String(preset)">
+          {{ '$' + preset }}
+        </button>
+        <button type="button" :aria-pressed="amountChoice === 'other'" @click="amountChoice = 'other'">
+          {{ $t('Other amount') }}
+        </button>
+        <label v-if="amountChoice === 'other'" ref="amountAnchor">
+          {{ $t('Amount in USD') }}
+          <input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!amountError">
+          <span v-if="amountError" role="alert">{{ amountError }}</span>
+        </label>
+      </div>
     </section>
 
-    <section class="_block _quantity">
+    <section v-if="!amountChoice" class="_block _quantity">
       <div>
         <SfHeading
           id="constructor-quantity-label"
@@ -81,7 +94,7 @@
       />
     </section>
 
-    <section class="_block">
+    <section v-if="!amountChoice" class="_block">
       <SfHeading
         id="constructor-country-label"
         class="_question -required sf-heading--left sf-heading--no-underline"
@@ -120,6 +133,7 @@
     </section>
 
     <constructor-upgrades
+      v-if="!amountChoice && plush !== 'commission'"
       v-model="upgradesEnabled"
       class="_block"
       :quantity="quantity"
@@ -131,23 +145,25 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, PropType } from 'vue';
+import { computed, defineComponent, PropType, ref } from 'vue';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorPrice from './ConstructorPrice.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
-import { ConstructorPlush } from 'src/modules/gift-card/helpers/constructor-shipping';
+import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export interface GiftSelection {
-  plush: ConstructorPlush;
+  plush: ConstructorProduct;
   quantity: number;
   country: string;
   upgradesEnabled: boolean;
+  amountChoice: string;
+  customAmount: string;
 }
 
 export interface PlushOption {
-  id: ConstructorPlush;
+  id: ConstructorProduct;
   name: string;
   caption: string;
   description: string;
@@ -207,9 +223,14 @@ export default defineComponent({
     shippingAmount: {
       type: String,
       required: true
-    }
+    },
+    presets: { type: Array as PropType<number[]>, required: true },
+    minimum: { type: Number, default: 0 },
+    maximum: { type: Number, default: 0 },
+    amountError: { type: String, default: '' }
   },
   setup (props, { emit }) {
+    const amountAnchor = ref<HTMLElement | null>(null);
     const { isMobile } = useMobileObserver();
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
@@ -220,7 +241,14 @@ export default defineComponent({
 
     return {
       isMobile,
-      plush: field('plush'),
+      amountAnchor,
+      scrollToAmount: () => amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      plush: computed({
+        get: () => props.value.plush,
+        set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })
+      }),
+      amountChoice: field('amountChoice'),
+      customAmount: field('customAmount'),
       quantity: field('quantity'),
       country: field('country'),
       upgradesEnabled: field('upgradesEnabled')
@@ -239,6 +267,24 @@ $country-field-max-width: 26rem;
 
 .constructor-selection {
   @include constructor-form;
+
+  ._amounts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacer-xs);
+    margin-top: var(--spacer-sm);
+
+    button {
+      padding: var(--spacer-xs) var(--spacer-sm);
+      border: 1px solid var(--c-text);
+      background: var(--c-white);
+      cursor: pointer;
+    }
+
+    button[aria-pressed='true'] { border-width: 2px; }
+    label { flex-basis: 100%; }
+    label span { display: block; color: var(--c-danger); }
+  }
 
   ._plushes {
     display: grid;

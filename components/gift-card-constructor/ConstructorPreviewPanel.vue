@@ -16,11 +16,11 @@
       :recipient="recipient"
       :sender="sender"
       :message="message"
-      :coverage="coverage"
       :balance="balance"
     />
 
     <SfHeading
+      v-if="showDesigns"
       id="constructor-design-label"
       class="_question _designs-title sf-heading--left sf-heading--no-underline"
       :level="3"
@@ -28,6 +28,7 @@
     />
 
     <div
+      v-if="showDesigns"
       class="_designs"
       role="group"
       aria-labelledby="constructor-design-label"
@@ -71,6 +72,7 @@ export default defineComponent({
   name: 'ConstructorPreviewPanel',
   components: { SfHeading, SfRadio, ConstructorPreview },
   props: {
+    showDesigns: { type: Boolean, default: true },
     value: {
       type: Number,
       default: undefined
@@ -96,10 +98,6 @@ export default defineComponent({
       required: true
     },
     message: {
-      type: String,
-      required: true
-    },
-    coverage: {
       type: String,
       required: true
     },

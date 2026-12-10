@@ -13,31 +13,6 @@
       aria-labelledby="constructor-delivery-label"
     >
       <SfRadio
-        v-if="timezoneOptions.length"
-        :selected="delivery"
-        value="christmas"
-        name="delivery"
-        class="_option"
-        @input="delivery = $event"
-      >
-        <template #label>
-          <div class="_option-copy">
-            <strong class="_name">
-              {{ $t('Christmas Morning') }}
-            </strong>
-
-            <span class="_date">
-              {{ deliveryLabel }}
-            </span>
-
-            <span class="_description">
-              {{ $t('We’ll email it to them first thing, their time.') }}
-            </span>
-          </div>
-        </template>
-      </SfRadio>
-
-      <SfRadio
         :selected="delivery"
         value="now"
         name="delivery"
@@ -47,7 +22,7 @@
         <template #label>
           <div class="_option-copy">
             <strong class="_name">
-              {{ $t('Send Now') }}
+              {{ $t('Right after checkout') }}
             </strong>
 
             <span class="_date">
@@ -60,10 +35,42 @@
           </div>
         </template>
       </SfRadio>
+
+      <SfRadio
+        v-if="timezoneOptions.length && christmasAvailable"
+        :selected="delivery"
+        value="christmas"
+        name="delivery"
+        class="_option"
+        @input="delivery = $event"
+      >
+        <template #label>
+          <div class="_option-copy">
+            <strong class="_name">{{ $t('Christmas Morning') }}</strong>
+            <span class="_date">{{ deliveryLabel }}</span>
+            <span class="_description">{{ $t('We’ll email it to them first thing, their time.') }}</span>
+          </div>
+        </template>
+      </SfRadio>
+
+      <SfRadio v-if="timezoneOptions.length" :selected="delivery" value="date" name="delivery" class="_option" @input="delivery = $event">
+        <template #label>
+          <strong>{{ $t('Pick a date') }}</strong>
+        </template>
+      </SfRadio>
     </div>
 
+    <validation-provider v-if="value.delivery === 'date'" v-slot="{ errors }" slim rules="required" :name="$t('Delivery date')">
+      <label class="_timezone">
+        {{ $t('Delivery date') }}
+        <input v-model="deliveryDate" type="date" :min="today" required>
+        <span v-if="errors.length" role="alert">{{ errors[0] }}</span>
+        <span v-else-if="dateError" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
+      </label>
+    </validation-provider>
+
     <validation-provider
-      v-if="value.scheduled"
+      v-if="value.delivery !== 'now'"
       v-slot="{ errors }"
       slim
       rules="required"
@@ -103,7 +110,7 @@ import { computed, defineComponent, PropType } from 'vue';
 import { ValidationProvider } from 'vee-validate';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
-import { ConstructorTimezoneOption } from 'src/modules/gift-card/helpers/constructor-timezones';
+import { ConstructorTimezoneOption, constructorToday } from 'src/modules/gift-card/helpers/constructor-timezones';
 import type { CardPersonalization } from './ConstructorFields.vue';
 
 export default defineComponent({
@@ -118,6 +125,11 @@ export default defineComponent({
       type: Array as PropType<ConstructorTimezoneOption[]>,
       required: true
     },
+    christmasAvailable: {
+      type: Boolean,
+      default: true
+    },
+    dateError: { type: Boolean, default: false },
     deliveryLabel: {
       type: String,
       required: true
@@ -126,14 +138,19 @@ export default defineComponent({
   setup (props, { emit }) {
     const { isMobile } = useMobileObserver();
     const delivery = computed({
-      get: () => props.value.scheduled ? 'christmas' : 'now',
-      set: (value: string) => emit('input', { ...props.value, scheduled: value === 'christmas' })
+      get: () => props.value.delivery,
+      set: (value: string) => emit('input', { ...props.value, delivery: value })
     });
+    const deliveryDate = computed({
+      get: () => props.value.deliveryDate,
+      set: (value: string) => emit('input', { ...props.value, deliveryDate: value })
+    });
+    const today = computed(() => constructorToday(props.value.timezone, new Date()));
     const timezone = computed({
       get: () => props.value.timezone,
       set: (value: string) => emit('input', { ...props.value, timezone: value })
     });
-    return { delivery, timezone, isMobile };
+    return { delivery, deliveryDate, today, timezone, isMobile };
   }
 });
 </script>

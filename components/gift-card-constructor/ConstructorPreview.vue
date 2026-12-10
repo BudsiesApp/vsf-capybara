@@ -27,18 +27,13 @@
         </div>
       </div>
     </div>
-    <p
-      v-if="!hasCoverage"
-      class="_coverage"
-    >
-      {{ coverage }}
-    </p>
   </div>
 </template>
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref } from 'vue';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
+import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
@@ -62,16 +57,13 @@ export default defineComponent({
       type: String,
       default: ''
     },
-    coverage: {
-      type: String,
-      default: ''
-    },
     balance: {
       type: Number,
       required: true
     }
   },
   setup (props) {
+    const i18n = useI18n();
     const viewport = ref<HTMLElement | null>(null);
     const availableWidth = ref(0);
     let observer: ResizeObserver | undefined;
@@ -87,7 +79,6 @@ export default defineComponent({
     const background = computed(() =>
       getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
     );
-    const hasCoverage = computed(() => props.template.fields.some(field => field.name === 'coverage'));
     let frame: number | undefined;
     const measure = () => {
       availableWidth.value = viewport.value?.clientWidth || 0;
@@ -123,15 +114,14 @@ export default defineComponent({
       height: field.height + 'px'
     });
     const fieldValues = computed<Record<string, string>>(() => ({
-      to: props.recipient,
-      from: props.sender,
-      message: props.message,
-      coverage: props.coverage,
+      to: props.recipient || i18n.t('Recipient name').toString(),
+      from: props.sender || i18n.t('Sender name').toString(),
+      message: props.message || i18n.t('Your message').toString(),
       balance: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(props.balance / 100),
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    return { viewport, scaledHeight, canvasStyle, background, hasCoverage, fieldStyle, fieldText };
+    return { viewport, scaledHeight, canvasStyle, background, fieldStyle, fieldText };
   }
 });
 </script>
@@ -170,8 +160,5 @@ export default defineComponent({
     overflow-wrap: anywhere;
   }
 
-  ._coverage {
-    margin-top: var(--spacer-base);
-  }
 }
 </style>

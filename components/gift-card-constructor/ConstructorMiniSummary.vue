@@ -27,12 +27,12 @@
         {{ $t('Edit') }}
       </SfButton>
 
-      <dl class="_list">
-        <dt>
+      <dl v-if="country" class="_list">
+        <dt v-if="upgrades">
           {{ $t('Upgrades') }}
         </dt>
 
-        <dd>
+        <dd v-if="upgrades">
           {{ upgrades }}
         </dd>
 
