@@ -704,7 +704,7 @@ describe('Gift a Budsie page', () => {
     const amounts = wrapper.find('.constructor-summary').findAll('._row ._price').wrappers.map(price => price.text());
     expect(amounts).toEqual(['€137.56€111.76', '€19.81', '€1.73', '€133.30']);
     expect(wrapper.find('._shipping').text()).toContain('€19.81');
-    expect(wrapper.find('._note').text()).toContain('€133.30');
+    expect(wrapper.text()).not.toContain('balance covers');
     expect((wrapper.vm as any).amount).toBe(15500);
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(3);
     await wrapper.find('[data-next]').trigger('click');
@@ -1129,7 +1129,7 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
-  it('itemizes single and multiple gifts with catalog savings, destination and balance notes', async () => {
+  it('itemizes single and multiple gifts without a generated coverage sentence', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
       CustomBudsie1_bundle: { ...mockProducts.CustomBudsie1_bundle, image: '/budsie.png' }
@@ -1158,16 +1158,13 @@ describe('Gift a Budsie page', () => {
     expect(row(3).find('._price.-large').text()).toBe('$155.00');
     expect(summary().findAll('._row')).toHaveLength(4);
     expect(summary().find('._next').text()).toBe('Next: Personalize');
-    expect(summary().find('._note').text()).toBe(
-      'A $155.00 balance covers this Budsie & shipping at today’s prices.'
-    );
-    expect(summary().find('._note-value').text()).toBe('$155.00');
+    expect(wrapper.text()).not.toContain('balance covers');
     expect(wrapper.find('._shipping').text()).toContain('Shipping & taxes for 1 to the United States');
     expect(wrapper.find('._shipping').text()).not.toContain('plushies');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     expect(summary().text()).toContain('Popular upgrades');
     expect(summary().text()).not.toContain('1 ×');
-    expect(summary().find('._note').text()).toContain('this Budsie, its upgrades & shipping');
+    expect(wrapper.text()).not.toContain('balance covers');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(gift().text()).toContain('Gift card for 2 Budsies');
     expect(gift().find('._price.-large').text()).toBe('$470.00');
@@ -1183,18 +1180,24 @@ describe('Gift a Budsie page', () => {
       ['Gift Card Value', '$470.00']
     ]);
     expect(summary().find('del').text()).toBe('$338.00');
-    expect(summary().find('._note').text()).toBe(
-      'A $470.00 balance covers these 2 Budsies, their upgrades & shipping at today’s prices.'
-    );
+    expect(wrapper.text()).not.toContain('balance covers');
     expect(wrapper.find('._shipping').text()).toContain('Shipping & taxes for 2 to the United States');
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(wrapper.find('._shipping').text()).toContain('Shipping & taxes for 2 to Canada');
     await wrapper.find('input[name=constructor-upgrades]').setChecked(false);
     expect(summary().text()).not.toContain('faux_furs');
-    expect(summary().find('._note').text()).toContain('these 2 Budsies & shipping');
+    expect(wrapper.text()).not.toContain('balance covers');
     await wrapper.find('.a-custom-product-quantity .-down').trigger('click');
     expect(wrapper.find('._shipping').text()).toContain('Shipping & taxes for 1 to Canada');
     expect(wrapper.find('._shipping').text()).not.toContain('plushies');
+    await chooseRadio(wrapper, 'plush', 'selfie');
+    expect(wrapper.text()).not.toContain('balance covers');
+    await chooseRadio(wrapper, 'plush', 'commission');
+    expect(wrapper.text()).not.toContain('balance covers');
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._heading').text()).toContain('Step 2');
+    expect(wrapper.text()).not.toContain('balance covers');
     wrapper.destroy();
   });
 

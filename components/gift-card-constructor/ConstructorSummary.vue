@@ -66,27 +66,6 @@
         {{ $t("Sorry, we currently don't ship to {country}.", { country }) }}
       </p>
 
-      <i18n
-        v-if="ratesStatus === 'ready'"
-        :path="note"
-        tag="div"
-        class="_note"
-      >
-        <template #value>
-          <div class="_note-value">
-            <constructor-price :price="amount" />
-          </div>
-        </template>
-
-        <template #quantity>
-          <span v-text="quantity" />
-        </template>
-
-        <template #plush>
-          <span v-text="plush" />
-        </template>
-      </i18n>
-
       <SfButton
         v-if="step === 1"
         type="button"
@@ -122,18 +101,6 @@ export default defineComponent({
     country: { type: String, required: true },
     rows: {
       type: Array as PropType<SummaryRow[]>,
-      required: true
-    },
-    note: {
-      type: String,
-      required: true
-    },
-    plush: {
-      type: String,
-      required: true
-    },
-    quantity: {
-      type: Number,
       required: true
     },
     title: {
@@ -223,16 +190,6 @@ $gift-image-ratio: 16 / 10;
     display: block;
     color: var(--c-text-muted);
     font-size: var(--font-sm);
-  }
-
-  ._note {
-    margin-top: var(--spacer-sm);
-    font-size: var(--font-sm);
-  }
-
-  ._note-value {
-    display: inline-block;
-    font-weight: var(--font-bold);
   }
 
   ._next {

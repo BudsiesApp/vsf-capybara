@@ -42,18 +42,6 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       country: countryPhrase.value
     });
   });
-  const balanceNote = computed(() => {
-    const hasUpgrades = state.plush.value !== 'commission' && state.upgradesEnabled.value;
-    if (multiple.value) {
-      return hasUpgrades
-        ? 'A {value} balance covers these {quantity} {plush}, their upgrades & shipping at today’s prices.'
-        : 'A {value} balance covers these {quantity} {plush} & shipping at today’s prices.';
-    }
-    return hasUpgrades
-      ? 'A {value} balance covers this {plush}, its upgrades & shipping at today’s prices.'
-      : 'A {value} balance covers this {plush} & shipping at today’s prices.';
-  });
-  const notePlush = computed(() => t(multiple.value ? plural.value : name.value));
   const messagePlaceholder = computed(() => {
     if (state.plush.value === 'budsie') {
       return t(multiple.value
@@ -86,8 +74,6 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     selectedPlush,
     upgradeDescription,
     shippingLabel,
-    balanceNote,
-    notePlush,
     messagePlaceholder,
     previewLabel,
     deliveryLabel
