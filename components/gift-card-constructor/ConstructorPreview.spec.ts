@@ -25,7 +25,7 @@ describe('indexed gift card preview', () => {
           pos_y: 138,
           width: 200,
           height: 52,
-          custom_css: 'color: rgb(1, 2, 3); font-size: 20px'
+          custom_css: 'padding: 0; color: rgb(1, 2, 3); font-size: 20px'
         },
         { name: 'balance', pos_x: 308, pos_y: 138, width: 100, height: 52 },
         { name: 'code', pos_x: 366, pos_y: 165, width: 140, height: 54 }
@@ -45,7 +45,8 @@ describe('indexed gift card preview', () => {
     expect((wrapper.find('._canvas').element as HTMLElement).style.height).toBe('259px');
     expect((wrapper.find('._field').element as HTMLElement).style.left).toBe('77px');
     expect((wrapper.find('._field').element as HTMLElement).style.top).toBe('138px');
-    expect((wrapper.find('._field div').element as HTMLElement).style.color).toBe('rgb(1, 2, 3)');
+    expect((wrapper.find('._field').element as HTMLElement).style.color).toBe('rgb(1, 2, 3)');
+    expect((wrapper.find('._field').element as HTMLElement).style.padding).toBe('0px');
     expect(wrapper.findAll('img')).toHaveLength(1);
     expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>');
     expect(wrapper.text()).toContain('$468.90');

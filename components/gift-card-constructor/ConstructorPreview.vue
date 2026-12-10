@@ -21,7 +21,6 @@
           :style="fieldStyle(field)"
         >
           <div
-            :style="field.css"
             v-text="fieldText(field.name)"
           />
         </div>
@@ -107,12 +106,8 @@ export default defineComponent({
         cancelAnimationFrame(frame);
       }
     });
-    const fieldStyle = (field: PreviewField) => ({
-      left: field.x + 'px',
-      top: field.y + 'px',
-      width: field.width + 'px',
-      height: field.height + 'px'
-    });
+    const fieldStyle = (field: PreviewField) =>
+      `left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;${field.css}`;
     const fieldValues = computed<Record<string, string>>(() => ({
       to: props.recipient || i18n.t('Recipient name').toString(),
       from: props.sender || i18n.t('Sender name').toString(),
