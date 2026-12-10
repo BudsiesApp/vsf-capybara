@@ -714,7 +714,7 @@ describe('Gift a Budsie page', () => {
     }
   );
 
-  it('updates the valuation, retains choices between steps and uses one generated coverage sentence', async () => {
+  it('updates the valuation, retains choices between steps and sends them as builder choices', async () => {
     const wrapper = await renderPage();
     expect(wrapper.find('[data-story="gift_a_budsie_page_top"]').exists()).toBe(true);
     expect(wrapper.find('[data-story="gift_a_budsie_page_bottom"]').exists()).toBe(true);
@@ -732,6 +732,20 @@ describe('Gift a Budsie page', () => {
     await wrapper.find('[data-next]').trigger('click');
     expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
     expect(wrapper.find('input[name="sender_email"]').exists()).toBe(false);
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const extensionAttributes = mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem')[0][1].productToAdd
+      .product_option.extension_attributes;
+    expect(extensionAttributes.budsies_gift_card_builder_choices).toEqual({
+      product_sku: 'CustomBudsie1_bundle',
+      quantity: 2,
+      upgrade_codes: ['faux_furs', 'sneak_peek'],
+      shipping_country: 'US'
+    });
+    expect(extensionAttributes.am_giftcard_options).not.toHaveProperty('am_giftcard_covers');
     wrapper.destroy();
   });
 
@@ -1002,9 +1016,14 @@ describe('Gift a Budsie page', () => {
               am_giftcard_options: expect.objectContaining({
                 am_giftcard_amount_custom: 155,
                 am_giftcard_recipient_name: 'Alex Smith',
-                am_giftcard_sender_name: 'Sam Lee',
-                am_giftcard_covers: 'Covers one Budsie, plus shipping to the United States.'
-              })
+                am_giftcard_sender_name: 'Sam Lee'
+              }),
+              budsies_gift_card_builder_choices: {
+                product_sku: 'CustomBudsie1_bundle',
+                quantity: 1,
+                upgrade_codes: [],
+                shipping_country: 'US'
+              }
             }
           }
         })
@@ -1112,7 +1131,8 @@ describe('Gift a Budsie page', () => {
           productToAdd: expect.objectContaining({
             product_option: {
               extension_attributes: {
-                am_giftcard_options: expect.objectContaining({ am_giftcard_amount_custom: 155 })
+                am_giftcard_options: expect.objectContaining({ am_giftcard_amount_custom: 155 }),
+                budsies_gift_card_builder_choices: expect.any(Object)
               }
             }
           })

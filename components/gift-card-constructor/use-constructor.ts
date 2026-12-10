@@ -249,7 +249,9 @@ export function useConstructor (plushSkus: PlushSkus) {
   onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
 
   async function submit () {
-    if (submitting.value || !ready.value || !cardProduct.value || amount.value === undefined || !designId.value) {
+    if (
+      submitting.value || !ready.value || !item.value || !cardProduct.value || amount.value === undefined || !designId.value
+    ) {
       return;
     }
     submitting.value = true;
@@ -261,7 +263,6 @@ export function useConstructor (plushSkus: PlushSkus) {
         recipient: recipient.value.trim(),
         email: email.value,
         message: message.value,
-        coverage: coverage.value,
         scheduled: scheduled.value,
         timezone: timezone.value,
         year: new Date().getFullYear()
@@ -269,7 +270,19 @@ export function useConstructor (plushSkus: PlushSkus) {
       const productToAdd = {
         ...cardProduct.value,
         qty: 1,
-        product_option: { extension_attributes: { am_giftcard_options: options } }
+        product_option: {
+          extension_attributes: {
+            am_giftcard_options: options,
+            budsies_gift_card_builder_choices: {
+              product_sku: plushSkus[plush.value].bundle,
+              quantity: quantity.value,
+              upgrade_codes: upgradesEnabled.value
+                ? item.value.upgrades.map(upgrade => upgrade.option.sku as string)
+                : [],
+              shipping_country: country.value
+            }
+          }
+        }
       };
       const diffLog = await store.dispatch('cart/addItem', { productToAdd });
       // Local validation and the stock check reject the card with an error notification instead of throwing.
