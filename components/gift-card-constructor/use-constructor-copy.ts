@@ -18,7 +18,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     return phrase ? t(phrase) : countryName.value;
   });
   const giftTitle = computed(() => {
-    if (state.amountChoice.value) return t('Gift Card Value');
+    if (state.amountChoice.value) return t('Gift card');
     if (state.plush.value === 'commission') {
       return t('Gift card for {quantity} {plush}', { quantity: state.quantity.value, plush: t(multiple.value ? plural.value : name.value) });
     }
@@ -57,7 +57,14 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     if (!email) {
       return t('What they’ll see in their email');
     }
-    if (state.delivery.value === 'date') return t('Arrives {date} at {email}', { date: state.deliveryDate.value, email });
+    if (state.delivery.value === 'date') {
+      const date = new Date(`${state.deliveryDate.value}T00:00:00Z`);
+      if (Number.isNaN(date.getTime())) return t('What they’ll see in their email');
+      const formatted = new Intl.DateTimeFormat('en-US', {
+        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC'
+      }).format(date);
+      return t('Arrives {date} at {email}', { date: formatted, email });
+    }
     return t(state.scheduled.value ? 'Arrives Dec 25 at {email}' : 'Sends now to {email}', {
       email
     });

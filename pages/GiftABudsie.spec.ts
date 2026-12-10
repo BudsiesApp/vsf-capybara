@@ -406,8 +406,12 @@ describe('Gift a Budsie page', () => {
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
     expect((wrapper.vm as any).canContinue).toBe(true);
     expect(wrapper.find('.constructor-summary').text()).toContain('$100.00');
+    expect(wrapper.find('.constructor-summary').text().match(/\$100\.00/g)).toHaveLength(1);
+    expect(wrapper.find('.constructor-summary ._gift-tag small').text()).toBe('Gift card');
     expect(wrapper.find('.constructor-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
     await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('Gift card');
+    expect(wrapper.find('.constructor-mini-summary').text()).toContain('$100.00');
     expect(wrapper.find('.constructor-mini-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
     wrapper.destroy();
   });
@@ -520,6 +524,7 @@ describe('Gift a Budsie page', () => {
     await chooseRadio(wrapper, 'delivery', 'date');
     await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
     await wrapper.find('input[type=date]').setValue('2099-01-02');
+    expect(wrapper.text()).toContain('Arrives Friday, January 2 at alex@example.com');
     await wrapper.find('[data-submit]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 0));
     const options = () => mockDispatch.mock.calls.filter(call => call[0] === 'cart/addItem').map(call =>

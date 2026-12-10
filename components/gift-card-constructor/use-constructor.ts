@@ -195,7 +195,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     }))
   );
   const summaryRows = computed(() => {
-    if (amountChoice.value) return [{ key: 'total', label: translate('Gift Card Value'), amount: formattedAmount.value || '—', detail: '', regular: '' }];
+    if (amountChoice.value) return [];
     if (!item.value) {
       return [];
     }

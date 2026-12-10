@@ -345,7 +345,7 @@ $step2-main-track: 1.12fr;
       display: flex;
       justify-content: space-between;
       padding: var(--spacer-sm) var(--spacer-base);
-      background: var(--c-white);
+      background: var(--c-light);
     }
 
     ._layout {
