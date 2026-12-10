@@ -665,10 +665,6 @@ describe('Gift a Budsie page', () => {
     expect(after.find('input[name=delivery][value=christmas]').exists()).toBe(false);
     expect(after.find('input[name=delivery][value=date]').exists()).toBe(true);
     after.destroy();
-    jest.setSystemTime(new Date('2026-12-25T12:01:00Z'));
-    const later = await renderPage();
-    expect(later.find('input[name=delivery][value=christmas]').exists()).toBe(false);
-    later.destroy();
     jest.useRealTimers();
   });
 

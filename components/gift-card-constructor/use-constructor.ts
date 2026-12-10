@@ -149,7 +149,6 @@ export function useConstructor (plushSkus: PlushSkus) {
     : valuation.value?.valueCents);
   const countryOptions = countries.filter(option => shippingCountries.includes(option.code));
   const formatDisplay = (usd: number) => `${store.getters[GET_ACTIVE_CURRENCY].symbol}${(usd * store.getters[GET_CURRENCY_EXCHANGE_RATE]).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const formatCents = (usd: number) => formatDisplay(usd);
   const finalPrice = (price: { regular: number; special: number | null }) => price.special ?? price.regular;
   const upgradesPrice = computed(() =>
     (item.value?.upgrades || []).reduce((sum, upgrade) => sum + Math.round(finalPrice(upgrade.price) * 100), 0) / 100
@@ -180,8 +179,8 @@ export function useConstructor (plushSkus: PlushSkus) {
         description: translate(id === 'budsie' ? 'Turn your own drawings & art into plush.' : id === 'selfie'
           ? 'Celebrate your loved ones with our custom dolls.' : 'A detailed custom plush with specialty fabrics and previews included.'),
         image: catalogItem?.product.image ? plushThumbnail(catalogItem.product.image) : undefined,
-        regular: catalogItem && catalogItem.price.special !== null ? formatCents(catalogItem.price.regular) : undefined,
-        price: catalogItem ? formatCents(finalPrice(catalogItem.price)) : undefined
+        regular: catalogItem && catalogItem.price.special !== null ? formatDisplay(catalogItem.price.regular) : undefined,
+        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
       };
     })
   );
@@ -191,8 +190,8 @@ export function useConstructor (plushSkus: PlushSkus) {
       name: upgrade.option.name,
       image: upgrade.option.thumbnailUrl ? upgradeThumbnail(upgrade.option.thumbnailUrl) : undefined,
       description: descriptionText(upgrade.option.description),
-      regular: upgrade.price.special !== null ? formatCents(upgrade.price.regular) : undefined,
-      price: formatCents(finalPrice(upgrade.price))
+      regular: upgrade.price.special !== null ? formatDisplay(upgrade.price.regular) : undefined,
+      price: formatDisplay(finalPrice(upgrade.price))
     }))
   );
   const summaryRows = computed(() => {
@@ -203,7 +202,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     const multiple = quantity.value > 1;
     const label = (name: string) => multiple
       ? translate('{quantity} × {name}', { quantity: String(quantity.value), name }) : name;
-    const each = (value: number) => multiple ? translate('{price} each', { price: formatCents(value) }) : '';
+    const each = (value: number) => multiple ? translate('{price} each', { price: formatDisplay(value) }) : '';
     const phrase = coverageCountryPhrases[country.value];
     const destination = phrase
       ? translate(phrase) : countryOptions.find(option => option.code === country.value)?.name || '';
@@ -350,7 +349,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     canContinue: computed(() => ready.value && (amountChoice.value ? !amountError.value : ratesStatus.value === 'ready')),
     amount,
     countryOptions,
-    formatCents,
+    formatDisplay,
     upgradesPrice: computed(() => formatDisplay(upgradesPrice.value)),
     upgradesRegularAmount,
     shippingAmount: computed(() => valuation.value ? formatDisplay((valuation.value.shippingCents + valuation.value.taxCents) / 100) : ''),

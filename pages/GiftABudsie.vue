@@ -84,7 +84,7 @@
 
         <div v-if="step === 1" ref="summaryAnchor" class="_summary">
           <constructor-summary
-            v-if="(item || amountChoice) && step === 1"
+            v-if="item || amountChoice"
             :rows="summaryRows"
             :title="giftTitle"
             :image="amountChoice ? '' : selectedPlush.image"
