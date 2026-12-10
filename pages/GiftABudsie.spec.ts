@@ -1054,7 +1054,8 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
-  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones }])(
+  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones },
+    { deliveryTime: '07:00', timezones: 'invalid' }, { deliveryTime: '07:00', timezones: [{ value: 'Invalid/Zone', label: 'Invalid' }] }])(
     'offers only immediate delivery without zones (%j)',
     async setting => {
       mockGetters['backend-settings/getSettingByCompositeKey'] = () => setting;

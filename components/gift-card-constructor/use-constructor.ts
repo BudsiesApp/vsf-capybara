@@ -69,7 +69,8 @@ export function useConstructor (plushSkus: PlushSkus) {
   const constructorTimezoneOptions = computed(() => {
     const settings = giftCardSettings.value;
     if (!settings || !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.deliveryTime || '')) return [];
-    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value));
+    if (!Array.isArray(settings.timezones)) return [];
+    return settings.timezones.filter(zone => zone && typeof zone.value === 'string' && typeof zone.label === 'string' && canonicalTimezone(zone.value));
   });
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
