@@ -144,7 +144,8 @@ $design-mobile-columns: 4;
       cursor: pointer;
     }
 
-    &:focus-within img {
+    // A pointer click focuses the radio too; only keyboard focus gets the ring.
+    &:has(input:focus-visible) img {
       outline: 2px solid var(--gift-card-green);
       outline-offset: 2px;
     }

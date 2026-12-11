@@ -3,7 +3,9 @@ import { mount } from '@vue/test-utils';
 import ConstructorPreview from './ConstructorPreview.vue';
 import { adaptGiftCardImage } from 'src/modules/gift-card/helpers/amasty-contract';
 
-jest.mock('@vue-storefront/core/helpers', () => ({ getThumbnailPath: (path: string) => path }));
+jest.mock('@vue-storefront/core/helpers', () => ({
+  getThumbnailPath: (path: string, width: number) => (width === 580 ? path : `${path}@${width}`)
+}));
 jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 let mockFontsLoaded: () => void = () => {};
@@ -26,6 +28,8 @@ describe('indexed gift card preview', () => {
     const viewport = wrapper.find('._viewport').element as HTMLElement;
     expect(viewport.style.height).toBe('');
     expect(wrapper.find('._fluid-background').attributes('src')).toBe('/card.png');
+    expect(wrapper.find('._fluid-background').attributes('srcset')).toBe('/card.png 1x, /card.png@1160 2x');
+    expect(wrapper.find('._background').attributes('srcset')).toBe('/card.png 1x, /card.png@1160 2x');
     expect((wrapper.find('._canvas').element as HTMLElement).style.visibility).toBe('hidden');
     expect(wrapper.find('._field').text()).toBe('—');
     await wrapper.setProps({ balance: 0 });

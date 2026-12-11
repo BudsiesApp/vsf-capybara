@@ -5,13 +5,14 @@
       class="_viewport"
       :style="{ aspectRatio: `${width} / ${height}` }"
     >
-      <img :src="background" :alt="template.title" class="_fluid-background">
+      <img :src="background" :srcset="backgroundSet" :alt="template.title" class="_fluid-background">
       <div
         class="_canvas"
         :style="canvasStyle"
       >
         <img
           :src="background"
+          :srcset="backgroundSet"
           alt=""
           aria-hidden="true"
           class="_background"
@@ -124,6 +125,11 @@ export default defineComponent({
     const background = computed(() =>
       getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
     );
+    // The card is laid out at its template size, so high-density screens need a double-size image.
+    const backgroundSet = computed(() => {
+      const double = getThumbnailPath(props.template.image, width.value * 2, height.value * 2, 'am_gift_card');
+      return `${background.value} 1x, ${double} 2x`;
+    });
     let frame: number | undefined;
     const measure = () => {
       availableWidth.value = viewport.value?.clientWidth || 0;
@@ -202,7 +208,7 @@ export default defineComponent({
         }];
       });
     });
-    return { viewport, width, height, canvasStyle, background, fieldStyle, fieldText, profiled, fittedFields };
+    return { viewport, width, height, canvasStyle, background, backgroundSet, fieldStyle, fieldText, profiled, fittedFields };
   }
 });
 </script>
