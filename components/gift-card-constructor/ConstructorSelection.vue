@@ -299,6 +299,8 @@ export default defineComponent({
 
 $plush-thumbnail-size: 6.25rem;
 $plush-thumbnail-mobile-size: 4.75rem;
+$stepper-sign-size: 0.75rem;
+$stepper-sign-weight: 2px;
 
 .constructor-selection {
   @include constructor-form;
@@ -512,24 +514,36 @@ $plush-thumbnail-mobile-size: 4.75rem;
   ._quantity ::v-deep .a-custom-product-quantity {
     gap: 0.875rem;
 
+    // The font's "-" and "+" sit above the middle of the square, so the signs are drawn as bars
+    // centred in it. The buttons' accessible names are their aria-labels.
     ._handle {
+      position: relative;
       width: 2rem;
       height: 2rem;
       border: 1px solid $constructor-text;
       border-radius: 0;
       color: $constructor-text;
-      font-size: 1.125rem;
-      font-weight: var(--font-bold);
-      line-height: 1;
-    }
-
-    // The shared stepper prints a hyphen; V5 shows a minus sign. Its accessible name is the aria-label.
-    ._handle.-down {
       font-size: 0;
 
-      &::before {
-        content: '\2212';
-        font-size: 1.125rem;
+      &::before,
+      &::after {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: $stepper-sign-size;
+        height: $stepper-sign-weight;
+        background: currentColor;
+        content: '';
+        transform: translate(-50%, -50%);
+      }
+
+      &::after {
+        width: $stepper-sign-weight;
+        height: $stepper-sign-size;
+      }
+
+      &.-down::after {
+        content: none;
       }
     }
 
