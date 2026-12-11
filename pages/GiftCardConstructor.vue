@@ -1,7 +1,7 @@
 <template>
-  <main class="gift-a-budsie">
+  <main class="gift-card-constructor">
     <m-block-story
-      story-slug="gift_a_budsie_page_top"
+      story-slug="gift_cards_page_top"
       @story-rendered="onStoryRendered"
     />
 
@@ -139,7 +139,7 @@
     </section>
 
     <m-block-story
-      story-slug="gift_a_budsie_page_bottom"
+      story-slug="gift_cards_page_bottom"
       @story-rendered="onStoryRendered"
     />
   </main>
@@ -169,7 +169,7 @@ const plushSkus = {
 };
 
 export default defineComponent({
-  name: 'GiftABudsie',
+  name: 'GiftCardConstructor',
   components: {
     SfHeading,
     SfButton,
@@ -258,8 +258,8 @@ export default defineComponent({
         state.timezone.value = value.timezone;
       }
     });
-    const key = computed(() => 'gift-a-budsie');
-    const dependencies = computed(() => ['blocks/gift_a_budsie_page_top', 'blocks/gift_a_budsie_page_bottom']);
+    const key = computed(() => 'gift-card-constructor');
+    const dependencies = computed(() => ['blocks/gift_cards_page_top', 'blocks/gift_cards_page_bottom']);
     const { onStoryRendered } = useStoryblokReadinessTracker(key, dependencies, emitPageRenderedEvent);
     return { ...state, ...useConstructorCopy(state), localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
@@ -274,7 +274,7 @@ $constructor-max-width: 75rem;
 $step1-main-track: 1.35fr;
 $step2-main-track: 1.12fr;
 
-.gift-a-budsie {
+.gift-card-constructor {
   ._mobile-bar, ._preview-link { display: none; }
   ._kit { margin-top: var(--spacer-xl); }
   ._constructor {

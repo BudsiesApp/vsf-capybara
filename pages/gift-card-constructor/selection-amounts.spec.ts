@@ -1,0 +1,290 @@
+import {
+  mockDispatch,
+  mockProduct,
+  mockProducts,
+  mockGetters,
+  selectField,
+  selectValue,
+  chooseRadio,
+  renderPage,
+  resetPageState
+} from './page-fixtures';
+import Vue from 'vue';
+
+describe('Gift card constructor page: selection and amounts', () => {
+  beforeEach(resetPageState);
+
+  it('renders every country without missing-translation warnings using the real CSV and vue-i18n', async () => {
+    const warn = jest.spyOn(console, 'warn');
+    const wrapper = await renderPage();
+    try {
+      for (const option of (wrapper.vm as any).countryOptions) {
+        await selectValue(wrapper, 'constructor-country', option.code);
+      }
+      await wrapper.find('[data-next]').trigger('click');
+      expect(warn.mock.calls.filter(call => String(call[0]).includes('[vue-i18n]'))).toEqual([]);
+    } finally {
+      wrapper.destroy();
+      warn.mockRestore();
+    }
+  });
+
+  it('places the step-one preview after the gift heading for products and amounts', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
+    };
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+    });
+    const wrapper = await renderPage();
+    const check = () => {
+      const summary = wrapper.find('.constructor-summary');
+      const children = Array.from(summary.element.children);
+      expect(children[0].classList.contains('_question')).toBe(true);
+      expect(children[1].classList.contains('constructor-preview')).toBe(true);
+      expect(children[2].classList.contains('_card')).toBe(true);
+      expect(summary.find('._gift-image').exists()).toBe(false);
+      expect(summary.text()).not.toMatch(/Card Preview|What they’ll see in their email|Updates as you choose/);
+      expect(wrapper.findAll('.constructor-preview')).toHaveLength(1);
+      expect(wrapper.find('._layout > ._preview').exists()).toBe(false);
+    };
+    check();
+    await chooseRadio(wrapper, 'plush', 'commission');
+    check();
+    await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+    check();
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._layout > ._preview .constructor-preview-panel').exists()).toBe(true);
+    expect(wrapper.findAll('.constructor-preview-panel')).toHaveLength(1);
+    wrapper.destroy();
+  });
+
+  it('restores the preview when changing from an unavailable product to an available product', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'plush', 'commission');
+    expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
+    wrapper.destroy();
+  });
+
+  it('lets an amount bypass unavailable product rates and omits builder choices', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {});
+    const wrapper = await renderPage();
+    expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
+    const buttons = wrapper.findAll('.constructor-selection ._amounts button');
+    expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
+    await buttons.at(3).trigger('click');
+    expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
+    await wrapper.find('#constructor-custom-amount').setValue('117');
+    expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary ._gift-tag').text()).toContain('Gift card');
+    expect(wrapper.find('.constructor-summary ._gift-tag').text().match(/\$117\.00/g)).toHaveLength(1);
+    expect(wrapper.find('.constructor-summary').text()).toContain('$117.00');
+    expect(wrapper.find('.constructor-selection ._quantity').exists()).toBe(false);
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+    expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_amount_custom).toBe(117);
+    expect(add[1].productToAdd.product_option.extension_attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+    wrapper.destroy();
+  });
+
+  it('validates whole custom dollars against the inclusive indexed limits', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    const wrapper = await renderPage();
+    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    const amount = wrapper.find('#constructor-custom-amount');
+    for (const value of ['', '4', '5.5', '2101']) {
+      await amount.setValue(value);
+      expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
+      expect(wrapper.find('.constructor-summary .constructor-preview').text()).toContain('—');
+      expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
+      expect((wrapper.vm as any).canContinue).toBe(false);
+    }
+    for (const value of ['5', '117', '2100']) {
+      await amount.setValue(value);
+      expect(wrapper.find('.constructor-summary .constructor-preview').text()).toContain(`$${Number(value).toLocaleString('en-US')}.00`);
+      expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(false);
+      expect((wrapper.vm as any).amount).toBe(Number(value) * 100);
+      expect((wrapper.vm as any).canContinue).toBe(true);
+    }
+    wrapper.destroy();
+  });
+
+  it.each([undefined, [25, 500]])('keeps fixed quick picks regardless of indexed presets %j', async presets => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: { ...mockProducts.am_gift_card, am_gift_card_prices: presets }
+    };
+    const wrapper = await renderPage();
+    expect(wrapper.findAll('.constructor-selection ._amounts button').wrappers.map(button => button.text()))
+      .toEqual(['$50', '$100', '$150', 'Other amount']);
+    wrapper.destroy();
+  });
+
+  it.each([{ status: 'loading' }, { status: 'failed' }, {
+    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: null } }
+  }])('keeps an amount usable when product rates are %j', async entry => {
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleBudsie:US', entry);
+    const wrapper = await renderPage();
+    await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+    expect((wrapper.vm as any).canContinue).toBe(true);
+    expect(wrapper.find('.constructor-summary').text()).toContain('$100.00');
+    expect(wrapper.find('.constructor-summary > ._card').text().match(/\$100\.00/g)).toHaveLength(1);
+    expect(wrapper.find('.constructor-summary ._gift-tag small').text()).toBe('Gift card');
+    expect(wrapper.find('.constructor-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('Gift card');
+    expect(wrapper.find('.constructor-mini-summary').text()).toContain('$100.00');
+    expect(wrapper.find('.constructor-mini-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
+    wrapper.destroy();
+  });
+
+  it('restores plush configuration after selecting an amount or commission', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299),
+      am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:CA', {
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+    });
+    const wrapper = await renderPage();
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    await wrapper.find('input[name=constructor-upgrades]').setChecked();
+    await selectValue(wrapper, 'constructor-country', 'CA');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+    expect(wrapper.find('.constructor-summary').text()).toContain('$50.00');
+    expect(wrapper.find('.constructor-summary').text()).not.toMatch(/shipping|upgrades|rounding/i);
+    await chooseRadio(wrapper, 'plush', 'commission');
+    expect(wrapper.find('.constructor-upgrades').exists()).toBe(false);
+    expect(wrapper.find('.constructor-summary').text()).toContain('Specialty Commission');
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
+    expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
+    expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    wrapper.destroy();
+  });
+
+  it('clears the visible product radio for amounts and restores the saved configuration', async () => {
+    const wrapper = await renderPage();
+    const radios = () => wrapper.findAll('.constructor-selection input[name="plush"]');
+    const checked = () => radios().wrappers.filter(radio => (radio.element as HTMLInputElement).checked);
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    await wrapper.find('input[name=constructor-upgrades]').setChecked();
+    await selectValue(wrapper, 'constructor-country', 'CA');
+    expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['budsie']);
+    for (let index = 0; index < 4; index++) {
+      await wrapper.findAll('.constructor-selection ._amounts button').at(index).trigger('click');
+      expect(checked()).toHaveLength(0);
+      expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+      expect(wrapper.find('.constructor-selection ._plushes').classes()).toContain('-amount-selected');
+    }
+    await radios().at(0).trigger('input');
+    expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['budsie']);
+    expect(wrapper.find('.constructor-selection ._plushes').classes()).not.toContain('-amount-selected');
+    expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
+    expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
+    expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    for (const index of [1, 2]) {
+      await radios().at(index).trigger('input');
+      expect(checked()).toHaveLength(1);
+      await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+      expect(checked()).toHaveLength(0);
+      expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+    }
+    wrapper.destroy();
+  });
+
+  it('scrolls from mobile Next to an invalid amount or unavailable rates', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    const wrapper = await renderPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await wrapper.find('._mobile-bar button').trigger('click');
+    expect(scroll).toHaveBeenCalled();
+    expect((wrapper.vm as any).step).toBe(1);
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleBudsie:US', { status: 'failed' });
+    await Vue.nextTick();
+    scroll.mockClear();
+    await wrapper.find('._mobile-bar button').trigger('click');
+    expect(scroll).toHaveBeenCalled();
+    expect((wrapper.vm as any).step).toBe(1);
+    scroll.mockRestore();
+    wrapper.destroy();
+  });
+
+  it('shows the kit only on step one and preserves the form through the top back link', async () => {
+    const wrapper = await renderPage();
+    expect(wrapper.find('._kit a').attributes('href')).toBe('/gift-box/');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._kit').exists()).toBe(false);
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await chooseRadio(wrapper, 'delivery', 'date');
+    await wrapper.find('._heading button').trigger('click');
+    expect(wrapper.find('._kit').exists()).toBe(true);
+    await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+    await wrapper.find('[data-next]').trigger('click');
+    expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+    expect((wrapper.find('input[name=delivery][value=date]').element as HTMLInputElement).checked).toBe(true);
+    expect(wrapper.find('.constructor-mini-summary').text()).toContain('$100.00');
+    wrapper.destroy();
+  });
+
+  it('offers every assigned design, including only new templates, for both plushes', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: {
+        ...mockProducts.am_gift_card,
+        gift_card_images_data: [31, 32].map(id => ({
+          id,
+          title: `Card ${id}`,
+          image_path: '/card.png',
+          width: 580,
+          height: 387,
+          elements: []
+        }))
+      }
+    };
+    const wrapper = await renderPage();
+    expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
+    expect((wrapper.vm as any).designId).toBe(31);
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
+    await wrapper.find('[data-next]').trigger('click');
+    await chooseRadio(wrapper, 'design', '32');
+    await wrapper.find('[data-edit]').trigger('click');
+    await chooseRadio(wrapper, 'plush', 'selfie');
+    await Vue.nextTick();
+    expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
+    expect((wrapper.vm as any).designId).toBe(32);
+    wrapper.destroy();
+  });
+
+  it('does not value or submit a gift when a configured upgrade product is missing', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = { ...mockProducts, sneak_peek: undefined };
+    const wrapper = await renderPage();
+    expect(wrapper.text()).toContain('Gift options could not be loaded. Please try again later.');
+    expect(wrapper.find('[data-next]').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('$174.95');
+    expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
+    wrapper.destroy();
+  });
+});
