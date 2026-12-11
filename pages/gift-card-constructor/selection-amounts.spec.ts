@@ -299,7 +299,9 @@ describe('Gift card constructor page: selection and amounts', () => {
     jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date('2026-12-01T12:00:00Z'));
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
-      CreativityKit_bundle: { ...mockProduct(16, 'CreativityKit_bundle', 30), image: '/kit.png' }
+      CreativityKit_bundle: {
+        ...mockProduct(16, 'CreativityKit_bundle', 30), image: 'no_selection', media_gallery: [{ image: '/kit.png' }]
+      }
     };
     try {
       const wrapper = await renderPage();

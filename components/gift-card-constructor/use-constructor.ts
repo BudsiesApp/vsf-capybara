@@ -112,9 +112,11 @@ export function useConstructor (plushSkus: PlushSkus) {
     adaptConstructorProduct(kind, products.value[plushSkus[kind].bundle], products.value, prices.value);
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
+  // The kit bundle has no base image; its product page shows the first gallery image.
   const kitImage = computed(() => {
-    const image = products.value[kitSku]?.image;
-    return image && image !== 'no_selection' ? getThumbnailPath(image, 264, 264, 'product') : '';
+    const kit = products.value[kitSku];
+    const image = kit?.image && kit.image !== 'no_selection' ? kit.image : kit?.media_gallery?.[0]?.image;
+    return image ? getThumbnailPath(image, 264, 264, 'product') : '';
   });
   const designs = computed(() =>
     ((cardProduct.value?.gift_card_images_data || []) as GiftCardImage[]).map(adaptGiftCardImage)
