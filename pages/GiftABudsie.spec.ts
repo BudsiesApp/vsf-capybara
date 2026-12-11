@@ -146,7 +146,7 @@ jest.mock('@storefront-ui/vue', () => {
       name: 'SfRadio',
       model: { prop: 'selected', event: 'input' },
       props: ['selected', 'value', 'name'],
-      template: `<label>
+      template: `<label :class="{ 'sf-radio--is-active': selected === value }">
       <input
         type="radio"
         :name="name"
@@ -480,6 +480,34 @@ describe('Gift a Budsie page', () => {
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
     expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    wrapper.destroy();
+  });
+
+  it('clears the visible product radio for amounts and restores the saved configuration', async () => {
+    const wrapper = await renderPage();
+    const radios = () => wrapper.findAll('.constructor-selection input[name="plush"]');
+    const checked = () => radios().wrappers.filter(radio => (radio.element as HTMLInputElement).checked);
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    await wrapper.find('input[name=constructor-upgrades]').setChecked();
+    await selectValue(wrapper, 'constructor-country', 'CA');
+    expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['budsie']);
+    for (let index = 0; index < 4; index++) {
+      await wrapper.findAll('.constructor-selection ._amounts button').at(index).trigger('click');
+      expect(checked()).toHaveLength(0);
+      expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+    }
+    await radios().at(0).trigger('input');
+    expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['budsie']);
+    expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
+    expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
+    expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    for (const index of [1, 2]) {
+      await radios().at(index).trigger('input');
+      expect(checked()).toHaveLength(1);
+      await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+      expect(checked()).toHaveLength(0);
+      expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+    }
     wrapper.destroy();
   });
 
