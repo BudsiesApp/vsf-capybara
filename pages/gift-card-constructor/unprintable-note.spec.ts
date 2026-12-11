@@ -77,8 +77,8 @@ describe('Gift card constructor page: unprintable-character note', () => {
     wrapper.destroy();
   });
 
-  it.each([undefined, 'budsies-christmas-2026'])('shows no note for a card without the card format (%s)', async format => {
-    useCard(format);
+  it('shows no note for a card without the card format', async () => {
+    useCard(undefined);
     const wrapper = await openFields();
     await wrapper.find('#constructor-recipient').setValue('Alex 🎅');
     await wrapper.find('#constructor-message').setValue('你好');

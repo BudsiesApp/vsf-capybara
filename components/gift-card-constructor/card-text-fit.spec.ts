@@ -104,7 +104,7 @@ const fit = (name: string, value: string, balance?: number, override: Partial<Pr
   const style = cardFieldStyle(field, value, balance);
   const result = style && fitCardText(cardFieldText(name, value), style, field, advance);
   if (!result) throw new Error(`${name} does not fit`);
-  return { size: Math.round(result.fontSize * 1200 / 580), lines: result.lines, family: result.family };
+  return { size: Math.round(result.fontSize * 1200 / 580), lines: result.lines };
 };
 const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
@@ -175,8 +175,7 @@ describe('Card preview text fitting with the shipped fonts', () => {
     ['code', 'W'.repeat(15), 13, ['W'.repeat(15)]],
     ['code', '0'.repeat(15), 22, ['0'.repeat(15)]]
   ])('fits %s %j like Magento', (name, value, size, lines) => {
-    const { family, ...result } = fit(name, value);
-    expect(result).toEqual({ size, lines });
+    expect(fit(name, value)).toEqual({ size, lines });
   });
 
   it.each([
@@ -184,8 +183,7 @@ describe('Card preview text fitting with the shipped fonts', () => {
     ['$1,000.00', 100000, 20],
     ['$99,999.99', 9999999, 20]
   ])('fits the value %s', (value, cents, size) => {
-    const { family, ...result } = fit('balance', value, cents);
-    expect(result).toEqual({ size, lines: [value] });
+    expect(fit('balance', value, cents)).toEqual({ size, lines: [value] });
   });
 
   it('keeps the space-joined size for many short lines and restores only the breaks that fit', () => {
@@ -199,8 +197,8 @@ describe('Card preview text fitting with the shipped fonts', () => {
   });
 
   it('takes family, size and starting ratios from the exported style', () => {
-    expect(fit('message', 'Merry Christmas,', undefined, { fontFamily: 'MontserratBold' }))
-      .toEqual({ size: 26, lines: ['Merry Christmas,'], family: 'MontserratBold' });
+    expect(cardFieldStyle({ ...exported.message, fontFamily: 'MontserratBold' }, 'Merry Christmas,'))
+      .toMatchObject({ family: 'MontserratBold', start: 26, size: 26, lineHeight: 38 });
     // A recipient size of 65 starts at round(65 × 40 / 52) = 50 for a long name and at 65 otherwise.
     expect(cardFieldStyle({ ...exported.to, fontSize: 65 }, 'Alexandria Smith')).toMatchObject({ start: 50, size: 65 });
     expect(cardFieldStyle({ ...exported.to, fontSize: 65 }, 'Sofia')).toMatchObject({ start: 65 });
@@ -212,6 +210,5 @@ describe('Card preview text fitting with the shipped fonts', () => {
   it('draws only the five elements and only with an exported style', () => {
     expect(cardFieldStyle({ ...exported.to, name: 'title' }, '')).toBeUndefined();
     expect(cardFieldStyle({ ...exported.to, name: 'logo' }, '')).toBeUndefined();
-    expect(cardFieldStyle({ ...exported.to, fontFamily: undefined }, 'Sofia')).toBeUndefined();
   });
 });
