@@ -1,26 +1,37 @@
 <template>
-  <main class="gift-card-constructor">
-    <m-block-story
-      story-slug="gift_cards_page_top"
-      @story-rendered="onStoryRendered"
-    />
+  <main class="gift-card-constructor" :class="{ '-step2': step === 2 }">
+    <gift-cards-hero class="_section" />
 
     <section class="_constructor">
       <header class="_heading">
-        <button v-if="step === 2" type="button" @click="step = 1">
-          {{ $t('Back') }}
-        </button>
-        <SfHeading
-          class="_step-title sf-heading--no-underline"
-          :level="2"
-          :title="$t('Step {number}', { number: step })"
-        />
+        <ol class="_stepper">
+          <li class="_step" :class="step === 1 ? '-active' : '-done'" :aria-current="step === 1 ? 'step' : undefined">
+            <span class="_step-circle" aria-hidden="true">
+              <svg v-if="step === 2" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <template v-else>1</template>
+            </span>
+            <span class="desktop-only">{{ $t('Build your gift') }}</span>
+            <span class="mobile-only">{{ $t('Build') }}</span>
+          </li>
+          <li class="_step-line" aria-hidden="true" />
+          <li class="_step" :class="{ '-active': step === 2 }" :aria-current="step === 2 ? 'step' : undefined">
+            <span class="_step-circle" aria-hidden="true">2</span>
+            <span class="desktop-only">{{ $t('Personalize & send') }}</span>
+            <span class="mobile-only">{{ $t('Personalize') }}</span>
+          </li>
+        </ol>
 
-        <SfHeading
-          class="_step-subtitle sf-heading--no-underline"
-          :level="1"
-          :title="stepTitle"
-        />
+        <div class="_title-row">
+          <button v-if="step === 2" type="button" class="_back" @click="step = 1">
+            <span class="desktop-only">{{ $t('← Back to step 1') }}</span>
+            <span class="mobile-only">{{ $t('← Back') }}</span>
+          </button>
+          <SfHeading
+            class="_step-title sf-heading--no-underline"
+            :level="1"
+            :title="stepTitle"
+          />
+        </div>
       </header>
 
       <p
@@ -44,7 +55,6 @@
           :country-options="countryOptions"
           :upgrades="upgradeOptions"
           :upgrades-amount="upgradesPrice"
-          :upgrades-regular-amount="upgradesRegularAmount"
           :shipping-label="shippingLabel"
           :shipping-amount="shippingAmount"
           :presets="amountPresets"
@@ -59,7 +69,6 @@
             :template="selectedDesign"
             :designs="designs"
             :show-designs="step === 2"
-            :label="previewLabel"
             :recipient="recipient"
             :sender="sender"
             :message="message"
@@ -73,22 +82,35 @@
           v-model="personalization"
           class="_fields"
           :timezone-options="constructorTimezoneOptions"
+          :detected-timezone="detectedTimezone"
           :christmas-available="christmasAvailable"
           :christmas-error="christmasError"
           :delivery-label="deliveryLabel"
+          :recipient-copy="recipientCopy"
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
           :submitting="submitting"
-          :amount="formattedAmount"
+          :christmas-card="christmasCard"
           @submit="submit"
-        />
+          @show-preview="showPreview"
+        >
+          <template #summary>
+            <constructor-mini-summary
+              v-if="(item || amountChoice) && step === 2"
+              :recap="giftRecap"
+              :amount="formattedAmount"
+              :balance="recipientCopy.balance"
+              :balance-with-value="recipientCopy.balanceWithValue"
+              @edit="step = 1"
+            />
+          </template>
+        </constructor-fields>
 
         <div v-if="step === 1" ref="summaryAnchor" class="_summary">
           <constructor-summary
             v-if="item || amountChoice"
             :rows="summaryRows"
-            :title="giftTitle"
-            :step="step"
+            :explanation="valueExplanation"
             :ready="canContinue"
             :rates-status="amountChoice ? 'amount' : ratesStatus"
             :country="countryName"
@@ -107,52 +129,55 @@
             </template>
           </constructor-summary>
         </div>
-        <constructor-mini-summary
-          v-if="(item || amountChoice) && step === 2"
-          class="_summary"
-          :title="giftTitle"
-          :image="amountChoice ? '' : selectedPlush.image"
-          :upgrades="amountChoice ? '' : upgradeDescription"
-          :country="amountChoice ? '' : countryName"
-          :amount="formattedAmount"
-          @edit="step = 1"
-        />
       </div>
-      <section v-if="step === 1" class="_kit">
-        <h2>{{ $t('Creativity Kit') }}</h2>
-        <router-link :to="localizedRoute('/gift-box/')">
-          {{ $t('Explore the Creativity Kit') }}
-        </router-link>
+      <section v-if="step === 1 && kitAvailable" class="_kit">
+        <img v-if="kitImage" class="_kit-image" :src="kitImage" :alt="$t('Creativity Kit').toString()">
+        <div class="_kit-copy">
+          <h2 class="_kit-title">
+            {{ $t('Want something to unwrap under the tree?') }}
+          </h2>
+          <p class="_kit-text desktop-only">
+            {{ $t('Our Creativity Kit gift box comes with crayons, a sketchpad, a storybook and a Budsie voucher — and still ships in time for Christmas (US).') }}
+          </p>
+          <p class="_kit-text mobile-only">
+            {{ $t('Creativity Kit gift box: crayons, sketchpad, storybook + a Budsie voucher. Ships in time for Christmas (US).') }}
+          </p>
+          <router-link class="_kit-link" :to="localizedRoute('/gift-box/')">
+            {{ $t('Shop the Creativity Kit →') }}
+          </router-link>
+        </div>
       </section>
-      <button v-if="step === 2" type="button" class="_preview-link" @click="showPreview">
-        {{ $t('See your card preview') }}
-      </button>
       <div class="_mobile-bar">
-        <span>{{ formattedAmount }}</span>
-        <SfButton v-if="step === 1" type="button" class="color-primary" @click="next">
-          {{ $t('Next: Personalize') }}
+        <div class="_bar-value">
+          <span>{{ $t('Gift card value') }}</span>
+          <strong>{{ formattedAmount || '—' }}</strong>
+        </div>
+        <SfButton v-if="step === 1" type="button" class="_bar-action" @click="next">
+          {{ $t('Next') }}
         </SfButton>
-        <SfButton v-else type="button" class="color-primary" :disabled="submitting" @click="submitFromBar">
+        <SfButton v-else type="button" class="_bar-action" :disabled="submitting" @click="submitFromBar">
           {{ $t('Add to Cart') }}
         </SfButton>
       </div>
     </section>
 
-    <m-block-story
-      story-slug="gift_cards_page_bottom"
-      @story-rendered="onStoryRendered"
-    />
+    <gift-cards-how-it-works class="_section" />
+    <gift-cards-reviews class="_section" />
+    <gift-cards-faq class="_section" />
   </main>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, onMounted, ref } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
-import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
-import MBlockStory from 'theme/components/molecules/m-block-story.vue';
+import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
+import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
+import GiftCardsHowItWorks from 'theme/components/gift-card-constructor/GiftCardsHowItWorks.vue';
+import GiftCardsReviews from 'theme/components/gift-card-constructor/GiftCardsReviews.vue';
+import GiftCardsFaq from 'theme/components/gift-card-constructor/GiftCardsFaq.vue';
 import ConstructorPreviewPanel from 'theme/components/gift-card-constructor/ConstructorPreviewPanel.vue';
 import ConstructorPreview from 'theme/components/gift-card-constructor/ConstructorPreview.vue';
 import ConstructorSelection from 'theme/components/gift-card-constructor/ConstructorSelection.vue';
@@ -173,7 +198,10 @@ export default defineComponent({
   components: {
     SfHeading,
     SfButton,
-    MBlockStory,
+    GiftCardsHero,
+    GiftCardsHowItWorks,
+    GiftCardsReviews,
+    GiftCardsFaq,
     ConstructorPreviewPanel,
     ConstructorPreview,
     ConstructorSelection,
@@ -258,64 +286,148 @@ export default defineComponent({
         state.timezone.value = value.timezone;
       }
     });
-    const key = computed(() => 'gift-card-constructor');
-    const dependencies = computed(() => ['blocks/gift_cards_page_top', 'blocks/gift_cards_page_bottom']);
-    const { onStoryRendered } = useStoryblokReadinessTracker(key, dependencies, emitPageRenderedEvent);
-    return { ...state, ...useConstructorCopy(state), localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    onMounted(() => emitPageRenderedEvent());
+    const christmasCard = computed(() => state.selectedDesign.value?.renderProfile === CHRISTMAS_RENDER_PROFILE);
+    return { ...state, ...useConstructorCopy(state), christmasCard, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
 
 <style lang="scss" scoped>
 @import '~@storefront-ui/shared/styles/helpers/breakpoints';
-@import '~@storefront-ui/shared/styles/helpers/layout';
+@import '../components/gift-card-constructor/form';
 
-$constructor-max-width: 75rem;
-$step1-main-track: 1.35fr;
-$step2-main-track: 1.12fr;
+$summary-width: 22.5rem;
+$step-circle-size: 2.25rem;
+$step-circle-mobile-size: 1.75rem;
+$step-line-width: 3.75rem;
+$step-todo-background: #e2e5ec;
+$back-column-width: 7.5rem;
+$kit-image-size: 8.25rem;
+$kit-image-mobile-size: 5.25rem;
+$kit-background: #fff6e4;
+$kit-border: #f1dfbd;
+$mobile-bar-height: 5rem;
 
 .gift-card-constructor {
-  ._mobile-bar, ._preview-link { display: none; }
-  ._kit { margin-top: var(--spacer-xl); }
+  --gift-card-green: #10743c;
+  --gift-card-underline: #8f967f;
+
+  @include constructor-form;
+
+  ._mobile-bar {
+    display: none;
+  }
+
   ._constructor {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    box-sizing: content-box;
     max-width: $constructor-max-width;
     margin: auto;
-    padding: var(--spacer-lg) var(--spacer-base) var(--spacer-2xl);
-    color: var(--c-text);
+    padding: 3rem var(--spacer-base) 5rem;
+    color: $constructor-text;
   }
 
   ._heading {
-    margin-bottom: var(--spacer-lg);
-    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+  }
+
+  ._stepper {
+    display: flex;
+    align-items: center;
+    gap: var(--spacer-base);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  ._step {
+    display: flex;
+    align-items: center;
+    gap: var(--spacer-base);
+    color: $constructor-muted;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+
+    &.-active,
+    &.-done {
+      color: $constructor-text;
+      font-weight: var(--font-bold);
+    }
+  }
+
+  ._step-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $step-circle-size;
+    height: $step-circle-size;
+    border-radius: 50%;
+    background: $step-todo-background;
+    color: $constructor-muted;
+    font-size: 1rem;
+    font-weight: var(--font-bold);
+
+  }
+
+  ._step.-active ._step-circle,
+  ._step.-done ._step-circle {
+    background: var(--gift-card-green);
+    color: var(--c-white);
+  }
+
+  ._step-line {
+    width: $step-line-width;
+    height: 2px;
+    background: $constructor-border;
+  }
+
+  ._title-row {
+    display: grid;
+    grid-template-columns: $back-column-width minmax(0, 1fr) $back-column-width;
+    align-items: center;
+    width: 100%;
+  }
+
+  ._back {
+    grid-column: 1;
+    justify-self: start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $constructor-navy;
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: var(--font-bold);
+    white-space: nowrap;
+    cursor: pointer;
   }
 
   ._step-title {
-    @include border(--step-border, 0 0 4px 0, solid, var(--vertical-steps-form-step-title-color, var(--c-warning)));
-    --heading-title-color: var(--vertical-steps-form-step-title-color, var(--c-warning));
+    --heading-title-font-size: 2.625rem;
+    --heading-title-font-weight: var(--font-bold);
+    --heading-title-color: #{$constructor-text};
     --heading-title-margin: 0;
-    --heading-title-font-size: var(--font-xl);
 
-    display: inline-block;
-    text-transform: uppercase;
-  }
-
-  ._step-subtitle {
-    --heading-title-font-weight: var(--font-medium);
-    --heading-title-font-size: var(--font-xl);
-    --heading-title-margin: var(--spacer-sm) 0 0;
+    grid-column: 2;
+    line-height: 1.2;
+    text-align: center;
   }
 
   ._layout {
     display: grid;
-    grid-template-columns: minmax(0, $step1-main-track) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, $summary-width);
     grid-template-areas: 'step1 summary';
-    gap: var(--spacer-xl);
+    gap: 2.5rem;
     align-items: start;
 
     &.-step2 {
-      grid-template-columns: minmax(0, $step2-main-track) minmax(0, 1fr);
-      grid-template-areas: 'preview summary' 'preview fields';
-      gap: var(--spacer-base) var(--spacer-xl);
+      grid-template-areas: 'preview fields';
     }
   }
 
@@ -343,15 +455,146 @@ $step2-main-track: 1.12fr;
   }
 
   ._error {
+    margin: 0;
     color: var(--c-danger);
+    text-align: center;
+  }
+
+  ._kit {
+    display: flex;
+    align-items: center;
+    gap: var(--spacer-lg);
+    padding: 1.25rem var(--spacer-lg);
+    border: 1px solid $kit-border;
+    border-radius: 12px;
+    background: $kit-background;
+  }
+
+  ._kit-image {
+    flex: none;
+    width: $kit-image-size;
+    height: $kit-image-size;
+    object-fit: contain;
+    border-radius: $constructor-image-radius;
+    background: var(--c-white);
+  }
+
+  ._kit-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+  }
+
+  ._kit-title {
+    margin: 0;
+    color: $constructor-text;
+    font-size: 1.1875rem;
+    font-weight: var(--font-bold);
+  }
+
+  ._kit-text {
+    margin: 0;
+    color: $constructor-muted;
+    font-size: 0.9375rem;
+  }
+
+  ._kit-link {
+    color: var(--gift-card-green);
+    font-weight: var(--font-bold);
   }
 
   @include for-mobile {
-    ._constructor {
-      padding: var(--spacer-lg) var(--spacer-base) 6rem;
+    // The fixed bar's clearance follows all page content, so sections keep their own spacing.
+    padding-bottom: $mobile-bar-height;
+
+    &.-step2 ._section {
+      display: none;
     }
 
-    ._preview-link { display: block; }
+    ._constructor {
+      gap: var(--spacer-lg);
+      padding: var(--spacer-lg) var(--spacer-base);
+    }
+
+    ._heading {
+      align-items: stretch;
+      gap: var(--spacer-lg);
+    }
+
+    ._stepper {
+      justify-content: center;
+      gap: 0.625rem;
+    }
+
+    ._step {
+      gap: 0.625rem;
+      font-size: 0.875rem;
+    }
+
+    ._step-circle {
+      width: $step-circle-mobile-size;
+      height: $step-circle-mobile-size;
+      font-size: 0.875rem;
+    }
+
+    ._step-line {
+      width: 1.875rem;
+    }
+
+    ._title-row {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--spacer-xs);
+    }
+
+    ._back {
+      font-size: 0.875rem;
+    }
+
+    ._step-title {
+      --heading-title-font-size: 1.875rem;
+
+      align-self: stretch;
+    }
+
+    &.-step2 ._step-title {
+      text-align: left;
+    }
+
+    ._layout {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'step1' 'summary';
+      gap: var(--spacer-lg);
+
+      &.-step2 {
+        grid-template-areas: 'preview' 'fields';
+      }
+    }
+
+    ._kit {
+      align-items: flex-start;
+      gap: 0.875rem;
+      padding: 0.875rem;
+    }
+
+    ._kit-image {
+      width: $kit-image-mobile-size;
+      height: $kit-image-mobile-size;
+    }
+
+    ._kit-title {
+      font-size: 1rem;
+    }
+
+    ._kit-text {
+      font-size: 0.8125rem;
+    }
+
+    ._kit-link {
+      font-size: 0.875rem;
+    }
+
     ._mobile-bar {
       position: fixed;
       z-index: 20;
@@ -359,20 +602,33 @@ $step2-main-track: 1.12fr;
       left: 0;
       right: 0;
       display: flex;
+      align-items: center;
       justify-content: space-between;
+      gap: var(--spacer-base);
       padding: var(--spacer-sm) var(--spacer-base);
-      background: var(--c-light);
+      border-top: 1px solid $constructor-border;
+      background: var(--c-white);
+      box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
     }
 
-    ._layout {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'step1' 'summary';
-      gap: var(--spacer-base);
+    ._bar-value {
+      display: flex;
+      flex-direction: column;
+      color: $constructor-muted;
+      font-size: 0.875rem;
 
-      &.-step2 {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: 'preview' 'summary' 'fields';
+      strong {
+        color: var(--gift-card-green);
+        font-size: 1.375rem;
+        font-weight: var(--font-bold);
+        line-height: 1.2;
       }
+    }
+
+    ._bar-action {
+      @include constructor-action;
+
+      min-width: 10.5rem;
     }
   }
 }

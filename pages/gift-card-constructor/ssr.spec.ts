@@ -37,11 +37,10 @@ describe('Gift card constructor page: routing and server rendering', () => {
     wrapper.destroy();
   });
 
-  it('keeps block-root prices and all constructor divs outside phrasing containers', async () => {
+  it('keeps all constructor divs outside phrasing containers', async () => {
     const wrapper = await renderPage();
     try {
       const assertValidContainers = () => {
-        expect(wrapper.findAllComponents({ name: 'SfPrice' }).length).toBeGreaterThan(0);
         for (const block of wrapper.findAll('div').wrappers) {
           expect(block.element.parentElement?.closest('p, span, strong, small, em, b, i')).toBeNull();
         }
@@ -160,6 +159,10 @@ describe('Gift card constructor page: routing and server rendering', () => {
       await ((GiftCardConstructor as any).options || GiftCardConstructor).asyncData({ store: mockStore });
       const html = await createRenderer().renderToString(new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) }));
       expect(html).toContain('constructor-country');
+      expect(html).toContain('Give the gift of imagination!');
+      expect(html).toContain('How it works');
+      expect(html).toContain('Families love their Budsies');
+      expect(html).toContain('Gift card questions');
       expect(html).toContain('Budsie');
       expect(html).toContain('Selfie');
       expect(html).toContain('—');
@@ -215,21 +218,14 @@ describe('Gift card constructor page: routing and server rendering', () => {
     }
   });
 
-  it('waits for both story slots and page data without remounting the story components', async () => {
+  it('reports the page as rendered once it is mounted, and once only across step changes', async () => {
     const emitPageRenderedEvent = require('src/modules/shared').emitPageRenderedEvent as jest.Mock;
     emitPageRenderedEvent.mockClear();
     const wrapper = await renderPage();
-    const stories = wrapper.findAllComponents({ name: 'MBlockStory' });
-    const top = stories.at(0);
-    const bottom = stories.at(1);
-    top.vm.$emit('story-rendered', ['blocks/gift_cards_page_top']);
-    await Vue.nextTick();
-    expect(emitPageRenderedEvent).not.toHaveBeenCalled();
-    bottom.vm.$emit('story-rendered', ['blocks/gift_cards_page_bottom']);
-    await Vue.nextTick();
     expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
-    expect(wrapper.findAllComponents({ name: 'MBlockStory' }).at(0).vm).toBe(top.vm);
-    expect(wrapper.findAllComponents({ name: 'MBlockStory' }).at(1).vm).toBe(bottom.vm);
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('[data-edit]').trigger('click');
+    expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
     wrapper.destroy();
   });
 

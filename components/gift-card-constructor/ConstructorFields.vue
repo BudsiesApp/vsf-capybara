@@ -4,133 +4,167 @@
     tag="div"
     class="constructor-fields"
   >
-    <div class="_grid">
-      <validation-provider
-        v-slot="{ errors }"
-        slim
-        rules="required"
-        :name="$t('Recipient name')"
+    <validation-provider
+      v-slot="{ errors }"
+      slim
+      rules="required"
+      :name="$t('Recipient name')"
+    >
+      <div
+        ref="recipientAnchor"
+        class="_form-field"
       >
-        <div
-          ref="recipientAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-recipient"
-            class="-required"
-          >
-            {{ $t('Recipient name') }}
-          </label>
-
-          <SfInput
-            v-model="recipient"
-            name="constructor-recipient"
-            :required="true"
-            :placeholder="$t('e.g. Emma')"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <label class="-full">
-        <input v-model="emailToMe" type="checkbox">
-        {{ $t("Email it to me instead — I'll give it in person") }}
-      </label>
-      <validation-provider v-if="value.emailToMe" v-slot="{ errors }" slim rules="required|email" :name="$t('Your email')">
-        <div ref="buyerEmailAnchor" class="_form-field">
-          <label for="constructor-buyer-email" class="-required">{{ $t('Your email') }}</label>
-          <SfInput v-model.trim="buyerEmail" name="constructor-buyer-email" type="email" autocomplete="email" :required="true" :valid="!errors.length" :error-message="errors[0]" />
-        </div>
-      </validation-provider>
-
-      <validation-provider
-        v-if="!value.emailToMe"
-        v-slot="{ errors }"
-        slim
-        rules="required|email"
-        :name="$t('Recipient email address')"
-      >
-        <div
-          ref="emailAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-email"
-            class="-required"
-          >
-            {{ $t('Recipient email address') }}
-          </label>
-
-          <SfInput
-            v-model.trim="email"
-            name="constructor-email"
-            type="email"
-            autocomplete="email"
-            placeholder="emma@example.com"
-            :required="true"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <validation-provider
-        v-slot="{ errors }"
-        slim
-        rules="required"
-        :name="$t('Sender name')"
-      >
-        <div
-          ref="senderAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-sender"
-            class="-required"
-          >
-            {{ $t('Sender name') }}
-          </label>
-
-          <SfInput
-            v-model="sender"
-            name="constructor-sender"
-            autocomplete="name"
-            :placeholder="$t('e.g. Grandma Sue')"
-            :required="true"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <p class="_help -full">
-        {{ $t("We'll send a purchase confirmation to your order email.") }}
-      </p>
-
-      <div class="_custom-message-container -full">
-        <label for="constructor-message">
-          {{ $t('Custom message') }}
-
-          <span class="_optional">
-            {{ $t('(optional)') }}
-          </span>
+        <label for="constructor-recipient" class="_field-label">
+          {{ $t('Recipient name') }} *
         </label>
 
-        <textarea
-          id="constructor-message"
-          v-model="message"
-          class="_custom-message"
-          :maxlength="messageLimit"
-          rows="4"
-          :placeholder="messagePlaceholder"
+        <SfInput
+          v-model="recipient"
+          name="constructor-recipient"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+          :aria-describedby="unprintable.recipient ? 'constructor-recipient-unprintable' : undefined"
         />
-
-        <span class="_characters-remaining">
-          {{ $t('Characters Remaining: {n}', { n: messageLimit - message.length }) }}
-        </span>
+        <p
+          v-if="unprintable.recipient"
+          id="constructor-recipient-unprintable"
+          class="_unprintable"
+        >
+          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        </p>
       </div>
+    </validation-provider>
+
+    <!-- Keyed so the two address fields, which share this place, never reuse each other's state. -->
+    <validation-provider
+      v-if="!value.emailToMe"
+      key="recipient-email"
+      v-slot="{ errors }"
+      slim
+      rules="required|email"
+      :name="$t('Recipient email')"
+    >
+      <div
+        ref="emailAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-email" class="_field-label">
+          {{ $t('Recipient email') }} *
+        </label>
+
+        <SfInput
+          v-model.trim="email"
+          name="constructor-email"
+          type="email"
+          autocomplete="email"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+        />
+      </div>
+    </validation-provider>
+
+    <validation-provider
+      v-if="value.emailToMe"
+      key="buyer-email"
+      v-slot="{ errors }"
+      slim
+      rules="required|email"
+      :name="$t('Your email')"
+    >
+      <div
+        ref="buyerEmailAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-buyer-email" class="_field-label">
+          {{ $t('Your email') }} *
+        </label>
+
+        <SfInput
+          v-model.trim="buyerEmail"
+          name="constructor-buyer-email"
+          type="email"
+          autocomplete="email"
+          :required="true"
+          :valid="!buyerEmailTouched || !errors.length"
+          :error-message="buyerEmailTouched ? errors[0] : ''"
+          @blur="buyerEmailTouched = true"
+        />
+      </div>
+    </validation-provider>
+
+    <label class="_checkbox">
+      <input v-model="emailToMe" type="checkbox">
+      <span class="desktop-only">{{ $t("Email it to me instead — I'll give it in person") }}</span>
+      <span class="mobile-only">{{ $t("Email it to me — I'll give it in person") }}</span>
+    </label>
+
+    <validation-provider
+      v-slot="{ errors }"
+      slim
+      rules="required"
+      :name="$t('Your name')"
+    >
+      <div
+        ref="senderAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-sender" class="_field-label">
+          {{ $t('Your name') }} *
+        </label>
+
+        <SfInput
+          v-model="sender"
+          name="constructor-sender"
+          autocomplete="name"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+          :aria-describedby="unprintable.sender ? 'constructor-sender-unprintable' : undefined"
+        />
+        <p
+          v-if="unprintable.sender"
+          id="constructor-sender-unprintable"
+          class="_unprintable"
+        >
+          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        </p>
+      </div>
+    </validation-provider>
+
+    <div class="_custom-message-container">
+      <label for="constructor-message" class="_field-label">
+        {{ $t('Your message') }}
+      </label>
+
+      <textarea
+        id="constructor-message"
+        ref="messageInput"
+        v-model="message"
+        class="_custom-message"
+        :maxlength="messageLimit"
+        rows="3"
+        :placeholder="messagePlaceholder"
+        :aria-describedby="unprintable.message ? 'constructor-message-unprintable' : undefined"
+      />
+
+      <p
+        v-if="unprintable.message"
+        id="constructor-message-unprintable"
+        class="_unprintable"
+      >
+        {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+      </p>
+
+      <span class="_counter">
+        {{ $t('{count} / {limit}', { count: message.length, limit: messageLimit }) }}
+      </span>
     </div>
+
+    <button type="button" class="_preview-link mobile-only" @click="$emit('show-preview')">
+      {{ $t('↑ See your card preview') }}
+    </button>
 
     <div
       ref="timezoneAnchor"
@@ -139,34 +173,41 @@
       <constructor-delivery
         :value="value"
         :timezone-options="timezoneOptions"
+        :detected-timezone="detectedTimezone"
         :christmas-available="christmasAvailable"
         :date-error="dateError"
         :christmas-error="christmasError"
         :delivery-label="deliveryLabel"
+        :heading="recipientCopy.deliveryHeading"
+        :timezone-label="recipientCopy.timezoneLabel"
+        :timezone-help="recipientCopy.timezoneHelp"
         @input="$emit('input', $event)"
       />
     </div>
 
+    <slot name="summary" />
+
     <SfButton
       type="button"
-      class="_submit color-primary sf-button--full-width"
+      class="_submit sf-button--full-width"
       data-submit
       :disabled="!ready || submitting"
       @click="onSubmit"
     >
-      {{ $t('Add to Cart · {value}', { value: amount }) }}
+      {{ $t('Add to Cart') }}
     </SfButton>
   </validation-observer>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, nextTick, PropType, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { ConstructorTimezoneOption, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
+import { christmasTextParts } from './christmas-glyphs';
 
 export interface CardPersonalization {
   recipient: string;
@@ -209,6 +250,11 @@ export default defineComponent({
       type: String,
       required: true
     },
+    detectedTimezone: { type: String, default: '' },
+    recipientCopy: {
+      type: Object as PropType<{ deliveryHeading: string, timezoneLabel: string, timezoneHelp: string }>,
+      required: true
+    },
     messagePlaceholder: {
       type: String,
       required: true
@@ -221,10 +267,8 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
-    amount: {
-      type: String,
-      default: ''
-    }
+    /** The selected card prints with the Christmas faces, so characters they lack print as boxes. */
+    christmasCard: { type: Boolean, default: false }
   },
   setup (props, { emit }) {
     const i18n = useI18n();
@@ -234,13 +278,42 @@ export default defineComponent({
     const buyerEmailAnchor = ref<HTMLElement | null>(null);
     const senderAnchor = ref<HTMLElement | null>(null);
     const timezoneAnchor = ref<HTMLElement | null>(null);
+    const messageInput = ref<HTMLTextAreaElement | null>(null);
     const dateError = ref(false);
+
+    // The message box grows with its text from its three-row height. While step 2 is hidden it has
+    // no size to measure and keeps that height; a new width rewraps the text, so it fits again.
+    function fitMessage () {
+      const input = messageInput.value;
+      if (!input) return;
+      input.style.height = 'auto';
+      if (!input.scrollHeight) return;
+      input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+    }
+    let messageObserver: ResizeObserver | undefined;
+    let messageWidth = 0;
+    onMounted(() => {
+      fitMessage();
+      messageObserver = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === messageWidth) return;
+        messageWidth = entry.contentRect.width;
+        // Resizing the observed box inside the callback triggers "ResizeObserver loop" errors.
+        requestAnimationFrame(fitMessage);
+      });
+      if (messageInput.value) messageObserver.observe(messageInput.value);
+    });
+    onBeforeUnmount(() => messageObserver?.disconnect());
+    watch(() => props.value.message, fitMessage, { flush: 'post' });
+
     watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
+    // A newly shown Your email reports a missing address only after blur or Add to Cart, like Other amount.
+    const buyerEmailTouched = ref(false);
+    watch(() => props.value.emailToMe, () => { buyerEmailTouched.value = false; });
     const { validateAndGoToFirstError } = useFormValidation(validationObserver, () => ({
       [getFieldAnchorName(i18n.t('Recipient name').toString())]: recipientAnchor.value,
-      [getFieldAnchorName(i18n.t('Recipient email address').toString())]: emailAnchor.value,
+      [getFieldAnchorName(i18n.t('Recipient email').toString())]: emailAnchor.value,
       [getFieldAnchorName(i18n.t('Your email').toString())]: buyerEmailAnchor.value,
-      [getFieldAnchorName(i18n.t('Sender name').toString())]: senderAnchor.value,
+      [getFieldAnchorName(i18n.t('Your name').toString())]: senderAnchor.value,
       [getFieldAnchorName(i18n.t('Delivery date').toString())]: timezoneAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient time zone').toString())]: timezoneAnchor.value
     }));
@@ -252,7 +325,14 @@ export default defineComponent({
       });
     }
 
+    // Advisory only: it neither validates nor changes the text.
+    const unprintable = computed(() => {
+      const lacks = (text: string) => props.christmasCard && christmasTextParts(text).some(part => part.missing);
+      return { recipient: lacks(props.value.recipient), sender: lacks(props.value.sender), message: lacks(props.value.message) };
+    });
+
     async function onSubmit () {
+      buyerEmailTouched.value = true;
       const valid = await validateAndGoToFirstError();
       dateError.value = props.value.delivery === 'date' && !!props.value.timezone && !validConstructorDate(props.value.deliveryDate, props.value.timezone, new Date());
       if (dateError.value && valid) timezoneAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -277,91 +357,139 @@ export default defineComponent({
       buyerEmailAnchor,
       senderAnchor,
       timezoneAnchor,
+      messageInput,
       onSubmit,
-      dateError
+      dateError,
+      unprintable,
+      buyerEmailTouched
     };
   }
 });
 </script>
 
 <style lang="scss" scoped>
-@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
-$message-height: 7rem;
+$checkbox-size: 1.5rem;
 
 .constructor-fields {
   @include constructor-form;
 
-  ._grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--spacer-base) var(--spacer-lg);
-    align-items: start;
-
-    .-full {
-      grid-column: 1 / -1;
-    }
-  }
-
-  ._help {
-    margin: 0;
-  }
-
-  label {
-    display: block;
-    font-size: var(--customization-option-label-size, var(--font-base));
-    font-weight: var(--customization-option-label-weight, var(--font-bold));
-
-    &.-required::after {
-      color: var(--customization-option-required-field-mark-color);
-      content: "*";
-    }
-  }
-
-  ._optional {
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
-    font-weight: var(--font-normal);
-  }
+  display: flex;
+  flex-direction: column;
+  // Text fields end with a line kept for their error, so the gap after them is small.
+  gap: var(--spacer-xs);
 
   ._form-field .sf-input {
-    --input-width: 100%;
+    @include constructor-underline;
 
-    margin-top: var(--spacer-xs);
+    --input-width: 100%;
+    --input-padding: 0.375rem 0;
+    --input-font-weight: var(--font-light);
+    --input-font-size: 1rem;
+
+    margin-top: 0.25rem;
+
+    ::v-deep .sf-input__wrapper {
+      margin-bottom: 0;
+    }
+
+    // A line is kept for the error, so a one-line error moves nothing; a wrapped one pushes
+    // the content below rather than covering it.
+    ::v-deep .sf-input__error-message {
+      box-sizing: border-box;
+      height: auto;
+      min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
+      padding-top: 0.25rem;
+    }
+  }
+
+  // A field never shows the note and its required error at once, so the note takes the error's line.
+  ._form-field .sf-input + ._unprintable {
+    margin-top: calc(var(--font-xs) * -1.2);
+  }
+
+  ._checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: $constructor-text;
+    font-weight: var(--font-light);
+    line-height: 1.35;
+    margin-bottom: 1.25rem;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: $checkbox-size;
+      height: $checkbox-size;
+      margin: 0;
+      accent-color: var(--gift-card-green);
+    }
   }
 
   ._custom-message {
     display: block;
     box-sizing: border-box;
     width: 100%;
-    height: $message-height;
-    margin-top: var(--spacer-xs);
-    padding: var(--spacer-xs) var(--spacer-sm);
-    border: $constructor-border-width solid var(--c-light);
+    margin-top: 0.25rem;
+    padding: 0.75rem 1rem;
+    border: $constructor-border-width solid var(--gift-card-underline);
+    border-radius: 0;
+    color: $constructor-text;
     font-family: var(--font-family-primary);
+    font-size: 1rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
     resize: none;
+    // The box is sized to its text, but scrollHeight is a whole number of pixels, so text whose
+    // height ends in a fraction would overflow by less than a pixel and show a scrollbar.
+    overflow-y: hidden;
+
+    &:focus {
+      outline: 2px solid var(--gift-card-green);
+      outline-offset: 0;
+    }
   }
 
-  ._characters-remaining {
+  ._unprintable {
+    margin: 0.375rem 0 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
+  }
+
+  ._counter {
     display: block;
-    margin-top: var(--spacer-2xs);
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
+    margin-top: 0.375rem;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    text-align: right;
+  }
+
+  ._preview-link {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $constructor-navy;
+    font: inherit;
+    font-size: 0.875rem;
+    margin-top: 1.25rem;
+    font-weight: var(--font-bold);
+    cursor: pointer;
   }
 
   ._delivery {
-    margin-top: var(--spacer-lg);
+    margin: 1.75rem 0 1.25rem;
   }
 
   ._submit {
-    margin-top: var(--spacer-lg);
-  }
+    @include constructor-action;
 
-  @include for-mobile {
-    ._grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
+    margin-top: 1.25rem;
   }
 }
 </style>

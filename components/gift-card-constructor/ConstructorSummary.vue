@@ -3,37 +3,23 @@
     <SfHeading
       class="_question sf-heading--left sf-heading--no-underline"
       :level="2"
-      :title="$t('Your Gift')"
+      :title="$t('Your gift')"
     />
 
     <slot name="preview" />
 
     <div class="_card">
-      <div class="_gift">
-        <div class="_gift-tag">
-          <small>
-            {{ title }}
-          </small>
-
-          <constructor-price
-            :price="amount"
-            large
-          />
-        </div>
-      </div>
-
       <SfHeading
         v-if="ratesStatus !== 'amount'"
         class="_card-title sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('What the Card Covers')"
+        :title="$t('What your gift covers')"
       />
 
       <div
         v-for="row in rows"
         :key="row.key"
         class="_row"
-        :class="{ '-total': row.key === 'total' }"
       >
         <span class="_row-label">
           {{ row.label }}
@@ -43,30 +29,40 @@
           </small>
         </span>
 
-        <constructor-price
-          :price="row.amount"
-          :regular="row.regular"
-          :large="row.key === 'total'"
-        />
+        <span class="_row-price">
+          {{ row.amount }}
+        </span>
       </div>
 
-      <p v-if="ratesStatus === 'failed'" role="alert">
+      <p v-if="ratesStatus === 'failed'" class="_alert" role="alert">
         {{ $t("Shipping rates couldn't be loaded. Please try again.") }}
       </p>
-      <p v-if="ratesStatus === 'unavailable'" role="alert">
+      <p v-if="ratesStatus === 'unavailable'" class="_alert" role="alert">
         {{ $t("Sorry, we currently don't ship to {country}.", { country }) }}
       </p>
 
+      <div class="_value" :class="{ '-ruled': ratesStatus !== 'amount' }">
+        <span>{{ $t('Gift card value') }}</span>
+        <strong class="_value-amount">{{ amount || '—' }}</strong>
+      </div>
+
+      <p class="_explanation">
+        {{ explanation }}
+      </p>
+
       <SfButton
-        v-if="step === 1"
         type="button"
-        class="_next color-primary sf-button--full-width"
+        class="_next sf-button--full-width"
         data-next
         :aria-disabled="!ready"
         @click="$emit('next')"
       >
         {{ $t('Next: Personalize') }}
       </SfButton>
+
+      <p class="_reassurance">
+        {{ $t('Arrives by email in minutes — or on the date you choose.') }}
+      </p>
     </div>
   </aside>
 </template>
@@ -74,19 +70,17 @@
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
-import ConstructorPrice from './ConstructorPrice.vue';
 
 export interface SummaryRow {
   key: string;
   label: string;
   amount: string;
   detail?: string;
-  regular?: string;
 }
 
 export default defineComponent({
   name: 'ConstructorSummary',
-  components: { SfButton, SfHeading, ConstructorPrice },
+  components: { SfButton, SfHeading },
   props: {
     ratesStatus: { type: String, required: true },
     country: { type: String, required: true },
@@ -94,12 +88,8 @@ export default defineComponent({
       type: Array as PropType<SummaryRow[]>,
       required: true
     },
-    title: {
+    explanation: {
       type: String,
-      required: true
-    },
-    step: {
-      type: Number,
       required: true
     },
     ready: {
@@ -121,27 +111,31 @@ export default defineComponent({
   @include constructor-form;
   @include constructor-card;
 
-  padding: var(--spacer-base);
-  background: var(--c-light);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacer-base);
+  padding: 1.25rem;
 
-  ._gift {
-    margin-bottom: var(--spacer-base);
-  }
+  ._question {
+    --heading-title-font-size: 1.125rem;
 
-  ._gift-tag {
-    margin-top: var(--spacer-xs);
-
-    small {
-      display: block;
-      color: var(--c-text-muted);
-      font-size: var(--font-sm);
+    @include for-mobile {
+      --heading-title-font-size: 1rem;
+      --heading-title-color: var(--gift-card-green);
     }
   }
 
+  ._card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-base);
+  }
+
   ._card-title {
-    --heading-title-font-size: var(--font-base);
-    --heading-title-font-weight: var(--font-semibold);
-    --heading-title-margin: 0 0 var(--spacer-xs);
+    --heading-title-font-size: 1rem;
+    --heading-title-font-weight: var(--font-bold);
+    --heading-title-color: #{$constructor-text};
+    --heading-title-margin: 0;
   }
 
   ._row {
@@ -149,25 +143,100 @@ export default defineComponent({
     justify-content: space-between;
     align-items: baseline;
     gap: var(--spacer-sm);
-    padding: var(--spacer-2xs) 0;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
 
-    &.-total {
-      align-items: center;
-      margin-top: var(--spacer-xs);
-      padding-top: var(--spacer-sm);
-      border-top: $constructor-border-width solid var(--c-divider);
-      font-weight: var(--font-bold);
+  ._row-label {
+    color: $constructor-muted;
+    font-weight: var(--font-light);
+
+    small {
+      display: block;
+      margin-top: 0.125rem;
+      font-size: 0.8125rem;
     }
   }
 
-  ._row-label small {
-    display: block;
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
+  ._row-price {
+    color: $constructor-text;
+    font-weight: var(--font-bold);
+    white-space: nowrap;
+  }
+
+  ._alert {
+    margin: 0;
+    color: var(--c-danger);
+    font-size: 0.875rem;
+  }
+
+  ._value {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacer-sm);
+    color: $constructor-text;
+    font-size: 1.0625rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
+
+    &.-ruled {
+      padding-top: var(--spacer-base);
+      border-top: $constructor-border-width solid $constructor-border;
+    }
+  }
+
+  ._value-amount {
+    color: var(--gift-card-green);
+    font-size: 1.75rem;
+    white-space: nowrap;
+  }
+
+  ._explanation,
+  ._reassurance {
+    margin: 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  ._reassurance {
+    text-align: center;
   }
 
   ._next {
-    margin-top: var(--spacer-base);
+    @include constructor-action;
+  }
+
+  @include for-mobile {
+    gap: 0.75rem;
+    padding: var(--spacer-base);
+
+    ._card {
+      gap: 0.75rem;
+    }
+
+    ._card-title {
+      --heading-title-font-size: 0.875rem;
+    }
+
+    ._value {
+      font-size: 0.875rem;
+
+      &.-ruled {
+        padding-top: 0;
+        border-top: 0;
+      }
+    }
+
+    ._value-amount {
+      font-size: 1.375rem;
+    }
+
+    ._explanation,
+    ._reassurance {
+      font-size: 0.8125rem;
+    }
   }
 }
 </style>

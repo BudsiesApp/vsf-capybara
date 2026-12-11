@@ -1,9 +1,19 @@
+import Vue from 'vue';
 import { mount } from '@vue/test-utils';
 import ConstructorPreview from './ConstructorPreview.vue';
 import { adaptGiftCardImage } from 'src/modules/gift-card/helpers/amasty-contract';
 
-jest.mock('@vue-storefront/core/helpers', () => ({ getThumbnailPath: (path: string) => path }));
+jest.mock('@vue-storefront/core/helpers', () => ({
+  getThumbnailPath: (path: string, width: number) => (width === 580 ? path : `${path}@${width}`)
+}));
 jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+
+let mockFontsLoaded: () => void = () => {};
+jest.mock('./christmas-glyphs', () => ({
+  loadChristmasFonts: () => new Promise<void>(resolve => { mockFontsLoaded = resolve; }),
+  measureChristmasGlyph: (family: string, char: string) => (char === '\n' ? 0 : 500),
+  christmasTextParts: jest.requireActual('./christmas-glyphs').christmasTextParts
+}));
 
 (global as any).ResizeObserver = class {
   public observe () {}
@@ -18,6 +28,8 @@ describe('indexed gift card preview', () => {
     const viewport = wrapper.find('._viewport').element as HTMLElement;
     expect(viewport.style.height).toBe('');
     expect(wrapper.find('._fluid-background').attributes('src')).toBe('/card.png');
+    expect(wrapper.find('._fluid-background').attributes('srcset')).toBe('/card.png 1x, /card.png@1160 2x');
+    expect(wrapper.find('._background').attributes('srcset')).toBe('/card.png 1x, /card.png@1160 2x');
     expect((wrapper.find('._canvas').element as HTMLElement).style.visibility).toBe('hidden');
     expect(wrapper.find('._field').text()).toBe('—');
     await wrapper.setProps({ balance: 0 });
@@ -120,5 +132,98 @@ describe('indexed gift card preview', () => {
     } else {
       delete (HTMLElement.prototype as any).clientWidth;
     }
+  });
+
+  const christmasTemplate = () => adaptGiftCardImage({
+    id: 61,
+    title: 'Christmas 2026: Layout A OG',
+    image_path: '/christmas.png',
+    width: 580,
+    height: 387,
+    render_profile: 'budsies-christmas-2026',
+    elements: [
+      { name: 'to', pos_x: 40, pos_y: 60, width: 250, height: 40, custom_css: 'color: #fff; font-size: 12px' },
+      { name: 'message', pos_x: 40, pos_y: 110, width: 250, height: 120 },
+      { name: 'from', pos_x: 40, pos_y: 240, width: 250, height: 30 },
+      { name: 'balance', pos_x: 400, pos_y: 300, width: 120, height: 20 },
+      { name: 'code', pos_x: 400, pos_y: 330, width: 150, height: 20 }
+    ]
+  } as any);
+  const fieldTexts = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('._field').wrappers.map(field =>
+    field.findAll('._line').wrappers.map(line => line.text()));
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+  it('shows profiled text only once the shipped fonts load, with the final placeholders', async () => {
+    const wrapper = mount(ConstructorPreview, { propsData: { template: christmasTemplate() } });
+    expect(wrapper.findAll('._field')).toHaveLength(0);
+    mockFontsLoaded();
+    await flush();
+    expect(fieldTexts(wrapper)).toEqual([
+      ['Their name,'], ['Your message will appear here.'], ['— Your name'], ['—'], ['XXXX-XXXX-XXXX']
+    ]);
+    expect(wrapper.findAll('._field.-placeholder')).toHaveLength(3);
+    const to = wrapper.find('._field').element as HTMLElement;
+    expect(to.style.left).toBe('40px');
+    expect(to.style.color).toBe('rgb(255, 255, 255)');
+    expect(to.style.fontFamily).toBe('MontserratExtraBold');
+    expect(to.style.fontSize).not.toBe('12px');
+    wrapper.destroy();
+  });
+
+  it('loads the fonts when the buyer switches from another design to a Christmas one', async () => {
+    const plain = adaptGiftCardImage({ id: 4, title: 'Card', image_path: '/card.png', width: 580, height: 387,
+      elements: [{ name: 'to', pos_x: 0, pos_y: 0, width: 100, height: 30 }] });
+    mockFontsLoaded = () => {};
+    const wrapper = mount(ConstructorPreview, { propsData: { template: plain, recipient: 'Alex' } });
+    await wrapper.setProps({ template: christmasTemplate() });
+    mockFontsLoaded();
+    await flush();
+    expect(fieldTexts(wrapper)[0]).toEqual(['Alex,']);
+    wrapper.destroy();
+  });
+
+  it('fits the trimmed buyer text with its breaks and leaves the inputs unchanged', async () => {
+    const recipient = '  Alex  ';
+    const message = 'Merry\nChristmas';
+    const wrapper = mount(ConstructorPreview, {
+      propsData: { template: christmasTemplate(), recipient, sender: ' Sam ', message, balance: 15500 }
+    });
+    mockFontsLoaded();
+    await flush();
+    expect(fieldTexts(wrapper)).toEqual([['Alex,'], ['Merry', 'Christmas'], ['— Sam'], ['$155.00'], ['XXXX-XXXX-XXXX']]);
+    expect(wrapper.findAll('._field.-placeholder')).toHaveLength(0);
+    await wrapper.setProps({ message: 'Merry\n\nChristmas' });
+    expect(wrapper.findAll('._field').at(1).findAll('._line').wrappers.map(line => line.element.textContent))
+      .toEqual(['Merry', '\u00a0', 'Christmas']);
+    await wrapper.setProps({ message });
+    expect(wrapper.props('recipient')).toBe(recipient);
+    expect(wrapper.props('message')).toBe(message);
+    await wrapper.setProps({ recipient: '' });
+    expect(fieldTexts(wrapper)[0]).toEqual(['Their name,']);
+    wrapper.destroy();
+  });
+
+  it('draws characters the faces lack as Dompdf does, keeping the message', async () => {
+    const message = 'Merry 🎄 Christmas ❤️ ✨ 你好';
+    const wrapper = mount(ConstructorPreview, { propsData: { template: christmasTemplate(), message } });
+    mockFontsLoaded();
+    await flush();
+    const field = wrapper.findAll('._field').at(1);
+    expect(field.classes()).toContain('-italic');
+    expect(field.findAll('._line > span').wrappers.map(part => [part.element.textContent, part.findAll('._box').length]))
+      .toEqual([['Merry ', 0], ['', 2], [' Christmas ', 0], ['', 2], [' ', 0], ['', 1], [' ', 0], ['', 2]]);
+    expect(wrapper.findAll('._field').at(0).classes()).not.toContain('-italic');
+    expect(wrapper.props('message')).toBe(message);
+    wrapper.destroy();
+  });
+
+  it('server-renders the profiled card at its final size without fallback-font text', async () => {
+    const { createRenderer } = require('vue-server-renderer');
+    const html = await createRenderer().renderToString(new Vue({
+      render: (h: any) => h(ConstructorPreview, { props: { template: christmasTemplate(), recipient: 'Alex' } })
+    }));
+    expect(html).toContain('aspect-ratio:580 / 387');
+    expect(html).not.toContain('Alex');
+    expect(html).not.toContain('Their name');
   });
 });

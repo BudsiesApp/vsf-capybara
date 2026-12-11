@@ -5,37 +5,82 @@
       class="_viewport"
       :style="{ aspectRatio: `${width} / ${height}` }"
     >
-      <img :src="background" :alt="template.title" class="_fluid-background">
+      <img :src="background" :srcset="backgroundSet" :alt="template.title" class="_fluid-background">
       <div
         class="_canvas"
         :style="canvasStyle"
       >
         <img
           :src="background"
+          :srcset="backgroundSet"
           alt=""
           aria-hidden="true"
           class="_background"
         >
-        <div
-          v-for="(field, index) in template.fields"
-          :key="index"
-          class="_field"
-          :style="fieldStyle(field)"
-        >
+        <template v-if="profiled">
           <div
-            v-text="fieldText(field.name)"
-          />
-        </div>
+            v-for="(field, index) in fittedFields"
+            :key="index"
+            class="_field"
+            :class="{ '-placeholder': field.placeholder, '-italic': field.italic }"
+            :style="field.style"
+          >
+            <span
+              v-for="(line, lineIndex) in field.lines"
+              :key="lineIndex"
+              class="_line"
+            >
+              <template v-for="(part, partIndex) in line">
+                <span
+                  v-if="part.boxes"
+                  :key="partIndex"
+                  class="_missing"
+                  :style="part.style"
+                >
+                  <i
+                    v-for="box in part.boxes"
+                    :key="box"
+                    class="_box"
+                    :style="{ left: `${(box - 1) * 0.5}em` }"
+                  />
+                </span>
+                <span
+                  v-else
+                  :key="partIndex"
+                >{{ part.text }}</span>
+              </template>
+            </span>
+          </div>
+        </template>
+        <template v-else>
+          <div
+            v-for="(field, index) in template.fields"
+            :key="index"
+            class="_field"
+            :style="fieldStyle(field)"
+          >
+            <div
+              v-text="fieldText(field.name)"
+            />
+          </div>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref } from 'vue';
+import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref, watch } from 'vue';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
+import {
+  CHRISTMAS_RENDER_PROFILE,
+  christmasFieldStyle,
+  christmasFieldText,
+  fitChristmasText
+} from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { christmasTextParts, loadChristmasFonts, measureChristmasGlyph } from './christmas-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
 
@@ -80,6 +125,11 @@ export default defineComponent({
     const background = computed(() =>
       getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
     );
+    // The card is laid out at its template size, so high-density screens need a double-size image.
+    const backgroundSet = computed(() => {
+      const double = getThumbnailPath(props.template.image, width.value * 2, height.value * 2, 'am_gift_card');
+      return `${background.value} 1x, ${double} 2x`;
+    });
     let frame: number | undefined;
     const measure = () => {
       availableWidth.value = viewport.value?.clientWidth || 0;
@@ -95,7 +145,15 @@ export default defineComponent({
         measure();
       });
     };
+    const profiled = computed(() => props.template.renderProfile === CHRISTMAS_RENDER_PROFILE);
+    const fontsReady = ref(false);
+    // The preview stays mounted when the buyer switches designs, so a Christmas design chosen later loads them too.
+    const loadFonts = () => {
+      if (profiled.value) loadChristmasFonts().then(() => { fontsReady.value = true; });
+    };
+    watch(profiled, loadFonts);
     onMounted(() => {
+      loadFonts();
       measure();
       observer = new ResizeObserver(scheduleMeasure);
       if (viewport.value) {
@@ -118,7 +176,42 @@ export default defineComponent({
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    return { viewport, width, height, canvasStyle, background, fieldStyle, fieldText };
+    const christmasText = (name: string): { text: string, placeholder: boolean } | undefined => {
+      const personal: Record<string, [string, string]> = {
+        to: [props.recipient, 'Their name,'],
+        message: [props.message, 'Your message will appear here.'],
+        from: [props.sender, '— Your name']
+      };
+      if (personal[name]) {
+        const [value, placeholder] = personal[name];
+        return value.trim() ? { text: christmasFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
+      }
+      if (name === 'balance' || name === 'code') return { text: fieldValues.value[name], placeholder: false };
+      return undefined;
+    };
+    // Text appears only once the shipped faces measure it, so it never shows a fallback-font fit.
+    const fittedFields = computed(() => {
+      if (!fontsReady.value) return [];
+      return props.template.fields.flatMap(field => {
+        const content = christmasText(field.name);
+        const style = christmasFieldStyle(field.name, field.name === 'to' ? props.recipient : '', props.balance);
+        const fit = content && style && fitChristmasText(content.text, style, field, measureChristmasGlyph);
+        if (!fit) return [];
+        return [{
+          placeholder: content.placeholder,
+          lines: fit.lines.map(line => christmasTextParts(line || '\u00a0').map(part => ({
+            text: part.text,
+            // Dompdf advances such a run by a space per character but spaces its boxes by its default 500 units.
+            boxes: part.missing ? part.text.length : 0,
+            style: part.missing ? `width:${Array.from(part.text).length * measureChristmasGlyph(fit.family, ' ') / 1000}em` : ''
+          }))),
+          italic: fit.family === 'MontserratMediumItalic',
+          style: `${fieldStyle(field)};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
+            'font-kerning:none;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;white-space:normal;'
+        }];
+      });
+    });
+    return { viewport, width, height, canvasStyle, background, backgroundSet, fieldStyle, fieldText, profiled, fittedFields };
   }
 });
 </script>
@@ -129,6 +222,7 @@ export default defineComponent({
     position: relative;
     width: 100%;
     overflow: hidden;
+    border-radius: 2.67% / 4%;
   }
 
   ._canvas {
@@ -161,7 +255,65 @@ export default defineComponent({
     font-size: var(--font-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+
+    &.-placeholder {
+      opacity: 0.5;
+    }
   }
 
+  // Block lines in a normal-white-space field: the markup's whitespace collapses instead of adding blank lines.
+  ._line {
+    display: block;
+    white-space: pre;
+  }
+
+  // Dompdf draws characters the face lacks as Montserrat's .notdef boxes but advances by a space per character, so
+  // boxes can overlap the next text. The box geometry is the glyph's, in font units per 1000 em.
+  ._missing {
+    position: relative;
+    display: inline-block;
+    height: 0;
+  }
+
+  ._box {
+    position: absolute;
+    bottom: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0.04em;
+      box-sizing: border-box;
+      width: 0.507em;
+      height: 0.7em;
+      border: solid currentColor;
+      border-width: 0.07em 0.08em;
+    }
+  }
+
+  ._field.-italic ._box::before {
+    left: -0.013em;
+    transform: skewX(-11.31deg);
+    transform-origin: bottom left;
+  }
+
+}
+</style>
+
+<style lang="scss">
+@each $family, $file in (
+  MontserratExtraBold: 'Montserrat-ExtraBold',
+  MontserratMediumItalic: 'Montserrat-MediumItalic',
+  MontserratSemiBold: 'Montserrat-SemiBold',
+  MontserratBold: 'Montserrat-Bold'
+) {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-weight: normal;
+    src: url('/assets/fonts/gift-card/#{$file}.woff2') format('woff2');
+    font-display: block;
+  }
 }
 </style>
