@@ -33,5 +33,3 @@ Keep messages within the storefront's 240-character limit, or the two sides get 
 The last two rows use characters the Montserrat faces lack. Dompdf advances each such character by a space but
 prints a run of them as .notdef boxes 500 units apart, one per UTF-16 unit, so the boxes overlap the next text; the
 preview must show the same boxes and line breaks, not emoji from a fallback font.
-
-Result for #37353 (2026-12-11): all seven cases matched in size, lines and punctuation.

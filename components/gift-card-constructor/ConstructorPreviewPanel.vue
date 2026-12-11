@@ -137,7 +137,7 @@ $design-mobile-columns: 4;
     --radio-background: transparent;
 
     ::v-deep .sf-radio__checkmark {
-      @include visually-hidden-radio;
+      display: none;
     }
 
     ::v-deep .sf-radio__container {

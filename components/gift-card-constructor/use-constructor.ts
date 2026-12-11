@@ -4,7 +4,6 @@ import { useI18n, useRouter, useStore } from '@vue-storefront/core/application-s
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { ProductPrice } from '@vue-storefront/core/helpers/price';
-import { htmlDecode } from '@vue-storefront/core/filters';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
@@ -167,10 +166,6 @@ export function useConstructor (plushSkus: PlushSkus) {
     (item.value?.upgrades || []).reduce((sum, upgrade) => sum + Math.round(finalPrice(upgrade.price) * 100), 0) / 100
   );
   const formatWhole = (usd: number) => formatDisplay(usd).replace(/\.00$/, '');
-  const descriptionText = (description?: string) =>
-    htmlDecode((description || '').replace(/<[^>]*>/g, ' '))
-      .replace(/\s+/g, ' ')
-      .trim();
   const upgradeThumbnail = (image: string) =>
     /^https?:\/\//.test(image) ? image : getThumbnailPath(image, 210, 210, '');
   const plushThumbnail = (image: string) => getThumbnailPath(image, 240, 240, 'product');
@@ -193,12 +188,12 @@ export function useConstructor (plushSkus: PlushSkus) {
   );
   const upgradeOptions = computed(() =>
     (item.value?.upgrades || []).map(upgrade => {
-      const copy = giftUpgradeCopy[plush.value]?.[upgrade.option.sku as string];
+      const copy = giftUpgradeCopy[plush.value][upgrade.option.sku as string];
       return {
         sku: upgrade.option.sku,
-        name: copy ? translate(copy.name) : upgrade.option.name,
+        name: translate(copy.name),
         image: upgrade.option.thumbnailUrl ? upgradeThumbnail(upgrade.option.thumbnailUrl) : undefined,
-        description: copy ? translate(copy.description) : descriptionText(upgrade.option.description),
+        description: translate(copy.description),
         price: formatDisplay(finalPrice(upgrade.price))
       };
     })

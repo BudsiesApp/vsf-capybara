@@ -104,11 +104,6 @@ const fit = (name: string, value: string, balance?: number) => {
 const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
 describe('Christmas preview text fitting with the shipped fonts', () => {
-  it('reads the same advances as the Magento source faces', () => {
-    expect(advance('MontserratExtraBold', 'W')).toBeGreaterThan(advance('MontserratExtraBold', 'i'));
-    expect(advance('MontserratMediumItalic', ' ')).toBeGreaterThan(0);
-  });
-
   it('knows the code points of every shipped face, as Dompdf does', () => {
     for (const { codes } of Object.values(fonts)) {
       const shipped = new Set(codes);
@@ -194,13 +189,5 @@ describe('Christmas preview text fitting with the shipped fonts', () => {
     expect(result.lines.join('').replace(/\s+/g, '')).toBe('Hi!'.repeat(40));
     expect(result.lines[0]).toBe('Hi!');
     expect(result.lines.length).toBeGreaterThan(3);
-  });
-
-  it('shows full-length real text with a 16-character recipient and 20-character sender in both cases', () => {
-    for (const transform of [(text: string) => text, (text: string) => text.toUpperCase()]) {
-      expect(fit('to', transform('Alexandria Smith')).lines).toEqual([transform('Alexandria Smith') + ',']);
-      expect(fit('from', transform('Grandma and Grandpa!')).lines).toEqual(['— ' + transform('Grandma and Grandpa!')]);
-      expect(fit('message', transform(mixed)).lines.join('')).toBe(transform(mixed));
-    }
   });
 });

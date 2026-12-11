@@ -16,14 +16,14 @@
       </button>
     </p>
 
-    <div class="_value _desktop-only">
+    <div class="_value desktop-only">
       <span>{{ $t('Gift card value') }}</span>
       <strong class="_value-amount">{{ amount }}</strong>
     </div>
 
     <p class="_balance">
-      <span class="_desktop-only">{{ balance }}</span>
-      <span class="_mobile-only">{{ balanceWithValue }}</span>
+      <span class="desktop-only">{{ balance }}</span>
+      <span class="mobile-only">{{ balanceWithValue }}</span>
     </p>
   </div>
 </template>

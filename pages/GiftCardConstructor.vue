@@ -14,21 +14,21 @@
               <svg v-if="step === 2" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
               <template v-else>1</template>
             </span>
-            <span class="_desktop-only">{{ $t('Build your gift') }}</span>
-            <span class="_mobile-only">{{ $t('Build') }}</span>
+            <span class="desktop-only">{{ $t('Build your gift') }}</span>
+            <span class="mobile-only">{{ $t('Build') }}</span>
           </li>
           <li class="_step-line" aria-hidden="true" />
           <li class="_step" :class="{ '-active': step === 2 }" :aria-current="step === 2 ? 'step' : undefined">
             <span class="_step-circle" aria-hidden="true">2</span>
-            <span class="_desktop-only">{{ $t('Personalize & send') }}</span>
-            <span class="_mobile-only">{{ $t('Personalize') }}</span>
+            <span class="desktop-only">{{ $t('Personalize & send') }}</span>
+            <span class="mobile-only">{{ $t('Personalize') }}</span>
           </li>
         </ol>
 
         <div class="_title-row">
           <button v-if="step === 2" type="button" class="_back" @click="step = 1">
-            <span class="_desktop-only">{{ $t('← Back to step 1') }}</span>
-            <span class="_mobile-only">{{ $t('← Back') }}</span>
+            <span class="desktop-only">{{ $t('← Back to step 1') }}</span>
+            <span class="mobile-only">{{ $t('← Back') }}</span>
           </button>
           <SfHeading
             class="_step-title sf-heading--no-underline"
@@ -140,10 +140,10 @@
           <h2 class="_kit-title">
             {{ $t('Want something to unwrap under the tree?') }}
           </h2>
-          <p class="_kit-text _desktop-only">
+          <p class="_kit-text desktop-only">
             {{ $t('Our Creativity Kit gift box comes with crayons, a sketchpad, a storybook and a Budsie voucher — and still ships in time for Christmas (US).') }}
           </p>
-          <p class="_kit-text _mobile-only">
+          <p class="_kit-text mobile-only">
             {{ $t('Creativity Kit gift box: crayons, sketchpad, storybook + a Budsie voucher. Ships in time for Christmas (US).') }}
           </p>
           <router-link class="_kit-link" :to="localizedRoute('/gift-box/')">

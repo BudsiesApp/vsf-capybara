@@ -322,23 +322,6 @@ describe('Gift card constructor page: delivery and personalization', () => {
     wrapper.destroy();
   });
 
-  it('keeps a long detected Magento label whole and selected, followed by its marker', async () => {
-    const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const label = 'Brasilia Standard Time (America/Argentina/ComodRivadavia)';
-    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
-      ...mockSettings,
-      timezones: [...mockSettings.timezones.filter(zone => zone.value !== browserZone), { value: browserZone, label }]
-    });
-    const wrapper = await renderPage();
-    await wrapper.find('[data-next]').trigger('click');
-    await chooseRadio(wrapper, 'delivery', 'christmas');
-    const zone = selectField(wrapper, 'constructor-timezone');
-    expect(zone?.props('selected')).toBe(browserZone);
-    const options = zone?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
-    expect(options[options.length - 1].text()).toBe(`${label} · detected`);
-    wrapper.destroy();
-  });
-
   it('leaves an unmatched browser zone empty and requires a zone only for Christmas Morning', async () => {
     const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({

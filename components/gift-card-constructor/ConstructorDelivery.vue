@@ -84,7 +84,7 @@
             :key="zone.value"
             :value="zone.value"
           >
-            {{ zone.label }}<span v-if="zone.value === detectedTimezone" class="_mobile-only">{{ $t(' · detected') }}</span>
+            {{ zone.label }}<span v-if="zone.value === detectedTimezone" class="mobile-only">{{ $t(' · detected') }}</span>
           </SfSelectOption>
         </SfSelect>
 

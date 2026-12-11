@@ -1,11 +1,6 @@
 // Presentation of the gift cards page's Storyblok blocks (#37353). The content and artwork stay in Storyblok;
 // these rules only lay out the sections by their CSS classes, so editors can change or replace them.
-$story-green: #10743c;
-$story-text: #232631;
-$story-muted: #535353;
-$story-border: #c9ccd5;
 $story-star: #faeb63;
-$story-width: 60rem;
 $hero-height: 18.75rem;
 $hero-art-width: 90rem;
 $how-art-width: 85.9rem;
@@ -13,7 +8,7 @@ $how-card-radius: 16px;
 $faq-radius: 8px;
 
 @mixin story-section {
-  --max-section-width: #{$story-width};
+  --max-section-width: #{$constructor-max-width};
 
   position: relative;
   overflow: hidden;
@@ -162,7 +157,7 @@ $faq-radius: 8px;
     ._step-title {
       --heading-title-font-size: 1.25rem;
       --heading-title-font-weight: var(--font-bold);
-      --heading-title-color: #{$story-text};
+      --heading-title-color: #{$constructor-text};
 
       margin: 0.875rem 0 0;
       line-height: 1.3;
@@ -170,7 +165,7 @@ $faq-radius: 8px;
 
     ._step-text p {
       margin: 0.75rem 0 0;
-      color: $story-muted;
+      color: $constructor-muted;
       font-size: 0.9375rem;
       line-height: 1.35;
     }
@@ -253,7 +248,7 @@ $faq-radius: 8px;
     .storyblok-heading._title {
       --heading-title-font-size: 2.75rem;
       --heading-title-font-weight: var(--font-bold);
-      --heading-title-color: #{$story-text};
+      --heading-title-color: #{$constructor-text};
 
       margin: 0;
       line-height: 1.2;
@@ -261,7 +256,7 @@ $faq-radius: 8px;
 
     ._rating p {
       margin: 0.5rem 0 0;
-      color: $story-text;
+      color: $constructor-text;
       font-size: 1.0625rem;
     }
 
@@ -271,7 +266,7 @@ $faq-radius: 8px;
       text-align: right;
 
       a {
-        color: $story-green;
+        color: var(--gift-card-green);
         text-decoration: none;
       }
     }
@@ -310,7 +305,7 @@ $faq-radius: 8px;
     .storyblok-heading._title {
       --heading-title-font-size: 2.75rem;
       --heading-title-font-weight: var(--font-bold);
-      --heading-title-color: #{$story-text};
+      --heading-title-color: #{$constructor-text};
 
       margin: 0 0 0.75rem;
       line-height: 1.2;
@@ -318,7 +313,7 @@ $faq-radius: 8px;
 
     ._question {
       margin-top: 0.75rem;
-      border: 1px solid $story-border;
+      border: 1px solid $constructor-border;
       border-radius: $faq-radius;
 
       .m-expandable-section {
@@ -328,18 +323,18 @@ $faq-radius: 8px;
         --expandable-section-body-margin-top: 0.75rem;
         --chevron-size: 1rem;
 
-        color: $story-text;
+        color: $constructor-text;
       }
 
       p {
         margin: 0;
-        color: $story-muted;
+        color: $constructor-muted;
         font-size: 0.9375rem;
         line-height: 1.4;
       }
 
       a {
-        color: $story-green;
+        color: var(--gift-card-green);
         font-weight: var(--font-bold);
       }
     }

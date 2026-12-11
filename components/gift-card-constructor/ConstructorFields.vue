@@ -65,8 +65,8 @@
 
     <label class="_checkbox">
       <input v-model="emailToMe" type="checkbox">
-      <span class="_desktop-only">{{ $t("Email it to me instead — I'll give it in person") }}</span>
-      <span class="_mobile-only">{{ $t("Email it to me — I'll give it in person") }}</span>
+      <span class="desktop-only">{{ $t("Email it to me instead — I'll give it in person") }}</span>
+      <span class="mobile-only">{{ $t("Email it to me — I'll give it in person") }}</span>
     </label>
 
     <validation-provider
@@ -158,7 +158,7 @@
       </span>
     </div>
 
-    <button type="button" class="_preview-link _mobile-only" @click="$emit('show-preview')">
+    <button type="button" class="_preview-link mobile-only" @click="$emit('show-preview')">
       {{ $t('↑ See your card preview') }}
     </button>
 

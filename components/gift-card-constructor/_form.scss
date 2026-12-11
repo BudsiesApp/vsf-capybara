@@ -52,37 +52,12 @@ $constructor-navy: #063e6b;
       margin-top: var(--spacer-base);
     }
   }
-
-  ._mobile-only {
-    display: none !important;
-  }
-
-  @include for-mobile {
-    ._desktop-only {
-      display: none !important;
-    }
-
-    ._mobile-only {
-      display: initial !important;
-    }
-
-    p._mobile-only,
-    div._mobile-only,
-    button._mobile-only {
-      display: block !important;
-      flex-basis: 100%;
-    }
-  }
 }
 
 @mixin constructor-card {
   border: $constructor-border-width solid $constructor-border;
   border-radius: $constructor-card-radius;
   background: var(--c-white);
-}
-
-@mixin visually-hidden-radio {
-  display: none;
 }
 
 @mixin constructor-option {

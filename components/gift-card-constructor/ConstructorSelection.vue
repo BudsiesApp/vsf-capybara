@@ -9,10 +9,10 @@
       />
 
       <p class="_help">
-        <span class="_desktop-only">
+        <span class="desktop-only">
           {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the gift card value, and it works on anything at budsies.com.') }}
         </span>
-        <span class="_mobile-only">
+        <span class="mobile-only">
           {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the value, and it works on anything at budsies.com.') }}
         </span>
       </p>
@@ -108,7 +108,7 @@
           :title="$t('How many plushies?')"
         />
 
-        <p class="_help _desktop-only">
+        <p class="_help desktop-only">
           {{ $t('All plushies go on one gift card. Gifting kids separately? Add a new gift card for each.') }}
         </p>
       </div>
@@ -119,7 +119,7 @@
         aria-labelledby="constructor-quantity-label"
       />
 
-      <p class="_help _mobile-only">
+      <p class="_help _quantity-help mobile-only">
         {{ $t('All plushies go on one gift card. Gifting kids separately? Add a new gift card for each.') }}
       </p>
     </section>
@@ -147,10 +147,10 @@
 
       <div class="_shipping">
         <span class="_shipping-label">
-          {{ shippingLabel }}<span class="_mobile-only">: {{ shippingAmount || '—' }}</span>
+          {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
         </span>
 
-        <span class="_shipping-price _desktop-only">
+        <span class="_shipping-price desktop-only">
           {{ shippingAmount || '—' }}
         </span>
       </div>
@@ -317,7 +317,7 @@ $quantity-copy-width: 25rem;
     --radio-container-align-items: flex-start;
 
     ::v-deep .sf-radio__checkmark {
-      @include visually-hidden-radio;
+      display: none;
     }
   }
 
@@ -477,6 +477,10 @@ $quantity-copy-width: 25rem;
 
   ._quantity-copy {
     flex: 0 1 $quantity-copy-width;
+  }
+
+  ._quantity-help {
+    flex-basis: 100%;
   }
 
   ._quantity ::v-deep .a-custom-product-quantity {

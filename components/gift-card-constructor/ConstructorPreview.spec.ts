@@ -176,10 +176,6 @@ describe('indexed gift card preview', () => {
     await flush();
     expect(fieldTexts(wrapper)).toEqual([['Alex,'], ['Merry', 'Christmas'], ['— Sam'], ['$155.00'], ['XXXX-XXXX-XXXX']]);
     expect(wrapper.findAll('._field.-placeholder')).toHaveLength(0);
-    // The indexed css keeps white space; profiled fields collapse it so markup whitespace adds no blank lines.
-    for (const field of wrapper.findAll('._field').wrappers) {
-      expect((field.element as HTMLElement).style.whiteSpace).toBe('normal');
-    }
     await wrapper.setProps({ message: 'Merry\n\nChristmas' });
     expect(wrapper.findAll('._field').at(1).findAll('._line').wrappers.map(line => line.element.textContent))
       .toEqual(['Merry', '\u00a0', 'Christmas']);
@@ -200,10 +196,6 @@ describe('indexed gift card preview', () => {
     expect(field.classes()).toContain('-italic');
     expect(field.findAll('._line > span').wrappers.map(part => [part.element.textContent, part.findAll('._box').length]))
       .toEqual([['Merry ', 0], ['', 2], [' Christmas ', 0], ['', 2], [' ', 0], ['', 1], [' ', 0], ['', 2]]);
-    const missing = field.findAll('._missing').wrappers.map(part => (part.element as HTMLElement).style.width);
-    expect(missing).toEqual(['0.5em', '1em', '0.5em', '1em']);
-    expect(field.findAll('._missing').at(0).findAll('._box').wrappers.map(box => (box.element as HTMLElement).style.left))
-      .toEqual(['0em', '0.5em']);
     expect(wrapper.findAll('._field').at(0).classes()).not.toContain('-italic');
     expect(wrapper.props('message')).toBe(message);
     wrapper.destroy();

@@ -46,7 +46,7 @@
             {{ upgrade.name }}
           </strong>
 
-          <p class="_upgrade-description _desktop-only">
+          <p class="_upgrade-description desktop-only">
             {{ upgrade.description }}
           </p>
         </div>

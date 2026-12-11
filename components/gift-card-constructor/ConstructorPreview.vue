@@ -167,8 +167,6 @@ export default defineComponent({
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    const balanceText = computed(() => props.balance === undefined
-      ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(props.balance / 100));
     const christmasText = (name: string): { text: string, placeholder: boolean } | undefined => {
       const personal: Record<string, [string, string]> = {
         to: [props.recipient, 'Their name,'],
@@ -179,8 +177,7 @@ export default defineComponent({
         const [value, placeholder] = personal[name];
         return value.trim() ? { text: christmasFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
       }
-      if (name === 'balance') return { text: balanceText.value, placeholder: false };
-      if (name === 'code') return { text: fieldValues.value.code, placeholder: false };
+      if (name === 'balance' || name === 'code') return { text: fieldValues.value[name], placeholder: false };
       return undefined;
     };
     // Text appears only once the shipped faces measure it, so it never shows a fallback-font fit.

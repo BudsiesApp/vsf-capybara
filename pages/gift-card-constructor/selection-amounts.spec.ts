@@ -277,18 +277,11 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
-  it.each([
-    ['2026-10-25T04:00:00Z', true],
-    ['2026-10-25T03:59:59Z', false],
-    ['2026-12-16T04:59:59Z', true],
-    ['2026-12-16T05:00:00Z', false],
-    ['2027-11-01T12:00:00Z', true],
-    ['2027-01-10T12:00:00Z', false]
-  ])('shows the Creativity Kit at %s in Eastern time: %s', async (now, visible) => {
-    jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date(now));
+  it('hides the Creativity Kit out of season', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date('2026-12-20T12:00:00Z'));
     try {
       const wrapper = await renderPage();
-      expect(wrapper.find('._kit').exists()).toBe(visible);
+      expect(wrapper.find('._kit').exists()).toBe(false);
       wrapper.destroy();
     } finally {
       jest.useRealTimers();

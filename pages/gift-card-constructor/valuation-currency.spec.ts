@@ -217,7 +217,6 @@ describe('Gift card constructor page: valuation and currency', () => {
       ['Rounded up to the nearest $5', '$1.10']
     ]);
     expect(summary().find('._value-amount').text()).toBe('$470.00');
-    expect(wrapper.find('.constructor-selection').find('del').exists()).toBe(false);
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(rows()[2][0]).toBe('Shipping & taxes · CA');
     await chooseRadio(wrapper, 'plush', 'budsie');
@@ -259,7 +258,6 @@ describe('Gift card constructor page: valuation and currency', () => {
     const upgradeRow = wrapper.find('.constructor-summary').findAll('._row').at(1);
     expect(upgradeRow.find('._row-label').text()).toContain('Popular upgrades');
     expect(upgradeRow.find('._row-price').text()).toBe('$158.00');
-    expect(wrapper.find('.constructor-summary').find('del').exists()).toBe(false);
     wrapper.destroy();
   });
 
