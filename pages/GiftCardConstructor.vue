@@ -513,13 +513,16 @@ $mobile-bar-height: 5rem;
   }
 
   @include for-mobile {
+    // The fixed bar's clearance follows all page content, so sections keep their own spacing.
+    padding-bottom: $mobile-bar-height;
+
     &.-step2 ._story {
       display: none;
     }
 
     ._constructor {
       gap: var(--spacer-lg);
-      padding: var(--spacer-lg) var(--spacer-base) calc(#{$mobile-bar-height} + var(--spacer-lg));
+      padding: var(--spacer-lg) var(--spacer-base);
     }
 
     ._heading {

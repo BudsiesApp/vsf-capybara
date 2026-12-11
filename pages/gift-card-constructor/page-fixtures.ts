@@ -112,6 +112,7 @@ jest.mock('@storefront-ui/vue', () => {
         :required="required"
         :aria-invalid="!valid"
         @input="$emit('input', $event.target.value)"
+        @blur="$emit('blur')"
       >
       <span v-if="!valid">{{ errorMessage }}</span>
     </div>`

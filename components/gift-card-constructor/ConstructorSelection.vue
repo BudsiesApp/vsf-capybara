@@ -406,6 +406,8 @@ $quantity-copy-width: 25rem;
   ._amounts {
     display: flex;
     flex-wrap: wrap;
+    // The custom amount and its error can share the chips' row; they must not stretch the chips.
+    align-items: flex-start;
     gap: 0.5rem;
 
     button {

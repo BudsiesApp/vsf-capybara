@@ -34,6 +34,54 @@ describe('Gift card constructor page: delivery and personalization', () => {
     wrapper.destroy();
   });
 
+  describe('newly shown Your email', () => {
+    const required = 'The Your email field is required';
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+    async function revealBuyerEmail () {
+      const wrapper = await renderPage();
+      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('recipient@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+      await flush();
+      return wrapper;
+    }
+
+    it('shows no required error when ticking the box, and shows it after leaving the field empty', async () => {
+      const wrapper = await revealBuyerEmail();
+      expect(wrapper.find('#constructor-buyer-email').exists()).toBe(true);
+      expect(wrapper.text()).not.toContain(required);
+      await wrapper.find('#constructor-buyer-email').trigger('blur');
+      await flush();
+      expect(wrapper.text()).toContain(required);
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      await flush();
+      expect(wrapper.text()).not.toContain(required);
+      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked(false);
+      await wrapper.find('.constructor-fields input[type=checkbox]').setChecked();
+      await wrapper.find('#constructor-buyer-email').setValue('');
+      await flush();
+      expect(wrapper.text()).not.toContain(required);
+      wrapper.destroy();
+    });
+
+    it.each(['[data-submit]', '._mobile-bar button'])('shows the required error from %s without adding the card', async action => {
+      const wrapper = await revealBuyerEmail();
+      await wrapper.find(action).trigger('click');
+      await flush();
+      await flush();
+      expect(wrapper.text()).toContain(required);
+      expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
+      await wrapper.find('#constructor-buyer-email').setValue('buyer@example.com');
+      await wrapper.find(action).trigger('click');
+      await flush();
+      const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+      expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_recipient_email).toBe('buyer@example.com');
+      wrapper.destroy();
+    });
+  });
+
   it('does not validate the inactive email field', async () => {
     const wrapper = await renderPage();
     await wrapper.find('[data-next]').trigger('click');
@@ -271,6 +319,23 @@ describe('Gift card constructor page: delivery and personalization', () => {
     await chooseRadio(wrapper, 'delivery', 'christmas');
     const options = selectField(wrapper, 'constructor-timezone')?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
     expect(options.map(option => option.text())).toEqual(['India time', 'Eastern time', 'Browser time · detected']);
+    wrapper.destroy();
+  });
+
+  it('keeps a long detected Magento label whole and selected, followed by its marker', async () => {
+    const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const label = 'Brasilia Standard Time (America/Argentina/ComodRivadavia)';
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
+      ...mockSettings,
+      timezones: [...mockSettings.timezones.filter(zone => zone.value !== browserZone), { value: browserZone, label }]
+    });
+    const wrapper = await renderPage();
+    await wrapper.find('[data-next]').trigger('click');
+    await chooseRadio(wrapper, 'delivery', 'christmas');
+    const zone = selectField(wrapper, 'constructor-timezone');
+    expect(zone?.props('selected')).toBe(browserZone);
+    const options = zone?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
+    expect(options[options.length - 1].text()).toBe(`${label} · detected`);
     wrapper.destroy();
   });
 

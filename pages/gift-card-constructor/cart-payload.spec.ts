@@ -11,6 +11,13 @@ import {
 } from './page-fixtures';
 import Vue from 'vue';
 import ServerError from 'src/modules/shared/types/server-error';
+import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
+
+jest.mock('theme/components/gift-card-constructor/christmas-glyphs', () => ({
+  ...jest.requireActual('theme/components/gift-card-constructor/christmas-glyphs'),
+  loadChristmasFonts: () => Promise.resolve(),
+  measureChristmasGlyph: () => 500
+}));
 
 describe('Gift card constructor page: cart payload', () => {
   beforeEach(resetPageState);
@@ -36,6 +43,43 @@ describe('Gift card constructor page: cart payload', () => {
       am_giftcard_options: { am_giftcard_amount: 0, am_giftcard_amount_custom: 320 },
       budsies_gift_card_builder_choices: { product_sku: 'specialtyCommission_bundle', quantity: 1, upgrade_codes: [], shipping_country: 'US' }
     });
+    wrapper.destroy();
+  });
+
+  it('previews the empty optional message with its placeholder in both steps and submits it empty', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: {
+        ...mockProducts.am_gift_card,
+        gift_card_images_data: [{
+          id: 61,
+          title: 'Christmas 2026: Layout A OG',
+          image_path: '/card.png',
+          width: 580,
+          height: 387,
+          render_profile: CHRISTMAS_RENDER_PROFILE,
+          elements: [{ name: 'message', pos_x: 300, pos_y: 100, width: 205, height: 56 }]
+        }]
+      }
+    };
+    const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+    const placeholder = 'Your message will appear here.';
+    const wrapper = await renderPage();
+    await flush();
+    expect(wrapper.find('._summary .constructor-preview').text()).toBe(placeholder);
+    await wrapper.find('[data-next]').trigger('click');
+    await flush();
+    await wrapper.find('#constructor-message').setValue('Merry Christmas');
+    expect(wrapper.find('.constructor-preview').text()).toBe('Merry Christmas');
+    await wrapper.find('#constructor-message').setValue('');
+    expect(wrapper.find('.constructor-preview').text()).toBe(placeholder);
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('[data-submit]').trigger('click');
+    await flush();
+    const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+    expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_message).toBe('');
     wrapper.destroy();
   });
 

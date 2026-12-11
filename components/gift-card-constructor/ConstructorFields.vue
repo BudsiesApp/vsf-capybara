@@ -102,10 +102,31 @@
       </div>
     </validation-provider>
 
-    <validation-provider v-if="value.emailToMe" v-slot="{ errors }" slim rules="required|email" :name="$t('Your email')">
-      <div ref="buyerEmailAnchor" class="_form-field">
-        <label for="constructor-buyer-email" class="_field-label">{{ $t('Your email') }} *</label>
-        <SfInput v-model.trim="buyerEmail" name="constructor-buyer-email" type="email" autocomplete="email" :required="true" :valid="!errors.length" :error-message="errors[0]" />
+    <validation-provider
+      v-if="value.emailToMe"
+      v-slot="{ errors }"
+      slim
+      rules="required|email"
+      :name="$t('Your email')"
+    >
+      <div
+        ref="buyerEmailAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-buyer-email" class="_field-label">
+          {{ $t('Your email') }} *
+        </label>
+
+        <SfInput
+          v-model.trim="buyerEmail"
+          name="constructor-buyer-email"
+          type="email"
+          autocomplete="email"
+          :required="true"
+          :valid="!buyerEmailTouched || !errors.length"
+          :error-message="buyerEmailTouched ? errors[0] : ''"
+          @blur="buyerEmailTouched = true"
+        />
       </div>
     </validation-provider>
 
@@ -255,6 +276,9 @@ export default defineComponent({
     const timezoneAnchor = ref<HTMLElement | null>(null);
     const dateError = ref(false);
     watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
+    // A newly shown Your email reports a missing address only after blur or Add to Cart, like Other amount.
+    const buyerEmailTouched = ref(false);
+    watch(() => props.value.emailToMe, () => { buyerEmailTouched.value = false; });
     const { validateAndGoToFirstError } = useFormValidation(validationObserver, () => ({
       [getFieldAnchorName(i18n.t('Recipient name').toString())]: recipientAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient email').toString())]: emailAnchor.value,
@@ -278,6 +302,7 @@ export default defineComponent({
     });
 
     async function onSubmit () {
+      buyerEmailTouched.value = true;
       const valid = await validateAndGoToFirstError();
       dateError.value = props.value.delivery === 'date' && !!props.value.timezone && !validConstructorDate(props.value.deliveryDate, props.value.timezone, new Date());
       if (dateError.value && valid) timezoneAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -304,7 +329,8 @@ export default defineComponent({
       timezoneAnchor,
       onSubmit,
       dateError,
-      unprintable
+      unprintable,
+      buyerEmailTouched
     };
   }
 });

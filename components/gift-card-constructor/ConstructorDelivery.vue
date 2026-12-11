@@ -218,6 +218,12 @@ $detail-indent: 2.125rem;
     @include constructor-underline;
 
     --select-width: 100%;
+
+    // Magento's full label and "· detected" wrap as one text, clear of the dropdown arrow.
+    ::v-deep .sf-select__selected {
+      display: block;
+      padding-right: 1.75rem;
+    }
   }
 
   ._help {
