@@ -1,4 +1,4 @@
-describe('loadChristmasFonts', () => {
+describe('loadCardFonts', () => {
   it('resolves only after every face has settled, including when one fails', async () => {
     const settle: Record<string, { resolve: () => void, reject: (error: Error) => void }> = {};
     Object.defineProperty(document, 'fonts', {
@@ -7,9 +7,9 @@ describe('loadChristmasFonts', () => {
         load: (font: string) => new Promise<void>((resolve, reject) => { settle[font] = { resolve, reject }; })
       }
     });
-    const { loadChristmasFonts } = await import('./christmas-glyphs');
+    const { loadCardFonts } = await import('./card-glyphs');
     let loaded = false;
-    loadChristmasFonts().then(() => { loaded = true; });
+    loadCardFonts().then(() => { loaded = true; });
     const faces = Object.keys(settle);
     expect(faces.length).toBeGreaterThan(1);
 

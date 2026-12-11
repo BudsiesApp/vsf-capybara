@@ -75,14 +75,16 @@ import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
-  CHRISTMAS_RENDER_PROFILE,
-  christmasFieldStyle,
-  christmasFieldText,
-  fitChristmasText
-} from 'src/modules/gift-card/helpers/christmas-text-fit';
-import { christmasTextParts, loadChristmasFonts, measureChristmasGlyph } from './christmas-glyphs';
+  cardFieldStyle,
+  cardFieldText,
+  fitCardText,
+  usesCardFormat
+} from 'src/modules/gift-card/helpers/card-text-fit';
+import { cardTextParts, loadCardFonts, measureCardGlyph } from './card-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
+
+const rotatedFields = ['to', 'message', 'from'];
 
 export default defineComponent({
   name: 'ConstructorPreview',
@@ -145,11 +147,11 @@ export default defineComponent({
         measure();
       });
     };
-    const profiled = computed(() => props.template.renderProfile === CHRISTMAS_RENDER_PROFILE);
+    const profiled = computed(() => usesCardFormat(props.template.cardFormat));
     const fontsReady = ref(false);
-    // The preview stays mounted when the buyer switches designs, so a Christmas design chosen later loads them too.
+    // The preview stays mounted when the buyer switches designs, so a card-format design chosen later loads them too.
     const loadFonts = () => {
-      if (profiled.value) loadChristmasFonts().then(() => { fontsReady.value = true; });
+      if (profiled.value) loadCardFonts().then(() => { fontsReady.value = true; });
     };
     watch(profiled, loadFonts);
     onMounted(() => {
@@ -176,7 +178,7 @@ export default defineComponent({
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    const christmasText = (name: string): { text: string, placeholder: boolean } | undefined => {
+    const cardContent = (name: string): { text: string, placeholder: boolean } | undefined => {
       const personal: Record<string, [string, string]> = {
         to: [props.recipient, 'Their name,'],
         message: [props.message, 'Your message will appear here.'],
@@ -184,7 +186,7 @@ export default defineComponent({
       };
       if (personal[name]) {
         const [value, placeholder] = personal[name];
-        return value.trim() ? { text: christmasFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
+        return value.trim() ? { text: cardFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
       }
       if (name === 'balance' || name === 'code') return { text: fieldValues.value[name], placeholder: false };
       return undefined;
@@ -193,20 +195,23 @@ export default defineComponent({
     const fittedFields = computed(() => {
       if (!fontsReady.value) return [];
       return props.template.fields.flatMap(field => {
-        const content = christmasText(field.name);
-        const style = christmasFieldStyle(field.name, field.name === 'to' ? props.recipient : '', props.balance);
-        const fit = content && style && fitChristmasText(content.text, style, field, measureChristmasGlyph);
+        const content = cardContent(field.name);
+        const style = cardFieldStyle(field, field.name === 'to' ? props.recipient : '', props.balance);
+        const fit = content && style && fitCardText(content.text, style, field, measureCardGlyph);
         if (!fit) return [];
         return [{
           placeholder: content.placeholder,
-          lines: fit.lines.map(line => christmasTextParts(line || '\u00a0').map(part => ({
+          lines: fit.lines.map(line => cardTextParts(line || '\u00a0').map(part => ({
             text: part.text,
             // Dompdf advances such a run by a space per character but spaces its boxes by its default 500 units.
             boxes: part.missing ? part.text.length : 0,
-            style: part.missing ? `width:${Array.from(part.text).length * measureChristmasGlyph(fit.family, ' ') / 1000}em` : ''
+            style: part.missing ? `width:${Array.from(part.text).length * measureCardGlyph(fit.family, ' ') / 1000}em` : ''
           }))),
           italic: fit.family === 'MontserratMediumItalic',
-          style: `${fieldStyle(field)};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
+          // The format fixes padding and rotation; the saved CSS is not a style source for it.
+          style: `left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;padding:0;` +
+            (rotatedFields.includes(field.name) ? 'transform-origin:top left;transform:rotate(-1.1deg);' : '') +
+            `color:${field.color};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
             'font-kerning:none;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;white-space:normal;'
         }];
       });

@@ -1,5 +1,5 @@
-import { christmasFamilies, GlyphAdvance } from 'src/modules/gift-card/helpers/christmas-text-fit';
-import { hasChristmasGlyph } from './christmas-charset';
+import { cardFamilies, GlyphAdvance } from 'src/modules/gift-card/helpers/card-text-fit';
+import { hasCardGlyph } from './card-charset';
 
 let fontsLoading: Promise<void> | undefined;
 let context: CanvasRenderingContext2D | null = null;
@@ -10,8 +10,8 @@ const advances = new Map<string, number>();
  * that fails stays failed in the browser, which then draws it with a fallback font; measuring that same fallback
  * keeps the fit right, so a failed load still resolves and the preview shows its text.
  */
-export function loadChristmasFonts (): Promise<void> {
-  fontsLoading = fontsLoading || Promise.allSettled(christmasFamilies.map(family => document.fonts.load(`16px ${family}`)))
+export function loadCardFonts (): Promise<void> {
+  fontsLoading = fontsLoading || Promise.allSettled(cardFamilies.map(family => document.fonts.load(`16px ${family}`)))
     .then(() => undefined);
   return fontsLoading;
 }
@@ -20,10 +20,10 @@ export function loadChristmasFonts (): Promise<void> {
  * Isolated glyph advance at 1000 px, as Dompdf's per-mille font metrics: control characters have no width, and a
  * character the face lacks advances by a space instead of a browser fallback font's glyph.
  */
-export const measureChristmasGlyph: GlyphAdvance = (family, char) => {
+export const measureCardGlyph: GlyphAdvance = (family, char) => {
   // eslint-disable-next-line no-control-regex
   if (/[\x00-\x1F\x7F]/.test(char)) return 0;
-  if (!hasChristmasGlyph(char)) return measureChristmasGlyph(family, ' ');
+  if (!hasCardGlyph(char)) return measureCardGlyph(family, ' ');
   const key = `${family}:${char}`;
   let advance = advances.get(key);
   if (advance === undefined) {
@@ -36,18 +36,18 @@ export const measureChristmasGlyph: GlyphAdvance = (family, char) => {
   return advance;
 };
 
-export interface ChristmasTextPart {
+export interface CardTextPart {
   text: string,
   /** Characters the face lacks: Dompdf prints such a run on its own, a .notdef box per UTF-16 unit. */
   missing: boolean
 }
 
 /** Splits a fitted line into runs the face prints and runs of characters it lacks. */
-export function christmasTextParts (line: string): ChristmasTextPart[] {
-  const parts: ChristmasTextPart[] = [];
+export function cardTextParts (line: string): CardTextPart[] {
+  const parts: CardTextPart[] = [];
   for (const char of Array.from(line)) {
     // eslint-disable-next-line no-control-regex
-    const missing = !/[\x00-\x1F\x7F]/.test(char) && !hasChristmasGlyph(char);
+    const missing = !/[\x00-\x1F\x7F]/.test(char) && !hasCardGlyph(char);
     const last = parts[parts.length - 1];
     if (last && last.missing === missing) {
       last.text += char;

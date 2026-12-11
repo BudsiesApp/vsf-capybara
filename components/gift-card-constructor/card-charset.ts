@@ -30,5 +30,5 @@ for (const range of ranges) {
   for (let code = start; code <= end; code++) supported.add(code);
 }
 
-/** Whether the shipped Christmas faces have a glyph for this character (one code point). */
-export const hasChristmasGlyph = (char: string): boolean => supported.has(char.codePointAt(0) as number);
+/** Whether the shipped card faces have a glyph for this character (one code point). */
+export const hasCardGlyph = (char: string): boolean => supported.has(char.codePointAt(0) as number);

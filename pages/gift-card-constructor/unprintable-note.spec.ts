@@ -5,24 +5,24 @@ import {
   renderPage,
   resetPageState
 } from './page-fixtures';
-import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { CARD_FORMAT } from 'src/modules/gift-card/helpers/card-text-fit';
 
-jest.mock('theme/components/gift-card-constructor/christmas-glyphs', () => ({
-  ...jest.requireActual('theme/components/gift-card-constructor/christmas-glyphs'),
-  loadChristmasFonts: () => new Promise<void>(() => {}),
-  measureChristmasGlyph: () => 500
+jest.mock('theme/components/gift-card-constructor/card-glyphs', () => ({
+  ...jest.requireActual('theme/components/gift-card-constructor/card-glyphs'),
+  loadCardFonts: () => new Promise<void>(() => {}),
+  measureCardGlyph: () => 500
 }));
 
 const note = "Emoji and some special characters can't be printed on the card and will show as boxes.";
 const fields = ['recipient', 'message', 'sender'];
 
-function useCard (renderProfile?: string) {
+function useCard (cardFormat?: string) {
   mockGetters['product/getProductBySkuDictionary'] = {
     ...mockProducts,
     am_gift_card: {
       ...mockProducts.am_gift_card,
       gift_card_images_data: mockProducts.am_gift_card.gift_card_images_data.map((image: any) => ({
-        ...image, render_profile: renderProfile
+        ...image, card_format: cardFormat
       }))
     }
   };
@@ -39,7 +39,7 @@ const notes = (wrapper: any) => fields.filter(field => wrapper.find(`#constructo
 describe('Gift card constructor page: unprintable-character note', () => {
   beforeEach(() => {
     resetPageState();
-    useCard(CHRISTMAS_RENDER_PROFILE);
+    useCard(CARD_FORMAT);
   });
 
   it('shows the note beneath each field with emoji or Chinese text, and removes only the corrected one', async () => {
@@ -77,8 +77,8 @@ describe('Gift card constructor page: unprintable-character note', () => {
     wrapper.destroy();
   });
 
-  it('shows no note for a card without the Christmas rendering', async () => {
-    useCard(undefined);
+  it.each([undefined, 'budsies-christmas-2026'])('shows no note for a card without the card format (%s)', async format => {
+    useCard(format);
     const wrapper = await openFields();
     await wrapper.find('#constructor-recipient').setValue('Alex 🎅');
     await wrapper.find('#constructor-message').setValue('你好');
