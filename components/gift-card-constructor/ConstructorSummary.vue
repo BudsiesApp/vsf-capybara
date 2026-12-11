@@ -8,19 +8,8 @@
 
     <slot name="preview" />
 
-    <p class="_help">
-      {{ $t('Updates as you choose.') }}
-    </p>
-
-    <div class="_card _widget">
+    <div class="_card">
       <div class="_gift">
-        <img
-          v-if="image"
-          class="_gift-image"
-          :src="image"
-          :alt="title"
-        >
-
         <div class="_gift-tag">
           <small>
             {{ title }}
@@ -109,10 +98,6 @@ export default defineComponent({
       type: String,
       required: true
     },
-    image: {
-      type: String,
-      default: ''
-    },
     step: {
       type: Number,
       required: true
@@ -132,28 +117,15 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import './form';
 
-$gift-image-ratio: 16 / 10;
-
 .constructor-summary {
   @include constructor-form;
+  @include constructor-card;
 
-  ._card {
-    @include constructor-card;
-
-    padding: var(--spacer-base);
-    background: var(--c-light);
-  }
+  padding: var(--spacer-base);
+  background: var(--c-light);
 
   ._gift {
     margin-bottom: var(--spacer-base);
-  }
-
-  ._gift-image {
-    display: block;
-    width: 100%;
-    aspect-ratio: $gift-image-ratio;
-    object-fit: cover;
-    border-radius: $constructor-card-radius;
   }
 
   ._gift-tag {

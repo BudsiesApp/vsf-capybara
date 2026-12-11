@@ -87,7 +87,6 @@
             v-if="item || amountChoice"
             :rows="summaryRows"
             :title="giftTitle"
-            :image="amountChoice ? '' : selectedPlush.image"
             :step="step"
             :ready="canContinue"
             :rates-status="amountChoice ? 'amount' : ratesStatus"
@@ -96,12 +95,9 @@
             @next="next"
           >
             <template #preview>
-              <constructor-preview-panel
-                v-model="designId"
+              <constructor-preview
+                v-if="selectedDesign && amount !== undefined"
                 :template="selectedDesign"
-                :designs="designs"
-                :show-designs="false"
-                :label="previewLabel"
                 :recipient="recipient"
                 :sender="sender"
                 :message="message"
@@ -154,6 +150,7 @@ import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
 import ConstructorPreviewPanel from 'theme/components/gift-card-constructor/ConstructorPreviewPanel.vue';
+import ConstructorPreview from 'theme/components/gift-card-constructor/ConstructorPreview.vue';
 import ConstructorSelection from 'theme/components/gift-card-constructor/ConstructorSelection.vue';
 import ConstructorFields from 'theme/components/gift-card-constructor/ConstructorFields.vue';
 import ConstructorSummary from 'theme/components/gift-card-constructor/ConstructorSummary.vue';
@@ -174,6 +171,7 @@ export default defineComponent({
     SfButton,
     MBlockStory,
     ConstructorPreviewPanel,
+    ConstructorPreview,
     ConstructorSelection,
     ConstructorFields,
     ConstructorSummary,

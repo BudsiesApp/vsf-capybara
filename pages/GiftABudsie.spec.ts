@@ -344,15 +344,19 @@ describe('Gift a Budsie page', () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
     };
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+    });
     const wrapper = await renderPage();
     const check = () => {
       const summary = wrapper.find('.constructor-summary');
       const children = Array.from(summary.element.children);
       expect(children[0].classList.contains('_question')).toBe(true);
-      expect(children[1].classList.contains('constructor-preview-panel')).toBe(true);
-      expect(children[2].classList.contains('_help')).toBe(true);
-      expect(children[3].classList.contains('_card')).toBe(true);
-      expect(wrapper.findAll('.constructor-preview-panel')).toHaveLength(1);
+      expect(children[1].classList.contains('constructor-preview')).toBe(true);
+      expect(children[2].classList.contains('_card')).toBe(true);
+      expect(summary.find('._gift-image').exists()).toBe(false);
+      expect(summary.text()).not.toMatch(/Card Preview|What they’ll see in their email|Updates as you choose/);
+      expect(wrapper.findAll('.constructor-preview')).toHaveLength(1);
       expect(wrapper.find('._layout > ._preview').exists()).toBe(false);
     };
     check();
@@ -371,9 +375,9 @@ describe('Gift a Budsie page', () => {
     await chooseRadio(wrapper, 'plush', 'commission');
     expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
     expect(wrapper.find('.constructor-summary').exists()).toBe(false);
-    expect(wrapper.find('.constructor-preview-panel').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
     await chooseRadio(wrapper, 'plush', 'budsie');
-    expect(wrapper.find('.constructor-summary .constructor-preview-panel').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
     wrapper.destroy();
   });
 
@@ -385,13 +389,15 @@ describe('Gift a Budsie page', () => {
     const wrapper = await renderPage();
     expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
     expect(wrapper.find('.constructor-summary').exists()).toBe(false);
-    expect(wrapper.find('.constructor-preview-panel').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
     const buttons = wrapper.findAll('.constructor-selection ._amounts button');
     expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
     await buttons.at(3).trigger('click');
-    expect(wrapper.find('.constructor-summary .constructor-preview-panel').exists()).toBe(true);
     expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
     await wrapper.find('#constructor-custom-amount').setValue('117');
+    expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary ._gift-tag').text()).toContain('Gift card');
+    expect(wrapper.find('.constructor-summary ._gift-tag').text().match(/\$117\.00/g)).toHaveLength(1);
     expect(wrapper.find('.constructor-summary').text()).toContain('$117.00');
     expect(wrapper.find('.constructor-selection ._quantity').exists()).toBe(false);
     await wrapper.find('[data-next]').trigger('click');
@@ -1216,7 +1222,7 @@ describe('Gift a Budsie page', () => {
     expect(summary().text()).toContain('Your Gift');
     expect(wrapper.find('._heading').text()).toContain('Step 1');
     expect(wrapper.find('._heading').text()).toContain('Build Your Gift');
-    expect(gift().find('img').attributes('src')).toBe('/budsie.png');
+    expect(gift().find('img').exists()).toBe(false);
     expect(gift().text()).toContain('Budsie gift card');
     expect(gift().find('._price.-large').text()).toBe('$155.00');
     expect(summary().text()).not.toContain('1 ×');
