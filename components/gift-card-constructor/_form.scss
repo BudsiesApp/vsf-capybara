@@ -99,11 +99,6 @@ $constructor-navy: #063e6b;
     max-height: 12rem;
   }
 
-  // Space for an error only while there is one.
-  ::v-deep .sf-select__error-message {
-    height: auto;
-  }
-
   &.sf-select--is-selected ::v-deep .sf-select__label {
     display: none;
   }

@@ -36,8 +36,10 @@
       </div>
     </validation-provider>
 
+    <!-- Keyed so the two address fields, which share this place, never reuse each other's state. -->
     <validation-provider
       v-if="!value.emailToMe"
+      key="recipient-email"
       v-slot="{ errors }"
       slim
       rules="required|email"
@@ -59,6 +61,35 @@
           :required="true"
           :valid="!errors.length"
           :error-message="errors[0]"
+        />
+      </div>
+    </validation-provider>
+
+    <validation-provider
+      v-if="value.emailToMe"
+      key="buyer-email"
+      v-slot="{ errors }"
+      slim
+      rules="required|email"
+      :name="$t('Your email')"
+    >
+      <div
+        ref="buyerEmailAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-buyer-email" class="_field-label">
+          {{ $t('Your email') }} *
+        </label>
+
+        <SfInput
+          v-model.trim="buyerEmail"
+          name="constructor-buyer-email"
+          type="email"
+          autocomplete="email"
+          :required="true"
+          :valid="!buyerEmailTouched || !errors.length"
+          :error-message="buyerEmailTouched ? errors[0] : ''"
+          @blur="buyerEmailTouched = true"
         />
       </div>
     </validation-provider>
@@ -99,34 +130,6 @@
         >
           {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
         </p>
-      </div>
-    </validation-provider>
-
-    <validation-provider
-      v-if="value.emailToMe"
-      v-slot="{ errors }"
-      slim
-      rules="required|email"
-      :name="$t('Your email')"
-    >
-      <div
-        ref="buyerEmailAnchor"
-        class="_form-field"
-      >
-        <label for="constructor-buyer-email" class="_field-label">
-          {{ $t('Your email') }} *
-        </label>
-
-        <SfInput
-          v-model.trim="buyerEmail"
-          name="constructor-buyer-email"
-          type="email"
-          autocomplete="email"
-          :required="true"
-          :valid="!buyerEmailTouched || !errors.length"
-          :error-message="buyerEmailTouched ? errors[0] : ''"
-          @blur="buyerEmailTouched = true"
-        />
       </div>
     </validation-provider>
 
@@ -374,7 +377,7 @@ $checkbox-size: 1.5rem;
 
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.75rem;
 
   ._form-field .sf-input {
     @include constructor-underline;
@@ -386,12 +389,18 @@ $checkbox-size: 1.5rem;
 
     margin-top: 0.25rem;
 
-    // Space for an error only while there is one.
+    position: relative;
+
     ::v-deep .sf-input__wrapper {
       margin-bottom: 0;
     }
 
+    // The error sits in the gap below the field, so showing it moves nothing.
     ::v-deep .sf-input__error-message {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      left: 0;
       height: auto;
 
       > * {

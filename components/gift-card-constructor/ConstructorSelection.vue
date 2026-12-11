@@ -93,7 +93,9 @@
             <span class="_custom-amount-input">
               $<input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="amountTouched = true">
             </span>
-            <span v-if="shownAmountError" class="_error" role="alert">{{ shownAmountError }}</span>
+            <span class="_error-slot">
+              <span v-if="shownAmountError" class="_error" role="alert">{{ shownAmountError }}</span>
+            </span>
           </label>
         </div>
       </div>
@@ -386,11 +388,13 @@ $plush-thumbnail-mobile-size: 4.75rem;
     color: $constructor-muted;
   }
 
-  // The negative margin cancels the padding and border, so selecting it moves nothing around it.
+  // Its box is the same in both states, so selecting it moves nothing. The vertical margin keeps
+  // the selected border and the focus ring clear of the line above; the horizontal one keeps its
+  // text in line with the column.
   ._commission {
-    display: inline;
+    display: inline-block;
     padding: 0.125rem 0.375rem;
-    margin: calc(-0.125rem - 2px) calc(-0.375rem - 2px);
+    margin: 0.25rem calc(-0.375rem - 2px);
     border: 2px solid transparent;
     border-radius: $constructor-image-radius;
     background: none;
@@ -399,6 +403,15 @@ $plush-thumbnail-mobile-size: 4.75rem;
     font-weight: var(--font-bold);
     text-align: left;
     cursor: pointer;
+
+    &:focus {
+      outline: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--gift-card-green);
+      outline-offset: 2px;
+    }
 
     &[aria-pressed='true'] {
       border-color: var(--gift-card-green);
@@ -466,9 +479,15 @@ $plush-thumbnail-mobile-size: 4.75rem;
     }
   }
 
+  // Room for the error is kept while there is none, so showing it moves nothing below.
+  ._error-slot {
+    min-height: 1.35em;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
   ._error {
     color: var(--c-danger);
-    font-size: 0.875rem;
   }
 
   ._quantity {
@@ -532,6 +551,11 @@ $plush-thumbnail-mobile-size: 4.75rem;
     @include constructor-underline;
 
     --select-width: 100%;
+
+    // The country always has a value, so it never shows an error.
+    ::v-deep .sf-select__error-message {
+      display: none;
+    }
   }
 
   ._shipping {
@@ -584,6 +608,11 @@ $plush-thumbnail-mobile-size: 4.75rem;
     ._amounts button {
       padding: 0.5rem 0.75rem;
       font-size: 0.8125rem;
+    }
+
+    // The amount error takes two lines here.
+    ._error-slot {
+      min-height: 2.7em;
     }
     ._shipping {
       font-size: 0.8125rem;

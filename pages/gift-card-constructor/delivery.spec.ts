@@ -51,6 +51,8 @@ describe('Gift card constructor page: delivery and personalization', () => {
     it('shows no required error when ticking the box, and shows it after leaving the field empty', async () => {
       const wrapper = await revealBuyerEmail();
       expect(wrapper.find('#constructor-buyer-email').exists()).toBe(true);
+      // It takes Recipient email's place above the box, so ticking it moves no other field.
+      expect(wrapper.find('#constructor-buyer-email').element.closest('._form-field')?.nextElementSibling?.classList.contains('_checkbox')).toBe(true);
       expect(wrapper.text()).not.toContain(required);
       await wrapper.find('#constructor-buyer-email').trigger('blur');
       await flush();

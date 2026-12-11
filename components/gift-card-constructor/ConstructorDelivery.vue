@@ -51,8 +51,10 @@
       <label class="_detail">
         <span class="_field-label">{{ $t('Delivery date') }}</span>
         <input v-model="deliveryDate" class="_date" type="date" :min="today" required>
-        <span v-if="errors.length" class="_alert" role="alert">{{ errors[0] }}</span>
-        <span v-else-if="dateError" class="_alert" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
+        <span class="_error-slot">
+          <span v-if="errors.length" class="_alert" role="alert">{{ errors[0] }}</span>
+          <span v-else-if="dateError" class="_alert" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
+        </span>
       </label>
     </validation-provider>
 
@@ -239,6 +241,13 @@ $detail-indent: 2.125rem;
     margin: 0;
     color: var(--c-danger);
     font-size: 0.875rem;
+  }
+
+  // Room for the date error is kept while there is none, so showing it moves nothing below.
+  ._error-slot {
+    min-height: 1.35em;
+    font-size: 0.875rem;
+    line-height: 1.35;
   }
 
   @include for-mobile {
