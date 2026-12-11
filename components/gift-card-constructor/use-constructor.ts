@@ -15,20 +15,22 @@ import {
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
-import { adaptGiftCardImage, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
+import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
   ConstructorProduct,
-  coverageCountryPhrases,
   shippingCountries
 } from 'src/modules/gift-card/helpers/constructor-shipping';
 import {
   ConstructorTimezoneOption,
+  canonicalTimezone,
   christmasDeliveryAvailable,
+  constructorSeasonYear,
   normalizeConstructorTimezone
 } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
 import ServerError from 'src/modules/shared/types/server-error';
 import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardState';
+import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const giftCardSku = 'am_gift_card';
@@ -68,12 +70,15 @@ export function useConstructor (plushSkus: PlushSkus) {
   const constructorTimezoneOptions = computed(() => {
     const settings = giftCardSettings.value;
     if (!settings || !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.deliveryTime || '')) return [];
-    return settings.timezones || [];
+    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value));
   });
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
   const scheduled = computed(() => delivery.value !== 'now');
-  const christmasAvailable = ref(true);
+  const christmasAvailable = ref(false);
+  const seasonYear = ref(0);
+  const christmasError = ref(false);
+  watch(delivery, () => { christmasError.value = false; });
   const timezone = ref('');
   const deliveryTime = computed(() => {
     const settings = giftCardSettings.value;
@@ -192,39 +197,8 @@ export function useConstructor (plushSkus: PlushSkus) {
       price: formatDisplay(finalPrice(upgrade.price))
     }))
   );
-  const summaryRows = computed(() => {
-    if (amountChoice.value) return [];
-    if (!item.value) {
-      return [];
-    }
-    const multiple = quantity.value > 1;
-    const label = (name: string) => multiple
-      ? translate('{quantity} × {name}', { quantity: String(quantity.value), name }) : name;
-    const each = (value: number) => multiple ? translate('{price} each', { price: formatDisplay(value) }) : '';
-    const phrase = coverageCountryPhrases[country.value];
-    const destination = phrase
-      ? translate(phrase) : countryOptions.find(option => option.code === country.value)?.name || '';
-    return [
-      {
-        key: 'plush',
-        label: label(plush.value === 'budsie' ? 'Budsie' : plush.value === 'selfie' ? 'Selfie' : translate('Specialty Commission')),
-        detail: plush.value === 'commission' ? translate('A detailed custom plush with specialty fabrics and previews included.') : each(finalPrice(item.value.price)),
-        regular: item.value.price.special !== null ? formatDisplay(Math.round(item.value.price.regular * 100) * quantity.value / 100) : '',
-        amount: formatDisplay(Math.round(finalPrice(item.value.price) * 100) * quantity.value / 100)
-      },
-      ...(upgradesEnabled.value && plush.value !== 'commission'
-        ? [{ key: 'upgrades', label: translate('Popular upgrades'), detail: '', regular: '', amount: formatDisplay(upgradesPrice.value * quantity.value) }]
-        : []),
-      ...(ratesStatus.value === 'ready' || ratesStatus.value === 'loading' ? [{
-        key: 'shipping', label: translate('Shipping & taxes'), amount: valuation.value ? formatDisplay((valuation.value.shippingCents + valuation.value.taxCents) / 100) : '—',
-        detail: translate(multiple ? '{quantity} plushies, to {country}' : 'To {country}', {
-          quantity: String(quantity.value), country: destination
-        }), regular: ''
-      },
-      ...(valuation.value?.roundingCents ? [{ key: 'rounding', label: translate('Rounded up to the nearest $5'), amount: formatDisplay(valuation.value.roundingCents / 100), detail: '', regular: '' }] : []),
-      { key: 'total', label: translate('Gift Card Value'), amount: formattedAmount.value || '—', detail: '', regular: '' }] : [])
-    ];
-  });
+  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
+    ratesStatus, valuation, upgradesPrice, formattedAmount, countryOptions, formatDisplay, translate });
 
   const updateSender = () => {
     sender.value = store.getters['user/isLoggedIn']
@@ -236,20 +210,22 @@ export function useConstructor (plushSkus: PlushSkus) {
   };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
-    if (giftCardSettings.value?.deliveryTime && constructorTimezoneOptions.value.length) {
-      christmasAvailable.value = christmasDeliveryAvailable(constructorTimezoneOptions.value, giftCardSettings.value.deliveryTime, new Date());
-    }
     const loadRates = () => Object.values(plushSkus).forEach(({ shipping: sku }) => {
       store.dispatch('giftCard/loadShippingAndTaxRates', { sku, countryId: country.value });
     });
     loadRates();
     watch(country, loadRates);
+    updateSender();
+    events.forEach(event => EventBus.$on(event, updateSender));
+    if (giftCardSettings.value?.deliveryTime && constructorTimezoneOptions.value.length) {
+      const now = new Date();
+      seasonYear.value = constructorSeasonYear(constructorTimezoneOptions.value, giftCardSettings.value.deliveryTime, now) || 0;
+      christmasAvailable.value = !!seasonYear.value;
+    }
     timezone.value = normalizeConstructorTimezone(
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
     );
-    updateSender();
-    events.forEach(event => EventBus.$on(event, updateSender));
   });
   onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
 
@@ -257,6 +233,10 @@ export function useConstructor (plushSkus: PlushSkus) {
     if (
       submitting.value || !ready.value || (!amountChoice.value && !item.value) || !cardProduct.value || amount.value === undefined || !designId.value
     ) {
+      return;
+    }
+    if (delivery.value === 'christmas' && !christmasDeliveryAvailable(constructorTimezoneOptions.value, giftCardSettings.value?.deliveryTime || '', new Date(), seasonYear.value)) {
+      christmasError.value = true;
       return;
     }
     submitting.value = true;
@@ -271,7 +251,7 @@ export function useConstructor (plushSkus: PlushSkus) {
         scheduled: scheduled.value,
         date: delivery.value === 'date' ? deliveryDate.value : undefined,
         timezone: timezone.value,
-        year: new Date().getFullYear()
+        year: seasonYear.value
       });
       const productToAdd = {
         ...cardProduct.value,
@@ -279,14 +259,14 @@ export function useConstructor (plushSkus: PlushSkus) {
         product_option: {
           extension_attributes: {
             am_giftcard_options: options,
-            ...(!amountChoice.value && item.value ? { budsies_gift_card_builder_choices: {
-              product_sku: plushSkus[plush.value].bundle,
-              quantity: quantity.value,
-              upgrade_codes: upgradesEnabled.value
+            ...(!amountChoice.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
+              plushSkus[plush.value].bundle,
+              quantity.value,
+              upgradesEnabled.value
                 ? item.value.upgrades.map(upgrade => upgrade.option.sku as string)
                 : [],
-              shipping_country: country.value
-            } } : {})
+              country.value
+            ) } : {})
           }
         }
       };
@@ -317,6 +297,8 @@ export function useConstructor (plushSkus: PlushSkus) {
 
   return {
     step,
+    seasonYear,
+    christmasError,
     plush,
     quantity,
     country,

@@ -141,6 +141,7 @@
         :timezone-options="timezoneOptions"
         :christmas-available="christmasAvailable"
         :date-error="dateError"
+        :christmas-error="christmasError"
         :delivery-label="deliveryLabel"
         @input="$emit('input', $event)"
       />
@@ -159,7 +160,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, PropType, ref, shallowRef } from 'vue';
+import { computed, defineComponent, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
@@ -203,6 +204,7 @@ export default defineComponent({
       type: Boolean,
       default: true
     },
+    christmasError: { type: Boolean, default: false },
     deliveryLabel: {
       type: String,
       required: true
@@ -233,6 +235,7 @@ export default defineComponent({
     const senderAnchor = ref<HTMLElement | null>(null);
     const timezoneAnchor = ref<HTMLElement | null>(null);
     const dateError = ref(false);
+    watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
     const { validateAndGoToFirstError } = useFormValidation(validationObserver, () => ({
       [getFieldAnchorName(i18n.t('Recipient name').toString())]: recipientAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient email address').toString())]: emailAnchor.value,

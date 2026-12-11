@@ -3,15 +3,17 @@
     <div
       ref="viewport"
       class="_viewport"
-      :style="{ height: scaledHeight + 'px' }"
+      :style="{ aspectRatio: `${width} / ${height}` }"
     >
+      <img :src="background" :alt="template.title" class="_fluid-background">
       <div
         class="_canvas"
         :style="canvasStyle"
       >
         <img
           :src="background"
-          :alt="template.title"
+          alt=""
+          aria-hidden="true"
           class="_background"
         >
         <div
@@ -58,7 +60,7 @@ export default defineComponent({
     },
     balance: {
       type: Number,
-      required: true
+      default: undefined
     }
   },
   setup (props) {
@@ -69,11 +71,11 @@ export default defineComponent({
     const width = computed(() => props.template.width);
     const height = computed(() => props.template.height);
     const scale = computed(() => (availableWidth.value || width.value) / width.value);
-    const scaledHeight = computed(() => height.value * scale.value);
     const canvasStyle = computed(() => ({
       width: width.value + 'px',
       height: height.value + 'px',
-      transform: `scale(${scale.value})`
+      transform: `scale(${scale.value})`,
+      visibility: availableWidth.value > 0 ? 'visible' as const : 'hidden' as const
     }));
     const background = computed(() =>
       getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
@@ -112,11 +114,11 @@ export default defineComponent({
       to: props.recipient || i18n.t('Recipient name').toString(),
       from: props.sender || i18n.t('Sender name').toString(),
       message: props.message || i18n.t('Your message').toString(),
-      balance: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(props.balance / 100),
+      balance: props.balance === undefined ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(props.balance / 100),
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    return { viewport, scaledHeight, canvasStyle, background, fieldStyle, fieldText };
+    return { viewport, width, height, canvasStyle, background, fieldStyle, fieldText };
   }
 });
 </script>
@@ -134,6 +136,12 @@ export default defineComponent({
     left: 0;
     top: 0;
     transform-origin: top left;
+  }
+
+  ._fluid-background {
+    width: 100%;
+    height: 100%;
+    display: block;
   }
 
   ._background {

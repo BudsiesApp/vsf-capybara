@@ -59,6 +59,9 @@
         </template>
       </SfRadio>
     </div>
+    <p v-if="christmasError" role="alert">
+      {{ $t('Christmas delivery is no longer available. Please choose another delivery option.') }}
+    </p>
 
     <validation-provider v-if="value.delivery === 'date'" v-slot="{ errors }" slim rules="required" :name="$t('Delivery date')">
       <label class="_timezone">
@@ -130,6 +133,7 @@ export default defineComponent({
       default: true
     },
     dateError: { type: Boolean, default: false },
+    christmasError: { type: Boolean, default: false },
     deliveryLabel: {
       type: String,
       required: true

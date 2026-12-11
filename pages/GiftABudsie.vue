@@ -74,6 +74,7 @@
           class="_fields"
           :timezone-options="constructorTimezoneOptions"
           :christmas-available="christmasAvailable"
+          :christmas-error="christmasError"
           :delivery-label="deliveryLabel"
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
@@ -96,7 +97,7 @@
           >
             <template #preview>
               <constructor-preview
-                v-if="selectedDesign && amount !== undefined"
+                v-if="selectedDesign"
                 :template="selectedDesign"
                 :recipient="recipient"
                 :sender="sender"
@@ -119,7 +120,9 @@
       </div>
       <section v-if="step === 1" class="_kit">
         <h2>{{ $t('Creativity Kit') }}</h2>
-        <a href="/gift-box/">{{ $t('Explore the Creativity Kit') }}</a>
+        <router-link :to="localizedRoute('/gift-box/')">
+          {{ $t('Explore the Creativity Kit') }}
+        </router-link>
       </section>
       <button v-if="step === 2" type="button" class="_preview-link" @click="showPreview">
         {{ $t('See your card preview') }}
@@ -146,6 +149,7 @@
 import { computed, defineComponent, ref } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
+import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
@@ -257,7 +261,7 @@ export default defineComponent({
     const key = computed(() => 'gift-a-budsie');
     const dependencies = computed(() => ['blocks/gift_a_budsie_page_top', 'blocks/gift_a_budsie_page_bottom']);
     const { onStoryRendered } = useStoryblokReadinessTracker(key, dependencies, emitPageRenderedEvent);
-    return { ...state, ...useConstructorCopy(state), selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>

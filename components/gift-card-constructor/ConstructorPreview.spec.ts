@@ -11,6 +11,19 @@ jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => (
 };
 
 describe('indexed gift card preview', () => {
+  it('reserves the image ratio before measurement and displays an unknown balance', async () => {
+    const template = adaptGiftCardImage({ id: 4, title: 'Card', image_path: '/card.png', width: 580, height: 387,
+      elements: [{ name: 'balance', pos_x: 0, pos_y: 0, width: 100, height: 30 }] });
+    const wrapper = mount(ConstructorPreview, { propsData: { template } });
+    const viewport = wrapper.find('._viewport').element as HTMLElement;
+    expect(viewport.style.height).toBe('');
+    expect(wrapper.find('._fluid-background').attributes('src')).toBe('/card.png');
+    expect((wrapper.find('._canvas').element as HTMLElement).style.visibility).toBe('hidden');
+    expect(wrapper.find('._field').text()).toBe('—');
+    await wrapper.setProps({ balance: 0 });
+    expect(wrapper.find('._field').text()).toBe('$0.00');
+    wrapper.destroy();
+  });
   it('renders the registered coordinate plane, styles and text safely', async () => {
     const template = adaptGiftCardImage({
       id: 4,
@@ -47,7 +60,7 @@ describe('indexed gift card preview', () => {
     expect((wrapper.find('._field').element as HTMLElement).style.top).toBe('138px');
     expect((wrapper.find('._field').element as HTMLElement).style.color).toBe('rgb(1, 2, 3)');
     expect((wrapper.find('._field').element as HTMLElement).style.padding).toBe('0px');
-    expect(wrapper.findAll('img')).toHaveLength(1);
+    expect(wrapper.findAll('img')).toHaveLength(2);
     expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>');
     expect(wrapper.text()).toContain('$468.90');
     expect(wrapper.findAll('._field').at(1).find('div').element.textContent).toBe('$468.90');
@@ -69,7 +82,7 @@ describe('indexed gift card preview', () => {
     });
     const wrapper = mount(ConstructorPreview, { propsData: { template, coverage: 'Coverage text', balance: 100 } });
     expect(wrapper.find('._coverage').exists()).toBe(false);
-    expect(wrapper.find('._field').text()).toBe('');
+    expect(wrapper.find('._field').exists()).toBe(false);
     wrapper.destroy();
   });
 
@@ -100,7 +113,7 @@ describe('indexed gift card preview', () => {
     const wrapper = mount(ConstructorPreview, { propsData: { template, coverage: 'Coverage text', balance: 100 } });
     await wrapper.vm.$nextTick();
     expect((wrapper.find('._canvas').element as HTMLElement).style.transform).toBe('scale(0.5)');
-    expect((wrapper.find('._viewport').element as HTMLElement).style.height).toBe('129.5px');
+    expect((wrapper.find('._viewport').element as HTMLElement).style.height).toBe('');
     wrapper.destroy();
     if (descriptor) {
       Object.defineProperty(HTMLElement.prototype, 'clientWidth', descriptor);

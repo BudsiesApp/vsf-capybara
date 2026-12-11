@@ -1,7 +1,7 @@
 import { computed } from 'vue';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { useConstructor } from './use-constructor';
-import { coverageCountryPhrases } from 'src/modules/gift-card/helpers/constructor-shipping';
+import { countryPhrases } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   const i18n = useI18n();
@@ -14,7 +14,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     state.countryOptions.find(option => option.code === state.country.value)?.name || ''
   );
   const countryPhrase = computed(() => {
-    const phrase = coverageCountryPhrases[state.country.value];
+    const phrase = countryPhrases[state.country.value];
     return phrase ? t(phrase) : countryName.value;
   });
   const giftTitle = computed(() => {
@@ -43,7 +43,8 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     });
   });
   const messagePlaceholder = computed(() => {
-    if (state.plush.value === 'budsie') {
+    if (state.amountChoice.value) return t('A gift for you, with love.');
+    if (state.plush.value !== 'selfie') {
       return t(multiple.value
         ? 'Merry Christmas! Pick your favorite drawings and Budsies will turn them into plushies just for you.'
         : 'Merry Christmas! Pick your favorite drawing and Budsies will turn it into a plush just for you.');
@@ -69,9 +70,8 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       email
     });
   });
-  const christmas = new Date(new Date().getFullYear(), 11, 25);
   const deliveryLabel = computed(() => t('{weekday}, December 25 at {time}', {
-    weekday: new Intl.DateTimeFormat('en-US', { weekday: 'long' }).format(christmas),
+    weekday: new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(state.seasonYear.value, 11, 25))),
     time: state.deliveryTime.value
   }));
   return {

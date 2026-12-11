@@ -76,6 +76,7 @@ const mockSettings = {
 };
 const mockStore = { getters: mockGetters, dispatch: mockDispatch };
 Vue.use(VueI18n);
+Vue.component('RouterLink', { props: ['to'], render (h) { return h('a', { attrs: { href: this.to } }, this.$slots.default); } });
 const mockMessages = Object.fromEntries(require('csv-parse/sync').parse(
   require('fs').readFileSync(require('path').join(__dirname, '../resource/i18n/en-US.csv'), 'utf8'),
   { skip_empty_lines: true }
@@ -287,6 +288,7 @@ async function chooseRadio (wrapper: ReturnType<typeof mount>, name: string, val
 async function renderPage () {
   const wrapper = mount(GiftABudsie, {
     i18n: mockI18n,
+    stubs: { RouterLink: { props: ['to'], render (h) { return h('a', { attrs: { href: this.to } }, this.$slots.default); } } },
     mocks: { $t: (key: string, vars: any = {}) => mockI18n.t(key, vars) }
   });
   await Vue.nextTick();
@@ -422,11 +424,14 @@ describe('Gift a Budsie page', () => {
     const amount = wrapper.find('#constructor-custom-amount');
     for (const value of ['', '4', '5.5', '2101']) {
       await amount.setValue(value);
+      expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
+      expect(wrapper.find('.constructor-summary .constructor-preview').text()).toContain('—');
       expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
       expect((wrapper.vm as any).canContinue).toBe(false);
     }
     for (const value of ['5', '117', '2100']) {
       await amount.setValue(value);
+      expect(wrapper.find('.constructor-summary .constructor-preview').text()).toContain(`$${Number(value).toLocaleString('en-US')}.00`);
       expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(false);
       expect((wrapper.vm as any).amount).toBe(Number(value) * 100);
       expect((wrapper.vm as any).canContinue).toBe(true);
@@ -632,6 +637,13 @@ describe('Gift a Budsie page', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
     expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Choose a valid date');
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
+    await selectValue(wrapper, 'constructor-timezone', 'Asia/Kolkata');
+    expect(wrapper.find('.constructor-delivery [role=alert]').exists()).toBe(false);
+    await wrapper.find('[data-submit]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 0));
+    expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Choose a valid date');
+    await wrapper.find('input[type=date]').setValue('2099-01-02');
+    expect(wrapper.find('.constructor-delivery [role=alert]').exists()).toBe(false);
     wrapper.destroy();
   });
 
@@ -750,6 +762,72 @@ describe('Gift a Budsie page', () => {
     jest.useRealTimers();
   });
 
+  it('blocks a stale Christmas selection instead of sending a past year', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
+    const wrapper = await renderPage();
+    try {
+      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('alex@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await chooseRadio(wrapper, 'delivery', 'christmas');
+      await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+      jest.setSystemTime(new Date('2027-10-25T12:00:00Z'));
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await Vue.nextTick();
+      expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
+      expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Christmas delivery is no longer available');
+    } finally {
+      wrapper.destroy();
+      jest.useRealTimers();
+    }
+  });
+
+  it('uses the open Christmas window year for both the label and payload', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
+    const wrapper = await renderPage();
+    try {
+      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('alex@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await chooseRadio(wrapper, 'delivery', 'christmas');
+      await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+      expect(wrapper.find('.constructor-delivery').text()).toContain('Friday, December 25');
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+      expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_date_delivery).toBe('2026-12-25');
+    } finally {
+      wrapper.destroy();
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps date delivery available outside the Christmas window', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2027-01-02T12:00:00Z'));
+    const wrapper = await renderPage();
+    try {
+      await wrapper.find('[data-next]').trigger('click');
+      expect(wrapper.find('input[name=delivery][value=christmas]').exists()).toBe(false);
+      expect((wrapper.find('input[name=delivery][value=now]').element as HTMLInputElement).checked).toBe(true);
+      await chooseRadio(wrapper, 'delivery', 'date');
+      await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
+      await wrapper.find('input[type=date]').setValue('2027-12-25');
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('alex@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+      expect(add[1].productToAdd.product_option.extension_attributes.am_giftcard_options.am_giftcard_date_delivery).toBe('2027-12-25');
+    } finally {
+      wrapper.destroy();
+      jest.useRealTimers();
+    }
+  });
+
   it('distinguishes loading, failed, unavailable and available shipping and tax rates', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
@@ -757,20 +835,24 @@ describe('Gift a Budsie page', () => {
     const wrapper = await renderPage();
     const summary = () => wrapper.find('.constructor-summary');
     expect(summary().text()).toContain('—');
+    expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
     expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBe('true');
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleBudsie:US', { status: 'failed' });
     await Vue.nextTick();
     expect(summary().text()).toContain("Shipping rates couldn't be loaded. Please try again.");
+    expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().findAll('button')).toHaveLength(1);
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: null } } });
     await Vue.nextTick();
     expect(summary().text()).toContain("Sorry, we currently don't ship to United States.");
+    expect(summary().find('.constructor-preview').text()).toContain('—');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
     expect(summary().text()).toContain('$305.00');
+    expect(summary().find('.constructor-preview').text()).toContain('$305.00');
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(3);
     wrapper.destroy();
   });
@@ -1038,8 +1120,13 @@ describe('Gift a Budsie page', () => {
       serverPage.innerHTML = html;
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
-      expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(3);
+      expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
       const serverRoot = serverPage.firstElementChild as HTMLElement;
+      const serverPreview = serverRoot.querySelector('.constructor-summary ._viewport') as HTMLElement;
+      expect(serverPreview.getAttribute('style')).toContain('aspect-ratio:580 / 259');
+      expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
+      expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
+      expect((serverPreview.querySelector('._canvas') as HTMLElement).style.visibility).toBe('hidden');
       expect(serverRoot.querySelector('[data-next]')?.getAttribute('aria-disabled')).toBe('true');
       expect(serverRoot.querySelector('._note')).toBeNull();
       expect(serverRoot.getAttribute('data-server-rendered')).toBe('true');
@@ -1132,7 +1219,26 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
-  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones }])(
+  it('omits unsupported browser zones without blocking rates or session initialization', async () => {
+    mockGetters['user/isLoggedIn'] = true;
+    mockGetters['persistedCustomerData/firstName'] = 'Sam';
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
+      deliveryTime: '07:00', timezones: [
+        { value: 'Unsupported/Browser', label: 'Unsupported' },
+        { value: 'America/New_York', label: 'Eastern time' }
+      ]
+    });
+    const wrapper = await renderPage();
+    expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(3);
+    expect((wrapper.vm as any).constructorTimezoneOptions).toEqual([{ value: 'America/New_York', label: 'Eastern time' }]);
+    await wrapper.find('[data-next]').trigger('click');
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Sam');
+    expect(mockEvents['user-after-logout']).toBeDefined();
+    wrapper.destroy();
+  });
+
+  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones },
+    { deliveryTime: '07:00', timezones: [{ value: 'Unsupported/Browser', label: 'Unsupported' }] }])(
     'offers only immediate delivery without zones (%j)',
     async setting => {
       mockGetters['backend-settings/getSettingByCompositeKey'] = () => setting;
@@ -1333,6 +1439,31 @@ describe('Gift a Budsie page', () => {
     expect(placeholder()).toBe(
       'Merry Christmas! Pick a favorite photo and Budsies will turn it into a doll just for you.'
     );
+    wrapper.destroy();
+  });
+
+  it('uses drawing examples for commission and neutral examples for amounts without losing text', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
+    };
+    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+    });
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'plush', 'commission');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('#constructor-message').attributes('placeholder')).toContain('favorite drawing');
+    await wrapper.find('#constructor-message').setValue('My message');
+    await wrapper.find('[data-edit]').trigger('click');
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('#constructor-message').attributes('placeholder')).toContain('favorite drawings');
+    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
+    await wrapper.find('[data-edit]').trigger('click');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('#constructor-message').attributes('placeholder')).toBe('A gift for you, with love.');
+    expect((wrapper.find('#constructor-message').element as HTMLTextAreaElement).value).toBe('My message');
     wrapper.destroy();
   });
 
