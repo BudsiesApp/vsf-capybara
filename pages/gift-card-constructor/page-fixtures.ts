@@ -233,14 +233,11 @@ jest.mock('src/modules/shared', () => ({
   emitPageRenderedEvent: jest.fn(),
   useMobileObserver: () => ({ isMobile: require('vue').computed(() => false) })
 }));
-jest.mock('src/modules/vsf-storyblok-module', () =>
-  jest.requireActual('src/modules/vsf-storyblok-module/composables/use-storyblok-readiness-tracker')
-);
-jest.mock('theme/components/molecules/m-block-story.vue', () => ({
-  name: 'MBlockStory',
-  props: ['storySlug'],
+jest.mock('theme/components/storyblok/Reviews.vue', () => ({
+  name: 'StoryblokReviews',
+  props: ['item'],
   render (h: any) {
-    return h('div', { attrs: { 'data-story': this.storySlug } });
+    return h('div', { attrs: { 'data-fera-widget': this.item.widget } });
   }
 }));
 jest.mock('theme/helpers/use-product-form-layout', () => ({ LayoutType: {} }));

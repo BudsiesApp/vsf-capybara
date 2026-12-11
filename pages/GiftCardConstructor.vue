@@ -1,10 +1,6 @@
 <template>
   <main class="gift-card-constructor" :class="{ '-step2': step === 2 }">
-    <m-block-story
-      class="_story"
-      story-slug="gift_cards_page_top"
-      @story-rendered="onStoryRendered"
-    />
+    <gift-cards-hero class="_section" />
 
     <section class="_constructor">
       <header class="_heading">
@@ -165,23 +161,23 @@
       </div>
     </section>
 
-    <m-block-story
-      class="_story"
-      story-slug="gift_cards_page_bottom"
-      @story-rendered="onStoryRendered"
-    />
+    <gift-cards-how-it-works class="_section" />
+    <gift-cards-reviews class="_section" />
+    <gift-cards-faq class="_section" />
   </main>
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, ref } from 'vue';
+import { computed, defineComponent, onMounted, ref } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
-import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
-import MBlockStory from 'theme/components/molecules/m-block-story.vue';
+import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
+import GiftCardsHowItWorks from 'theme/components/gift-card-constructor/GiftCardsHowItWorks.vue';
+import GiftCardsReviews from 'theme/components/gift-card-constructor/GiftCardsReviews.vue';
+import GiftCardsFaq from 'theme/components/gift-card-constructor/GiftCardsFaq.vue';
 import ConstructorPreviewPanel from 'theme/components/gift-card-constructor/ConstructorPreviewPanel.vue';
 import ConstructorPreview from 'theme/components/gift-card-constructor/ConstructorPreview.vue';
 import ConstructorSelection from 'theme/components/gift-card-constructor/ConstructorSelection.vue';
@@ -202,7 +198,10 @@ export default defineComponent({
   components: {
     SfHeading,
     SfButton,
-    MBlockStory,
+    GiftCardsHero,
+    GiftCardsHowItWorks,
+    GiftCardsReviews,
+    GiftCardsFaq,
     ConstructorPreviewPanel,
     ConstructorPreview,
     ConstructorSelection,
@@ -287,11 +286,9 @@ export default defineComponent({
         state.timezone.value = value.timezone;
       }
     });
-    const key = computed(() => 'gift-card-constructor');
-    const dependencies = computed(() => ['blocks/gift_cards_page_top', 'blocks/gift_cards_page_bottom']);
-    const { onStoryRendered } = useStoryblokReadinessTracker(key, dependencies, emitPageRenderedEvent);
+    onMounted(() => emitPageRenderedEvent());
     const christmasCard = computed(() => state.selectedDesign.value?.renderProfile === CHRISTMAS_RENDER_PROFILE);
-    return { ...state, ...useConstructorCopy(state), christmasCard, localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), christmasCard, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
@@ -299,9 +296,7 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import '../components/gift-card-constructor/form';
-@import './gift-card-constructor/stories';
 
-$constructor-max-width: 60rem;
 $summary-width: 22.5rem;
 $step-circle-size: 2.25rem;
 $step-circle-mobile-size: 1.75rem;
@@ -317,10 +312,6 @@ $mobile-bar-height: 5rem;
 .gift-card-constructor {
   --gift-card-green: #10743c;
   --gift-card-underline: #8f967f;
-
-  ._story ::v-deep {
-    @include gift-card-stories;
-  }
 
   @include constructor-form;
 
@@ -516,7 +507,7 @@ $mobile-bar-height: 5rem;
     // The fixed bar's clearance follows all page content, so sections keep their own spacing.
     padding-bottom: $mobile-bar-height;
 
-    &.-step2 ._story {
+    &.-step2 ._section {
       display: none;
     }
 

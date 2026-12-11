@@ -120,8 +120,6 @@ describe('Gift card constructor page: cart payload', () => {
 
   it('updates the valuation, retains choices between steps and sends them as builder choices', async () => {
     const wrapper = await renderPage();
-    expect(wrapper.find('[data-story="gift_cards_page_top"]').exists()).toBe(true);
-    expect(wrapper.find('[data-story="gift_cards_page_bottom"]').exists()).toBe(true);
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('max')).toBe(5);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(false);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
