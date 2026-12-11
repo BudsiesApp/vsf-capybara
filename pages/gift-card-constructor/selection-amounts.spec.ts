@@ -59,6 +59,19 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
+  it('shows current prices only and the catalog-priced commission link', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
+    };
+    const wrapper = await renderPage();
+    const selection = wrapper.find('.constructor-selection');
+    expect(selection.findAll('._plush-option')).toHaveLength(2);
+    expect(selection.findAll('._plush-price').wrappers.map(price => price.text())).toEqual(['$139.00', '$129.95']);
+    expect(selection.find('del').exists()).toBe(false);
+    expect(selection.find('[data-commission]').text()).toBe('Cover a Specialty Commission ($299) →');
+    wrapper.destroy();
+  });
+
   it('restores the preview when changing from an unavailable product to an available product', async () => {
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'plush', 'commission');
@@ -84,8 +97,8 @@ describe('Gift card constructor page: selection and amounts', () => {
     await buttons.at(3).trigger('click');
     await wrapper.find('#constructor-custom-amount').setValue('117');
     expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
-    expect(wrapper.find('.constructor-summary ._gift-tag').text()).toContain('Gift card');
-    expect(wrapper.find('.constructor-summary ._gift-tag').text().match(/\$117\.00/g)).toHaveLength(1);
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$117.00');
+    expect(wrapper.find('.constructor-summary ._explanation').text()).toContain('Good for anything they dream up');
     expect(wrapper.find('.constructor-summary').text()).toContain('$117.00');
     expect(wrapper.find('.constructor-selection ._quantity').exists()).toBe(false);
     await wrapper.find('[data-next]').trigger('click');
@@ -146,10 +159,10 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect((wrapper.vm as any).canContinue).toBe(true);
     expect(wrapper.find('.constructor-summary').text()).toContain('$100.00');
     expect(wrapper.find('.constructor-summary > ._card').text().match(/\$100\.00/g)).toHaveLength(1);
-    expect(wrapper.find('.constructor-summary ._gift-tag small').text()).toBe('Gift card');
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$100.00');
     expect(wrapper.find('.constructor-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
     await wrapper.find('[data-next]').trigger('click');
-    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('Gift card');
+    expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('$100 gift card');
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('$100.00');
     expect(wrapper.find('.constructor-mini-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
     wrapper.destroy();
@@ -201,13 +214,17 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
     expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
-    for (const index of [1, 2]) {
-      await radios().at(index).trigger('input');
-      expect(checked()).toHaveLength(1);
-      await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
-      expect(checked()).toHaveLength(0);
-      expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
-    }
+    expect(radios()).toHaveLength(2);
+    await radios().at(1).trigger('input');
+    expect(checked()).toHaveLength(1);
+    await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+    expect(checked()).toHaveLength(0);
+    expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+    await wrapper.find('[data-commission]').trigger('click');
+    expect(checked()).toHaveLength(0);
+    expect(wrapper.find('[data-commission]').attributes('aria-pressed')).toBe('true');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+    expect(wrapper.find('[data-commission]').attributes('aria-pressed')).toBe('false');
     wrapper.destroy();
   });
 
@@ -260,8 +277,46 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
+  it.each([
+    ['2026-10-25T04:00:00Z', true],
+    ['2026-10-25T03:59:59Z', false],
+    ['2026-12-16T04:59:59Z', true],
+    ['2026-12-16T05:00:00Z', false],
+    ['2027-11-01T12:00:00Z', true],
+    ['2027-01-10T12:00:00Z', false]
+  ])('shows the Creativity Kit at %s in Eastern time: %s', async (now, visible) => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date(now));
+    try {
+      const wrapper = await renderPage();
+      expect(wrapper.find('._kit').exists()).toBe(visible);
+      wrapper.destroy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('renders the V5 kit block with the live kit image', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date('2026-12-01T12:00:00Z'));
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      CreativityKit_bundle: { ...mockProduct(16, 'CreativityKit_bundle', 30), image: '/kit.png' }
+    };
+    try {
+      const wrapper = await renderPage();
+      const kit = wrapper.find('._kit');
+      expect(kit.find('img').attributes('src')).toContain('/kit.png');
+      expect(kit.find('._kit-title').text()).toBe('Want something to unwrap under the tree?');
+      expect(kit.find('._kit-link').text()).toBe('Shop the Creativity Kit →');
+      wrapper.destroy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('shows the kit only on step one and preserves the form through the top back link', async () => {
+    jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date('2026-12-01T12:00:00Z'));
     const wrapper = await renderPage();
+    jest.useRealTimers();
     expect(wrapper.find('._kit a').attributes('href')).toBe('/gift-box/');
     await wrapper.find('[data-next]').trigger('click');
     expect(wrapper.find('._kit').exists()).toBe(false);
@@ -303,6 +358,30 @@ describe('Gift card constructor page: selection and amounts', () => {
     await Vue.nextTick();
     expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
     expect((wrapper.vm as any).designId).toBe(32);
+    wrapper.destroy();
+  });
+
+  it('lists every design with its complete Admin title in Magento order and keeps the choice across steps', async () => {
+    const titles = ['Christmas 2026: Layout A OG', 'Christmas 2026: Snow Day light blue', 'Christmas 2026: Snow Day navy',
+      'Christmas 2026: Holly Jolly', 'Christmas 2026: Candy Cane with an especially long title set in Admin'];
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts,
+      am_gift_card: {
+        ...mockProducts.am_gift_card,
+        gift_card_images_data: titles.map((title, index) => ({
+          id: 61 + index, title, image_path: '/card.png', width: 580, height: 387, elements: []
+        }))
+      }
+    };
+    const wrapper = await renderPage();
+    await wrapper.find('[data-next]').trigger('click');
+    const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
+    expect(shown()).toEqual(titles);
+    await chooseRadio(wrapper, 'design', '65');
+    await wrapper.find('._heading button._back').trigger('click');
+    await wrapper.find('[data-next]').trigger('click');
+    expect((wrapper.vm as any).designId).toBe(65);
+    expect(shown()).toEqual(titles);
     wrapper.destroy();
   });
 

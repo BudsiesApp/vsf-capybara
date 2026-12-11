@@ -165,7 +165,7 @@ describe('Gift card constructor page: cart payload', () => {
     await wrapper.find('#constructor-email').setValue('alex@example.com');
     await wrapper.find('#constructor-message').setValue('x'.repeat(240));
     expect(wrapper.find('#constructor-message').attributes('maxlength')).toBe('240');
-    expect(wrapper.text()).toContain('Characters Remaining: 0');
+    expect(wrapper.text()).toContain('240 / 240');
     let finish: (value: any) => void = () => {};
     mockDispatch.mockImplementation((name: string) =>
       name === 'cart/addItem'

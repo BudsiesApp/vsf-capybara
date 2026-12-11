@@ -25,6 +25,8 @@ import {
   canonicalTimezone,
   christmasDeliveryAvailable,
   constructorSeasonYear,
+  creativityKitInSeason,
+  formatConstructorDeliveryTime,
   normalizeConstructorTimezone
 } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
@@ -34,12 +36,23 @@ import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const giftCardSku = 'am_gift_card';
+const kitSku = 'CreativityKit_bundle';
 const amountPresets = [50, 100, 150];
+const giftUpgradeCopy: Record<string, Record<string, { name: string, description: string }>> = {
+  budsie: {
+    faux_furs: { name: 'Faux Fur Fabrics', description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
+    sneak_peek: { name: 'Sneak Peek + Design Guarantee', description: 'A preview photo before it’s finished, plus a few rounds of changes.' }
+  },
+  selfie: {
+    sneak_peek: { name: 'Sneak Peek', description: "A preview photo before it's finished." },
+    recordable_voice: { name: 'Voice Recorder + Sewn-in Pouch', description: 'A recorded message they can play from a pouch inside their Selfie.' }
+  }
+};
 export type PlushSkus = Record<ConstructorProduct, { bundle: string; shipping: string }>;
 
 export async function loadConstructorProducts (store: any, plushSkus: PlushSkus): Promise<void> {
   const skus = [
-    ...new Set([giftCardSku, ...Object.values(plushSkus).map(skus => skus.bundle), ...Object.values(constructorUpgradeSkus).flat()])
+    ...new Set([giftCardSku, kitSku, ...Object.values(plushSkus).map(skus => skus.bundle), ...Object.values(constructorUpgradeSkus).flat()])
   ];
   const query = new SearchQuery().applyFilter({ key: 'sku', value: { in: skus } });
   await store.dispatch('product/findProducts', { query, size: skus.length, options: { prefetchGroupProducts: false } });
@@ -78,21 +91,12 @@ export function useConstructor (plushSkus: PlushSkus) {
   const christmasAvailable = ref(false);
   const seasonYear = ref(0);
   const christmasError = ref(false);
+  const kitAvailable = ref(false);
   watch(delivery, () => { christmasError.value = false; });
   const timezone = ref('');
-  const deliveryTime = computed(() => {
-    const settings = giftCardSettings.value;
-    if (!constructorTimezoneOptions.value.length) {
-      return '';
-    }
-    const [hour, minute] = settings.deliveryTime.split(':').map(Number);
-    return new Intl.DateTimeFormat('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-      timeZone: 'UTC'
-    }).format(new Date(Date.UTC(2000, 0, 1, hour, minute)));
-  });
+  const detectedTimezone = ref('');
+  const deliveryTime = computed(() =>
+    constructorTimezoneOptions.value.length ? formatConstructorDeliveryTime(giftCardSettings.value.deliveryTime) : '');
   const submitting = ref(false);
   const products = computed<Record<string, Product>>(() => store.getters['product/getProductBySkuDictionary'] || {});
   const prices = computed<Record<string, ProductPrice>>(() =>
@@ -108,6 +112,10 @@ export function useConstructor (plushSkus: PlushSkus) {
     adaptConstructorProduct(kind, products.value[plushSkus[kind].bundle], products.value, prices.value);
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
+  const kitImage = computed(() => {
+    const image = products.value[kitSku]?.image;
+    return image && image !== 'no_selection' ? getThumbnailPath(image, 264, 264, 'product') : '';
+  });
   const designs = computed(() =>
     ((cardProduct.value?.gift_card_images_data || []) as GiftCardImage[]).map(adaptGiftCardImage)
   );
@@ -156,11 +164,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const upgradesPrice = computed(() =>
     (item.value?.upgrades || []).reduce((sum, upgrade) => sum + Math.round(finalPrice(upgrade.price) * 100), 0) / 100
   );
-  const upgradesRegularAmount = computed(() => {
-    const upgrades = item.value?.upgrades || [];
-    return upgrades.some(upgrade => upgrade.price.special !== null)
-      ? formatDisplay(upgrades.reduce((sum, upgrade) => sum + Math.round(upgrade.price.regular * 100), 0) / 100) : '';
-  });
+  const formatWhole = (usd: number) => formatDisplay(usd).replace(/\.00$/, '');
   const descriptionText = (description?: string) =>
     htmlDecode((description || '').replace(/<[^>]*>/g, ' '))
       .replace(/\s+/g, ' ')
@@ -179,26 +183,26 @@ export function useConstructor (plushSkus: PlushSkus) {
         id,
         name: id === 'budsie' ? 'Budsie' : id === 'selfie' ? 'Selfie' : translate('Specialty Commission'),
         caption: id === 'commission' ? '' : translate(id === 'budsie' ? 'from a drawing' : 'from a photo'),
-        description: translate(id === 'budsie' ? 'Turn your own drawings & art into plush.' : id === 'selfie'
-          ? 'Celebrate your loved ones with our custom dolls.' : 'A detailed custom plush with specialty fabrics and previews included.'),
         image: catalogItem?.product.image ? plushThumbnail(catalogItem.product.image) : undefined,
-        regular: catalogItem && catalogItem.price.special !== null ? formatDisplay(catalogItem.price.regular) : undefined,
-        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
+        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined,
+        wholePrice: catalogItem ? formatWhole(finalPrice(catalogItem.price)) : undefined
       };
     })
   );
   const upgradeOptions = computed(() =>
-    (item.value?.upgrades || []).map(upgrade => ({
-      sku: upgrade.option.sku,
-      name: upgrade.option.name,
-      image: upgrade.option.thumbnailUrl ? upgradeThumbnail(upgrade.option.thumbnailUrl) : undefined,
-      description: descriptionText(upgrade.option.description),
-      regular: upgrade.price.special !== null ? formatDisplay(upgrade.price.regular) : undefined,
-      price: formatDisplay(finalPrice(upgrade.price))
-    }))
+    (item.value?.upgrades || []).map(upgrade => {
+      const copy = giftUpgradeCopy[plush.value]?.[upgrade.option.sku as string];
+      return {
+        sku: upgrade.option.sku,
+        name: copy ? translate(copy.name) : upgrade.option.name,
+        image: upgrade.option.thumbnailUrl ? upgradeThumbnail(upgrade.option.thumbnailUrl) : undefined,
+        description: copy ? translate(copy.description) : descriptionText(upgrade.option.description),
+        price: formatDisplay(finalPrice(upgrade.price))
+      };
+    })
   );
   const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
-    ratesStatus, valuation, upgradesPrice, formattedAmount, countryOptions, formatDisplay, translate });
+    ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
   const updateSender = () => {
     sender.value = store.getters['user/isLoggedIn']
@@ -226,6 +230,8 @@ export function useConstructor (plushSkus: PlushSkus) {
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
     );
+    detectedTimezone.value = timezone.value;
+    kitAvailable.value = creativityKitInSeason(new Date());
   });
   onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
 
@@ -318,7 +324,10 @@ export function useConstructor (plushSkus: PlushSkus) {
     delivery,
     deliveryDate,
     christmasAvailable,
+    kitAvailable,
+    kitImage,
     timezone,
+    detectedTimezone,
     submitting,
     item,
     cardProduct,
@@ -330,8 +339,8 @@ export function useConstructor (plushSkus: PlushSkus) {
     amount,
     countryOptions,
     formatDisplay,
+    formatWhole,
     upgradesPrice: computed(() => formatDisplay(upgradesPrice.value)),
-    upgradesRegularAmount,
     shippingAmount: computed(() => valuation.value ? formatDisplay((valuation.value.shippingCents + valuation.value.taxCents) / 100) : ''),
     submit,
     constructorTimezoneOptions,

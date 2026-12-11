@@ -6,10 +6,7 @@ import { countryPhrases } from 'src/modules/gift-card/helpers/constructor-shippi
 export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   const i18n = useI18n();
   const t = (key: string, values: Record<string, string | number> = {}) => i18n.t(key, values).toString();
-  const multiple = computed(() => state.quantity.value > 1);
-  const stepTitle = computed(() => t(state.step.value === 1 ? 'Build Your Gift' : 'Personalize & Send'));
-  const name = computed(() => state.plush.value === 'budsie' ? 'Budsie' : state.plush.value === 'selfie' ? 'Selfie' : 'Specialty Commission');
-  const plural = computed(() => state.plush.value === 'budsie' ? 'Budsies' : state.plush.value === 'selfie' ? 'Selfies' : 'Specialty Commissions');
+  const stepTitle = computed(() => t(state.step.value === 1 ? 'Build your gift' : 'Personalize & send'));
   const countryName = computed(() =>
     state.countryOptions.find(option => option.code === state.country.value)?.name || ''
   );
@@ -17,72 +14,57 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     const phrase = countryPhrases[state.country.value];
     return phrase ? t(phrase) : countryName.value;
   });
-  const giftTitle = computed(() => {
-    if (state.amountChoice.value) return t('Gift card');
+  const giftRecap = computed(() => {
+    if (state.amountChoice.value) {
+      return state.amount.value === undefined ? '' : t('{amount} gift card', { amount: state.formatWhole(state.amount.value / 100) });
+    }
+    const quantity = state.quantity.value;
     if (state.plush.value === 'commission') {
-      return t('Gift card for {quantity} {plush}', { quantity: state.quantity.value, plush: t(multiple.value ? plural.value : name.value) });
+      return t(quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', { quantity });
     }
-    if (multiple.value) {
-      return t('Gift card for {quantity} {plush}', { quantity: state.quantity.value, plush: t(plural.value) });
-    }
-    return t(state.plush.value === 'budsie' ? 'Budsie gift card' : 'Selfie gift card');
+    const plush = state.plush.value === 'budsie' ? (quantity > 1 ? 'Budsies' : 'Budsie') : (quantity > 1 ? 'Selfies' : 'Selfie');
+    return t(state.upgradesEnabled.value ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', { quantity, plush });
   });
-  const selectedPlush = computed(() => state.plushOptions.value.find(option => option.id === state.plush.value));
-  const upgradeDescription = computed(() => {
-    if (state.plush.value === 'commission') return '';
-    if (!state.upgradesEnabled.value) {
-      return t('No upgrades');
-    }
-    const upgrades = state.upgradeOptions.value.map(option => option.name).join(', ');
-    return multiple.value ? t('{upgrades}, on each', { upgrades }) : upgrades;
-  });
-  const shippingLabel = computed(() => {
-    return t('Shipping & taxes for {quantity} to {country}', {
-      quantity: state.quantity.value,
-      country: countryPhrase.value
-    });
-  });
+  const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: countryPhrase.value }));
+  const valueExplanation = computed(() => t(state.amountChoice.value
+    ? 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.'
+    : 'Covers the plushie, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at budsies.com.'));
   const messagePlaceholder = computed(() => {
-    if (state.amountChoice.value) return t('A gift for you, with love.');
-    if (state.plush.value !== 'selfie') {
-      return t(multiple.value
-        ? 'Merry Christmas! Pick your favorite drawings and Budsies will turn them into plushies just for you.'
-        : 'Merry Christmas! Pick your favorite drawing and Budsies will turn it into a plush just for you.');
-    }
-    return t(multiple.value
-      ? 'Merry Christmas! Pick your favorite photos and Budsies will turn them into dolls just for you.'
-      : 'Merry Christmas! Pick a favorite photo and Budsies will turn it into a doll just for you.');
+    if (state.amountChoice.value) return t('Merry Christmas, sweetie! Can\'t wait to see what you create. Love you!');
+    return t(state.plush.value === 'selfie'
+      ? 'Merry Christmas, sweetie! Can\'t wait to see which photo you pick. Love you!'
+      : 'Merry Christmas, sweetie! Can\'t wait to see what you draw. Love you!');
   });
-  const previewLabel = computed(() => {
-    const email = state.emailToMe.value ? state.buyerEmail.value : state.email.value;
-    if (!email) {
-      return t('What they’ll see in their email');
+  const name = computed(() => state.recipient.value.trim());
+  const recipientCopy = computed(() => {
+    const value = state.formattedAmount.value;
+    if (!name.value) {
+      return {
+        deliveryHeading: t('When should they get it?'),
+        timezoneLabel: t('Their time zone'),
+        timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if they live somewhere else.'),
+        balance: t('They get the full balance — any leftover can be spent on anything at budsies.com.'),
+        balanceWithValue: t('They get the full {value} balance — any leftover can be spent on anything at budsies.com.', { value })
+      };
     }
-    if (state.delivery.value === 'date') {
-      const date = new Date(`${state.deliveryDate.value}T00:00:00Z`);
-      if (Number.isNaN(date.getTime())) return t('What they’ll see in their email');
-      const formatted = new Intl.DateTimeFormat('en-US', {
-        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC'
-      }).format(date);
-      return t('Arrives {date} at {email}', { date: formatted, email });
-    }
-    return t(state.scheduled.value ? 'Arrives Dec 25 at {email}' : 'Sends now to {email}', {
-      email
-    });
+    const values = { name: name.value, value };
+    return {
+      deliveryHeading: t('When should {name} get it?', values),
+      timezoneLabel: t('{name}\'s time zone', values),
+      timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if {name} lives somewhere else.', values),
+      balance: t('{name} gets the full balance — any leftover can be spent on anything at budsies.com.', values),
+      balanceWithValue: t('{name} gets the full {value} balance — any leftover can be spent on anything at budsies.com.', values)
+    };
   });
-  const deliveryLabel = computed(() => t('{weekday}, December 25 at {time}', {
-    weekday: new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(state.seasonYear.value, 11, 25))),
-    time: state.deliveryTime.value
-  }));
+  const deliveryLabel = computed(() => t('Christmas morning (Dec 25, {time})', { time: state.deliveryTime.value }));
   return {
     stepTitle,
     countryName,
-    giftTitle,
-    selectedPlush,
-    upgradeDescription,
+    giftRecap,
     shippingLabel,
+    valueExplanation,
     messagePlaceholder,
-    previewLabel,
+    recipientCopy,
     deliveryLabel
   };
 }

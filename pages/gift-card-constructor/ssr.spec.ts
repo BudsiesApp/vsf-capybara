@@ -37,11 +37,10 @@ describe('Gift card constructor page: routing and server rendering', () => {
     wrapper.destroy();
   });
 
-  it('keeps block-root prices and all constructor divs outside phrasing containers', async () => {
+  it('keeps all constructor divs outside phrasing containers', async () => {
     const wrapper = await renderPage();
     try {
       const assertValidContainers = () => {
-        expect(wrapper.findAllComponents({ name: 'SfPrice' }).length).toBeGreaterThan(0);
         for (const block of wrapper.findAll('div').wrappers) {
           expect(block.element.parentElement?.closest('p, span, strong, small, em, b, i')).toBeNull();
         }

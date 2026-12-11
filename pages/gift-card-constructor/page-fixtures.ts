@@ -275,6 +275,10 @@ export async function selectValue (wrapper: ReturnType<typeof mount>, name: stri
 }
 
 export async function chooseRadio (wrapper: ReturnType<typeof mount>, name: string, value: string) {
+  if (name === 'plush' && value === 'commission') {
+    await wrapper.find('[data-commission]').trigger('click');
+    return;
+  }
   const radio = wrapper
     .findAllComponents({ name: 'SfRadio' })
     .wrappers.find(field => field.props('name') === name && field.props('value') === value);

@@ -2,14 +2,14 @@
   <div class="constructor-delivery">
     <SfHeading
       id="constructor-delivery-label"
-      class="_question -required sf-heading--left sf-heading--no-underline"
+      class="_question sf-heading--left sf-heading--no-underline"
       :level="3"
-      :title="$t('When Should It Arrive?')"
+      :title="heading"
     />
 
     <div
-      class="_options _widget"
-      role="group"
+      class="_options"
+      role="radiogroup"
       aria-labelledby="constructor-delivery-label"
     >
       <SfRadio
@@ -20,19 +20,7 @@
         @input="delivery = $event"
       >
         <template #label>
-          <div class="_option-copy">
-            <strong class="_name">
-              {{ $t('Right after checkout') }}
-            </strong>
-
-            <span class="_date">
-              {{ $t('Arrives in minutes') }}
-            </span>
-
-            <span class="_description">
-              {{ $t('We’ll email it right away as a printable PDF.') }}
-            </span>
-          </div>
+          <span class="_name">{{ $t('Right after checkout') }}</span>
         </template>
       </SfRadio>
 
@@ -45,30 +33,26 @@
         @input="delivery = $event"
       >
         <template #label>
-          <div class="_option-copy">
-            <strong class="_name">{{ $t('Christmas Morning') }}</strong>
-            <span class="_date">{{ deliveryLabel }}</span>
-            <span class="_description">{{ $t('We’ll email it to them first thing, their time.') }}</span>
-          </div>
+          <span class="_name">{{ deliveryLabel }}</span>
         </template>
       </SfRadio>
 
       <SfRadio v-if="timezoneOptions.length" :selected="delivery" value="date" name="delivery" class="_option" @input="delivery = $event">
         <template #label>
-          <strong>{{ $t('Pick a date') }}</strong>
+          <span class="_name">{{ $t('Pick a date') }}</span>
         </template>
       </SfRadio>
     </div>
-    <p v-if="christmasError" role="alert">
+    <p v-if="christmasError" class="_alert" role="alert">
       {{ $t('Christmas delivery is no longer available. Please choose another delivery option.') }}
     </p>
 
     <validation-provider v-if="value.delivery === 'date'" v-slot="{ errors }" slim rules="required" :name="$t('Delivery date')">
-      <label class="_timezone">
-        {{ $t('Delivery date') }}
-        <input v-model="deliveryDate" type="date" :min="today" required>
-        <span v-if="errors.length" role="alert">{{ errors[0] }}</span>
-        <span v-else-if="dateError" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
+      <label class="_detail">
+        <span class="_field-label">{{ $t('Delivery date') }}</span>
+        <input v-model="deliveryDate" class="_date" type="date" :min="today" required>
+        <span v-if="errors.length" class="_alert" role="alert">{{ errors[0] }}</span>
+        <span v-else-if="dateError" class="_alert" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
       </label>
     </validation-provider>
 
@@ -79,9 +63,9 @@
       rules="required"
       :name="$t('Recipient time zone')"
     >
-      <div class="_timezone">
-        <label id="constructor-timezone-label">
-          {{ $t('Recipient time zone') }}
+      <div class="_detail">
+        <label id="constructor-timezone-label" class="_field-label">
+          {{ timezoneLabel }}
         </label>
 
         <SfSelect
@@ -89,7 +73,7 @@
           name="constructor-timezone"
           :label="$t('Select their time zone')"
           label-id="constructor-timezone-label"
-          class="sf-select--underlined"
+          class="_timezone sf-select--underlined"
           :required="true"
           :valid="!errors.length"
           :error-message="errors[0]"
@@ -100,9 +84,13 @@
             :key="zone.value"
             :value="zone.value"
           >
-            {{ zone.label }}
+            {{ zone.label }}<span v-if="zone.value === detectedTimezone" class="_mobile-only">{{ $t(' · detected') }}</span>
           </SfSelectOption>
         </SfSelect>
+
+        <p class="_help">
+          {{ timezoneHelp }}
+        </p>
       </div>
     </validation-provider>
   </div>
@@ -128,6 +116,7 @@ export default defineComponent({
       type: Array as PropType<ConstructorTimezoneOption[]>,
       required: true
     },
+    detectedTimezone: { type: String, default: '' },
     christmasAvailable: {
       type: Boolean,
       default: true
@@ -137,7 +126,10 @@ export default defineComponent({
     deliveryLabel: {
       type: String,
       required: true
-    }
+    },
+    heading: { type: String, required: true },
+    timezoneLabel: { type: String, required: true },
+    timezoneHelp: { type: String, required: true }
   },
   setup (props, { emit }) {
     const { isMobile } = useMobileObserver();
@@ -160,57 +152,90 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
+
+$radio-size: 1.5rem;
+$detail-indent: 2.125rem;
 
 .constructor-delivery {
   @include constructor-form;
 
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
   ._options {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--spacer-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
   }
 
   ._option {
-    @include constructor-option;
+    --radio-container-padding: 0;
+    --radio-container-align-items: center;
+    --radio-content-margin: 0 0 0 0.625rem;
+    --radio-checkmark-size: #{$radio-size};
+    --radio-background: transparent;
 
-    --radio-container-align-items: flex-start;
-  }
+    ::v-deep .sf-radio__checkmark {
+      --radio-checkmark-border-color: #{$constructor-control-border};
+      --radio-checkmark-border-width: 1px;
 
-  ._option-copy {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacer-2xs);
-    text-align: left;
-  }
+      background: var(--c-white);
+    }
 
-  ._name {
-    font-size: var(--font-base);
-    font-weight: var(--font-semibold);
-  }
-
-  ._date {
-    font-weight: var(--font-medium);
-  }
-
-  ._description {
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
-  }
-
-  ._timezone {
-    margin-top: var(--spacer-sm);
-
-    label {
-      display: block;
-      font-weight: var(--font-semibold);
+    &.sf-radio--is-active ::v-deep .sf-radio__checkmark {
+      --radio-checkmark-border-color: var(--gift-card-green);
+      --radio-checkmark-border-width: 7px;
     }
   }
 
+  ._name {
+    color: $constructor-text;
+    font-size: 1rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
+  }
+
+  ._detail {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding-left: $detail-indent;
+  }
+
+  ._date {
+    padding: 0.6875rem 0 0.375rem;
+    border: 0;
+    border-bottom: $constructor-border-width solid var(--gift-card-underline);
+    color: $constructor-text;
+    font: inherit;
+    font-weight: var(--font-light);
+    background: transparent;
+  }
+
+  ._timezone {
+    @include constructor-underline;
+
+    --select-width: 100%;
+  }
+
+  ._help {
+    margin: 0;
+    font-weight: var(--font-light);
+  }
+
+  ._alert {
+    margin: 0;
+    color: var(--c-danger);
+    font-size: 0.875rem;
+  }
+
   @include for-mobile {
+    gap: 0.625rem;
+
     ._options {
-      grid-template-columns: minmax(0, 1fr);
+      gap: 0.625rem;
     }
   }
 }

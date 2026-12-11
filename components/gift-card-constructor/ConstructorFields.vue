@@ -4,133 +4,117 @@
     tag="div"
     class="constructor-fields"
   >
-    <div class="_grid">
-      <validation-provider
-        v-slot="{ errors }"
-        slim
-        rules="required"
-        :name="$t('Recipient name')"
+    <validation-provider
+      v-slot="{ errors }"
+      slim
+      rules="required"
+      :name="$t('Recipient name')"
+    >
+      <div
+        ref="recipientAnchor"
+        class="_form-field"
       >
-        <div
-          ref="recipientAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-recipient"
-            class="-required"
-          >
-            {{ $t('Recipient name') }}
-          </label>
-
-          <SfInput
-            v-model="recipient"
-            name="constructor-recipient"
-            :required="true"
-            :placeholder="$t('e.g. Emma')"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <label class="-full">
-        <input v-model="emailToMe" type="checkbox">
-        {{ $t("Email it to me instead — I'll give it in person") }}
-      </label>
-      <validation-provider v-if="value.emailToMe" v-slot="{ errors }" slim rules="required|email" :name="$t('Your email')">
-        <div ref="buyerEmailAnchor" class="_form-field">
-          <label for="constructor-buyer-email" class="-required">{{ $t('Your email') }}</label>
-          <SfInput v-model.trim="buyerEmail" name="constructor-buyer-email" type="email" autocomplete="email" :required="true" :valid="!errors.length" :error-message="errors[0]" />
-        </div>
-      </validation-provider>
-
-      <validation-provider
-        v-if="!value.emailToMe"
-        v-slot="{ errors }"
-        slim
-        rules="required|email"
-        :name="$t('Recipient email address')"
-      >
-        <div
-          ref="emailAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-email"
-            class="-required"
-          >
-            {{ $t('Recipient email address') }}
-          </label>
-
-          <SfInput
-            v-model.trim="email"
-            name="constructor-email"
-            type="email"
-            autocomplete="email"
-            placeholder="emma@example.com"
-            :required="true"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <validation-provider
-        v-slot="{ errors }"
-        slim
-        rules="required"
-        :name="$t('Sender name')"
-      >
-        <div
-          ref="senderAnchor"
-          class="_form-field"
-        >
-          <label
-            for="constructor-sender"
-            class="-required"
-          >
-            {{ $t('Sender name') }}
-          </label>
-
-          <SfInput
-            v-model="sender"
-            name="constructor-sender"
-            autocomplete="name"
-            :placeholder="$t('e.g. Grandma Sue')"
-            :required="true"
-            :valid="!errors.length"
-            :error-message="errors[0]"
-          />
-        </div>
-      </validation-provider>
-
-      <p class="_help -full">
-        {{ $t("We'll send a purchase confirmation to your order email.") }}
-      </p>
-
-      <div class="_custom-message-container -full">
-        <label for="constructor-message">
-          {{ $t('Custom message') }}
-
-          <span class="_optional">
-            {{ $t('(optional)') }}
-          </span>
+        <label for="constructor-recipient" class="_field-label">
+          {{ $t('Recipient name') }} *
         </label>
 
-        <textarea
-          id="constructor-message"
-          v-model="message"
-          class="_custom-message"
-          :maxlength="messageLimit"
-          rows="4"
-          :placeholder="messagePlaceholder"
+        <SfInput
+          v-model="recipient"
+          name="constructor-recipient"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
         />
-
-        <span class="_characters-remaining">
-          {{ $t('Characters Remaining: {n}', { n: messageLimit - message.length }) }}
-        </span>
       </div>
+    </validation-provider>
+
+    <validation-provider
+      v-if="!value.emailToMe"
+      v-slot="{ errors }"
+      slim
+      rules="required|email"
+      :name="$t('Recipient email')"
+    >
+      <div
+        ref="emailAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-email" class="_field-label">
+          {{ $t('Recipient email') }} *
+        </label>
+
+        <SfInput
+          v-model.trim="email"
+          name="constructor-email"
+          type="email"
+          autocomplete="email"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+        />
+      </div>
+    </validation-provider>
+
+    <label class="_checkbox">
+      <input v-model="emailToMe" type="checkbox">
+      <span class="_desktop-only">{{ $t("Email it to me instead — I'll give it in person") }}</span>
+      <span class="_mobile-only">{{ $t("Email it to me — I'll give it in person") }}</span>
+    </label>
+
+    <validation-provider
+      v-slot="{ errors }"
+      slim
+      rules="required"
+      :name="$t('Your name')"
+    >
+      <div
+        ref="senderAnchor"
+        class="_form-field"
+      >
+        <label for="constructor-sender" class="_field-label">
+          {{ $t('Your name') }} *
+        </label>
+
+        <SfInput
+          v-model="sender"
+          name="constructor-sender"
+          autocomplete="name"
+          :required="true"
+          :valid="!errors.length"
+          :error-message="errors[0]"
+        />
+      </div>
+    </validation-provider>
+
+    <validation-provider v-if="value.emailToMe" v-slot="{ errors }" slim rules="required|email" :name="$t('Your email')">
+      <div ref="buyerEmailAnchor" class="_form-field">
+        <label for="constructor-buyer-email" class="_field-label">{{ $t('Your email') }} *</label>
+        <SfInput v-model.trim="buyerEmail" name="constructor-buyer-email" type="email" autocomplete="email" :required="true" :valid="!errors.length" :error-message="errors[0]" />
+      </div>
+    </validation-provider>
+
+    <div class="_custom-message-container">
+      <label for="constructor-message" class="_field-label">
+        {{ $t('Your message') }}
+      </label>
+
+      <textarea
+        id="constructor-message"
+        v-model="message"
+        class="_custom-message"
+        :maxlength="messageLimit"
+        rows="3"
+        :placeholder="messagePlaceholder"
+      />
+
+      <span class="_counter">
+        {{ $t('{count} / {limit}', { count: message.length, limit: messageLimit }) }}
+      </span>
     </div>
+
+    <button type="button" class="_preview-link _mobile-only" @click="$emit('show-preview')">
+      {{ $t('↑ See your card preview') }}
+    </button>
 
     <div
       ref="timezoneAnchor"
@@ -139,22 +123,28 @@
       <constructor-delivery
         :value="value"
         :timezone-options="timezoneOptions"
+        :detected-timezone="detectedTimezone"
         :christmas-available="christmasAvailable"
         :date-error="dateError"
         :christmas-error="christmasError"
         :delivery-label="deliveryLabel"
+        :heading="recipientCopy.deliveryHeading"
+        :timezone-label="recipientCopy.timezoneLabel"
+        :timezone-help="recipientCopy.timezoneHelp"
         @input="$emit('input', $event)"
       />
     </div>
 
+    <slot name="summary" />
+
     <SfButton
       type="button"
-      class="_submit color-primary sf-button--full-width"
+      class="_submit sf-button--full-width"
       data-submit
       :disabled="!ready || submitting"
       @click="onSubmit"
     >
-      {{ $t('Add to Cart · {value}', { value: amount }) }}
+      {{ $t('Add to Cart') }}
     </SfButton>
   </validation-observer>
 </template>
@@ -209,6 +199,11 @@ export default defineComponent({
       type: String,
       required: true
     },
+    detectedTimezone: { type: String, default: '' },
+    recipientCopy: {
+      type: Object as PropType<{ deliveryHeading: string, timezoneLabel: string, timezoneHelp: string }>,
+      required: true
+    },
     messagePlaceholder: {
       type: String,
       required: true
@@ -221,10 +216,6 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
-    amount: {
-      type: String,
-      default: ''
-    }
   },
   setup (props, { emit }) {
     const i18n = useI18n();
@@ -238,9 +229,9 @@ export default defineComponent({
     watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
     const { validateAndGoToFirstError } = useFormValidation(validationObserver, () => ({
       [getFieldAnchorName(i18n.t('Recipient name').toString())]: recipientAnchor.value,
-      [getFieldAnchorName(i18n.t('Recipient email address').toString())]: emailAnchor.value,
+      [getFieldAnchorName(i18n.t('Recipient email').toString())]: emailAnchor.value,
       [getFieldAnchorName(i18n.t('Your email').toString())]: buyerEmailAnchor.value,
-      [getFieldAnchorName(i18n.t('Sender name').toString())]: senderAnchor.value,
+      [getFieldAnchorName(i18n.t('Your name').toString())]: senderAnchor.value,
       [getFieldAnchorName(i18n.t('Delivery date').toString())]: timezoneAnchor.value,
       [getFieldAnchorName(i18n.t('Recipient time zone').toString())]: timezoneAnchor.value
     }));
@@ -285,50 +276,45 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
 
-$message-height: 7rem;
+$message-height: 6rem;
+$checkbox-size: 1.5rem;
 
 .constructor-fields {
   @include constructor-form;
 
-  ._grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--spacer-base) var(--spacer-lg);
-    align-items: start;
-
-    .-full {
-      grid-column: 1 / -1;
-    }
-  }
-
-  ._help {
-    margin: 0;
-  }
-
-  label {
-    display: block;
-    font-size: var(--customization-option-label-size, var(--font-base));
-    font-weight: var(--customization-option-label-weight, var(--font-bold));
-
-    &.-required::after {
-      color: var(--customization-option-required-field-mark-color);
-      content: "*";
-    }
-  }
-
-  ._optional {
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
-    font-weight: var(--font-normal);
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
 
   ._form-field .sf-input {
-    --input-width: 100%;
+    @include constructor-underline;
 
-    margin-top: var(--spacer-xs);
+    --input-width: 100%;
+    --input-padding: 0.6875rem 0 0.375rem;
+    --input-font-weight: var(--font-light);
+    --input-font-size: 1rem;
+
+    margin-top: 0.25rem;
+  }
+
+  ._checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    color: $constructor-text;
+    font-weight: var(--font-light);
+    line-height: 1.35;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      width: $checkbox-size;
+      height: $checkbox-size;
+      margin: 0;
+      accent-color: var(--gift-card-green);
+    }
   }
 
   ._custom-message {
@@ -336,31 +322,53 @@ $message-height: 7rem;
     box-sizing: border-box;
     width: 100%;
     height: $message-height;
-    margin-top: var(--spacer-xs);
-    padding: var(--spacer-xs) var(--spacer-sm);
-    border: $constructor-border-width solid var(--c-light);
+    margin-top: 0.25rem;
+    padding: var(--spacer-base);
+    border: $constructor-border-width solid var(--gift-card-underline);
+    border-radius: 0;
+    color: $constructor-text;
     font-family: var(--font-family-primary);
+    font-size: 1rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
     resize: none;
+
+    &:focus {
+      outline: 2px solid var(--gift-card-green);
+      outline-offset: 0;
+    }
   }
 
-  ._characters-remaining {
+  ._counter {
     display: block;
-    margin-top: var(--spacer-2xs);
-    color: var(--c-text-muted);
-    font-size: var(--font-sm);
+    margin-top: 1.125rem;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    text-align: right;
   }
 
-  ._delivery {
-    margin-top: var(--spacer-lg);
+  ._preview-link {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $constructor-navy;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: var(--font-bold);
+    cursor: pointer;
   }
 
   ._submit {
-    margin-top: var(--spacer-lg);
+    @include constructor-action;
   }
 
   @include for-mobile {
-    ._grid {
-      grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacer-lg);
+
+    ._custom-message-container ._counter {
+      margin-top: var(--spacer-lg);
     }
   }
 }

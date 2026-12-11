@@ -1,90 +1,52 @@
 <template>
-  <aside class="constructor-mini-summary">
-    <SfHeading
-      class="_question sf-heading--left sf-heading--no-underline"
-      :level="2"
-      :title="$t('Your Gift')"
-    />
+  <div class="constructor-mini-summary">
+    <p class="_recap">
+      <span>
+        <strong>{{ $t('Your gift:') }}</strong>
+        <span class="_title">{{ recap }}</span>
+      </span>
 
-    <div class="_recap _widget">
-      <img
-        v-if="image"
-        class="_thumb"
-        :src="image"
-        :alt="title"
-      >
-
-      <strong class="_title">
-        {{ title }}
-      </strong>
-
-      <SfButton
+      <button
         type="button"
-        class="_edit sf-button--text color-secondary"
+        class="_edit"
         data-edit
         @click="$emit('edit')"
       >
         {{ $t('Edit') }}
-      </SfButton>
+      </button>
+    </p>
 
-      <dl v-if="country" class="_list">
-        <dt v-if="upgrades">
-          {{ $t('Upgrades') }}
-        </dt>
-
-        <dd v-if="upgrades">
-          {{ upgrades }}
-        </dd>
-
-        <dt>
-          {{ $t('Ships to') }}
-        </dt>
-
-        <dd>
-          {{ country }}
-        </dd>
-      </dl>
-
-      <div class="_value">
-        <small>
-          {{ $t('Gift card value') }}
-        </small>
-
-        <constructor-price
-          :price="amount"
-          large
-        />
-      </div>
+    <div class="_value _desktop-only">
+      <span>{{ $t('Gift card value') }}</span>
+      <strong class="_value-amount">{{ amount }}</strong>
     </div>
-  </aside>
+
+    <p class="_balance">
+      <span class="_desktop-only">{{ balance }}</span>
+      <span class="_mobile-only">{{ balanceWithValue }}</span>
+    </p>
+  </div>
 </template>
 
 <script lang="ts">
 import { defineComponent } from 'vue';
-import { SfButton, SfHeading } from '@storefront-ui/vue';
-import ConstructorPrice from './ConstructorPrice.vue';
 
 export default defineComponent({
   name: 'ConstructorMiniSummary',
-  components: { SfButton, SfHeading, ConstructorPrice },
   props: {
-    title: {
-      type: String,
-      required: true
-    },
-    image: {
-      type: String,
-      default: ''
-    },
-    upgrades: {
-      type: String,
-      required: true
-    },
-    country: {
+    recap: {
       type: String,
       required: true
     },
     amount: {
+      type: String,
+      required: true
+    },
+    balance: {
+      type: String,
+      required: true
+    },
+    balanceWithValue: {
       type: String,
       required: true
     }
@@ -93,93 +55,68 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
-
-$recap-thumbnail-size: 4.75rem;
 
 .constructor-mini-summary {
   @include constructor-form;
 
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding-top: 1.125rem;
+  border-top: $constructor-border-width solid $constructor-border;
+
   ._recap {
-    @include constructor-card;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--spacer-sm);
+    margin: 0;
+    color: $constructor-text;
+    font-size: 0.9375rem;
+    font-weight: var(--font-light);
 
-    display: grid;
-    grid-template-columns: $recap-thumbnail-size minmax(0, 1fr) auto;
-    grid-template-areas:
-      'thumb title edit'
-      'thumb list value';
-    gap: var(--spacer-2xs) var(--spacer-sm);
-    align-items: start;
-    padding: var(--spacer-sm) var(--spacer-base);
-  }
-
-  ._thumb {
-    grid-area: thumb;
-    width: $recap-thumbnail-size;
-    height: $recap-thumbnail-size;
-    object-fit: cover;
-    border-radius: $constructor-card-radius;
-    align-self: center;
-  }
-
-  ._title {
-    grid-area: title;
-    align-self: center;
-    font-weight: var(--font-semibold);
+    strong {
+      font-weight: var(--font-bold);
+    }
   }
 
   ._edit {
-    grid-area: edit;
-    justify-self: end;
-  }
-
-  ._list {
-    grid-area: list;
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: var(--spacer-2xs) var(--spacer-xs);
-    margin: 0;
-    font-size: var(--font-sm);
-
-    dt {
-      color: var(--c-text-muted);
-    }
-
-    dd {
-      margin: 0;
-    }
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--gift-card-green);
+    font: inherit;
+    font-weight: var(--font-bold);
+    cursor: pointer;
   }
 
   ._value {
-    grid-area: value;
-    justify-self: end;
-    align-self: end;
-    text-align: right;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: $constructor-text;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
+  }
 
-    small {
-      display: block;
-      color: var(--c-text-muted);
-      font-size: var(--font-xs);
-    }
+  ._value-amount {
+    color: var(--gift-card-green);
+    font-size: 1.75rem;
+  }
+
+  ._balance {
+    margin: 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
   }
 
   @include for-mobile {
-    ._recap {
-      grid-template-areas:
-        'thumb title edit'
-        'thumb list list'
-        'value value value';
-    }
-
-    ._value {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      justify-self: stretch;
-      padding-top: var(--spacer-xs);
-      border-top: $constructor-border-width solid var(--c-divider);
-    }
+    gap: var(--spacer-base);
+    padding-top: 0;
+    border-top: 0;
   }
 }
 </style>

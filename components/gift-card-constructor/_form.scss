@@ -1,37 +1,88 @@
-$constructor-card-radius: 6px;
+@import '~@storefront-ui/shared/styles/helpers/breakpoints';
+
+$constructor-card-radius: 10px;
+$constructor-image-radius: 8px;
 $constructor-border-width: 1px;
+$constructor-text: #232631;
+$constructor-muted: #535353;
+$constructor-border: #c9ccd5;
+$constructor-divider-light: #e3e5ea;
+$constructor-selected-background: #f3f6eb;
+$constructor-image-background: #f5f6f8;
+$constructor-control-border: #747683;
+$constructor-navy: #063e6b;
 
 @mixin constructor-form {
   ._question {
-    --heading-title-font-size: var(--customization-option-label-size, var(--font-base));
-    --heading-title-font-weight: var(--customization-option-label-weight, var(--font-bold));
+    --heading-title-font-size: 1.25rem;
+    --heading-title-font-weight: var(--font-bold);
+    --heading-title-color: #{$constructor-text};
     --heading-title-margin: 0;
 
-    &.-required ::v-deep .sf-heading__title::after {
-      color: var(--customization-option-required-field-mark-color);
-      content: "*";
+    line-height: 1.35;
+
+    @include for-mobile {
+      --heading-title-font-size: 1.125rem;
     }
   }
 
   ._help {
-    color: var(--c-text-muted);
-    font-size: var(--customization-option-description-size, var(--font-sm));
-    margin: var(--spacer-2xs) 0 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    line-height: 1.35;
+    margin: var(--spacer-xs) 0 0;
+  }
+
+  ._field-label {
+    display: block;
+    color: $constructor-text;
+    font-size: 1rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
   }
 
   ._widget {
-    margin: var(--customization-option-widget-margin, var(--spacer-sm) 0 0);
+    margin: var(--spacer-sm) 0 0;
   }
 
   ._block + ._block {
-    margin-top: var(--spacer-lg);
+    margin-top: 2.25rem;
+
+    @include for-mobile {
+      margin-top: var(--spacer-base);
+    }
+  }
+
+  ._mobile-only {
+    display: none !important;
+  }
+
+  @include for-mobile {
+    ._desktop-only {
+      display: none !important;
+    }
+
+    ._mobile-only {
+      display: initial !important;
+    }
+
+    p._mobile-only,
+    div._mobile-only,
+    button._mobile-only {
+      display: block !important;
+      flex-basis: 100%;
+    }
   }
 }
 
 @mixin constructor-card {
-  border: $constructor-border-width solid var(--c-divider);
+  border: $constructor-border-width solid $constructor-border;
   border-radius: $constructor-card-radius;
   background: var(--c-white);
+}
+
+@mixin visually-hidden-radio {
+  display: none;
 }
 
 @mixin constructor-option {
@@ -40,10 +91,58 @@ $constructor-border-width: 1px;
   --radio-container-padding: var(--spacer-sm);
   --radio-content-margin: 0 0 0 var(--spacer-sm);
 
-  transition: background-color 0.15s, border-color 0.15s;
+  box-shadow: inset 0 0 0 2px transparent;
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
 
   &.sf-radio--is-active {
-    border-color: var(--c-primary);
-    background: var(--c-light);
+    border-color: var(--gift-card-green);
+    box-shadow: inset 0 0 0 2px var(--gift-card-green);
+    background: $constructor-selected-background;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--gift-card-green);
+    outline-offset: 2px;
+  }
+}
+
+@mixin constructor-underline {
+  --input-border-color: var(--gift-card-underline);
+  --select-border-color: var(--gift-card-underline);
+  --select-padding: 0;
+  --select-margin: 0;
+
+  ::v-deep .sf-select__selected {
+    padding: 0.6875rem 0 0.375rem;
+    font-weight: var(--font-light);
+  }
+
+  &.sf-select--is-selected ::v-deep .sf-select__label {
+    display: none;
+  }
+}
+
+@mixin constructor-action {
+  --button-background: var(--gift-card-green);
+  --button-border-radius: #{$constructor-card-radius};
+  --button-font-size: 1.125rem;
+  --button-font-weight: var(--font-medium);
+  --button-padding: 1rem;
+  --button-height: auto;
+
+  background: var(--gift-card-green);
+  border-radius: $constructor-card-radius;
+  text-transform: uppercase;
+
+  &:hover,
+  &:focus {
+    --button-background: var(--gift-card-green);
+
+    background: var(--gift-card-green);
+  }
+
+  @include for-mobile {
+    --button-font-size: 0.9375rem;
+    --button-padding: 0.8125rem;
   }
 }

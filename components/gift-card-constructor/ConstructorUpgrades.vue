@@ -3,36 +3,32 @@
     <SfHeading
       class="_question sf-heading--left sf-heading--no-underline"
       :level="3"
-      :title="title"
+      :title="$t('Make it extra special (optional)')"
     />
-
-    <p class="_help">
-      {{ $t('Our two most popular upgrades. Add them now and the card covers them too.') }}
-    </p>
 
     <div
       class="_box _widget"
       :class="{ '-on': value }"
     >
-      <SfCheckbox
-        :selected="value"
-        name="constructor-upgrades"
-        class="_switch"
-        @change="$emit('input', $event)"
-      >
-        <template #label>
-          <div class="_switch-label sf-checkbox__label">
-            <span>
-              {{ $t('Add both upgrades') }}
-            </span>
+      <label class="_switch-row">
+        <input
+          type="checkbox"
+          role="switch"
+          name="constructor-upgrades"
+          class="_switch-input"
+          :checked="value"
+          @change="onToggle"
+        >
+        <span class="_switch" aria-hidden="true" />
+        <span class="_switch-label">
+          <span>{{ $t('Include the most popular upgrades') }}</span>
+          <span class="_switch-price">{{ upgradePrice }}</span>
+        </span>
+      </label>
 
-            <constructor-price
-              :regular="regularAmountLabel"
-              :price="upgradePrice(amount)"
-            />
-          </div>
-        </template>
-      </SfCheckbox>
+      <p class="_includes">
+        {{ $t('Includes:') }}
+      </p>
 
       <article
         v-for="upgrade in upgrades"
@@ -46,18 +42,11 @@
         >
 
         <div>
-          <div class="_upgrade-title">
-            <strong>
-              {{ upgrade.name }}
-            </strong>
+          <strong class="_upgrade-name">
+            {{ upgrade.name }}
+          </strong>
 
-            <constructor-price
-              :regular="regularPrice(upgrade.regular)"
-              :price="upgradePrice(upgrade.price)"
-            />
-          </div>
-
-          <p class="_upgrade-description">
+          <p class="_upgrade-description _desktop-only">
             {{ upgrade.description }}
           </p>
         </div>
@@ -68,14 +57,13 @@
 
 <script lang="ts">
 import { computed, defineComponent, PropType } from 'vue';
-import { SfCheckbox, SfHeading } from '@storefront-ui/vue';
+import { SfHeading } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
-import ConstructorPrice from './ConstructorPrice.vue';
 import type { UpgradeOption } from './ConstructorSelection.vue';
 
 export default defineComponent({
   name: 'ConstructorUpgrades',
-  components: { SfCheckbox, SfHeading, ConstructorPrice },
+  components: { SfHeading },
   props: {
     value: {
       type: Boolean,
@@ -92,26 +80,15 @@ export default defineComponent({
     amount: {
       type: String,
       required: true
-    },
-    regularAmount: {
-      type: String,
-      default: ''
     }
   },
-  setup (props) {
+  setup (props, { emit }) {
     const i18n = useI18n();
-    const title = computed(() => i18n.t('Upgrade Their Plush (optional)').toString());
-    const upgradePrice = (price: string) => i18n.t(
-      props.quantity > 1 ? '+ {price} each' : '+ {price}', { price }
-    ).toString();
-    const regularPrice = (price?: string) => price ? upgradePrice(price) : '';
-    const regularAmountLabel = computed(() => regularPrice(props.regularAmount));
-    return {
-      title,
-      upgradePrice,
-      regularPrice,
-      regularAmountLabel
-    };
+    const onToggle = (event: Event) => emit('input', (event.target as HTMLInputElement).checked);
+    const upgradePrice = computed(() => i18n.t(
+      props.quantity > 1 ? '+ {price} each' : '+ {price}', { price: props.amount }
+    ).toString());
+    return { upgradePrice, onToggle };
   }
 });
 </script>
@@ -119,8 +96,13 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import './form';
 
-$upgrade-thumbnail-size: 4.5rem;
-$upgrade-off-opacity: 0.55;
+$upgrade-thumbnail-size: 4rem;
+$upgrade-thumbnail-mobile-size: 3rem;
+$switch-width: 3.25rem;
+$switch-height: 1.75rem;
+$switch-mobile-width: 2.75rem;
+$switch-mobile-height: 1.5rem;
+$switch-off: #c9ccd5;
 
 .constructor-upgrades {
   @include constructor-form;
@@ -128,68 +110,152 @@ $upgrade-off-opacity: 0.55;
   ._box {
     @include constructor-card;
 
-    padding: var(--spacer-sm) var(--spacer-base);
-    transition: background-color 0.15s, border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacer-base);
+    padding: 1.25rem;
+  }
 
-    &.-on {
-      border-color: var(--c-primary);
-      background: var(--c-light);
-    }
+  ._switch-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+  }
+
+  ._switch-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
   }
 
   ._switch {
-    --checkbox-font-size: var(--font-base);
-    --checkbox-font-weight: var(--font-semibold);
-    --checkbox-label-margin: 0 0 0 var(--spacer-sm);
+    position: relative;
+    flex: none;
+    width: $switch-width;
+    height: $switch-height;
+    border-radius: $switch-height;
+    background: $switch-off;
+    transition: background-color 0.2s;
 
-    ::v-deep .sf-checkbox__container {
-      align-items: center;
+    &::after {
+      position: absolute;
+      top: 0.1875rem;
+      left: 0.1875rem;
+      width: calc(#{$switch-height} - 0.375rem);
+      height: calc(#{$switch-height} - 0.375rem);
+      border-radius: 50%;
+      background: var(--c-white);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      content: '';
+      transition: transform 0.2s;
     }
+  }
 
-    ::v-deep .sf-checkbox__label {
-      flex: 1;
+  ._switch-input:checked + ._switch {
+    background: var(--gift-card-green);
+
+    &::after {
+      transform: translateX(calc(#{$switch-width} - #{$switch-height}));
     }
+  }
+
+  ._switch-input:focus-visible + ._switch {
+    outline: 2px solid var(--gift-card-green);
+    outline-offset: 2px;
   }
 
   ._switch-label {
     display: flex;
+    flex: 1;
     align-items: center;
     justify-content: space-between;
     gap: var(--spacer-sm);
-    width: 100%;
+    color: $constructor-text;
+    font-size: 1.0625rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
+  }
+
+  ._switch-price {
+    color: var(--gift-card-green);
+    white-space: nowrap;
+  }
+
+  ._includes {
+    margin: 0;
+    color: $constructor-muted;
+    font-size: 0.8125rem;
+    font-weight: var(--font-bold);
   }
 
   ._upgrade {
     display: flex;
-    align-items: flex-start;
-    gap: var(--spacer-sm);
-    margin-top: var(--spacer-sm);
-    opacity: $upgrade-off-opacity;
-    transition: opacity 0.2s;
+    align-items: center;
+    gap: var(--spacer-base);
 
     img {
       flex: none;
       width: $upgrade-thumbnail-size;
       height: $upgrade-thumbnail-size;
       object-fit: cover;
-      border-radius: $constructor-card-radius;
+      border-radius: $constructor-image-radius;
     }
   }
 
-  ._box.-on ._upgrade {
-    opacity: 1;
-  }
-
-  ._upgrade-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: var(--spacer-xs);
+  ._upgrade-name {
+    color: $constructor-text;
+    font-size: 0.9375rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
   }
 
   ._upgrade-description {
-    margin: var(--spacer-2xs) 0 0;
-    font-size: var(--font-sm);
+    margin: 0.25rem 0 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
+  }
+
+  @include for-mobile {
+    ._box {
+      gap: 0.75rem;
+      padding: 0.875rem;
+      border-radius: 12px;
+    }
+
+    ._switch {
+      width: $switch-mobile-width;
+      height: $switch-mobile-height;
+
+      &::after {
+        width: calc(#{$switch-mobile-height} - 0.375rem);
+        height: calc(#{$switch-mobile-height} - 0.375rem);
+      }
+    }
+
+    ._switch-input:checked + ._switch::after {
+      transform: translateX(calc(#{$switch-mobile-width} - #{$switch-mobile-height}));
+    }
+
+    ._switch-label {
+      font-size: 0.875rem;
+    }
+
+    ._upgrade {
+      gap: 0.625rem;
+
+      img {
+        width: $upgrade-thumbnail-mobile-size;
+        height: $upgrade-thumbnail-mobile-size;
+      }
+    }
+
+    ._upgrade-name {
+      font-size: 0.875rem;
+    }
   }
 }
 </style>

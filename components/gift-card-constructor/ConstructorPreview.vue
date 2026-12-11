@@ -16,16 +16,33 @@
           aria-hidden="true"
           class="_background"
         >
-        <div
-          v-for="(field, index) in template.fields"
-          :key="index"
-          class="_field"
-          :style="fieldStyle(field)"
-        >
+        <template v-if="profiled">
           <div
-            v-text="fieldText(field.name)"
-          />
-        </div>
+            v-for="(field, index) in fittedFields"
+            :key="index"
+            class="_field"
+            :class="{ '-placeholder': field.placeholder }"
+            :style="field.style"
+          >
+            <span
+              v-for="(line, lineIndex) in field.lines"
+              :key="lineIndex"
+              class="_line"
+            >{{ line || '\u00a0' }}</span>
+          </div>
+        </template>
+        <template v-else>
+          <div
+            v-for="(field, index) in template.fields"
+            :key="index"
+            class="_field"
+            :style="fieldStyle(field)"
+          >
+            <div
+              v-text="fieldText(field.name)"
+            />
+          </div>
+        </template>
       </div>
     </div>
   </div>
@@ -36,6 +53,13 @@ import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref } 
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
+import {
+  CHRISTMAS_RENDER_PROFILE,
+  christmasFieldStyle,
+  christmasFieldText,
+  fitChristmasText
+} from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { loadChristmasFonts, measureChristmasGlyph } from './christmas-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
 
@@ -95,7 +119,12 @@ export default defineComponent({
         measure();
       });
     };
+    const profiled = computed(() => props.template.renderProfile === CHRISTMAS_RENDER_PROFILE);
+    const fontsReady = ref(false);
     onMounted(() => {
+      if (profiled.value) {
+        loadChristmasFonts().then(() => { fontsReady.value = true; });
+      }
       measure();
       observer = new ResizeObserver(scheduleMeasure);
       if (viewport.value) {
@@ -118,7 +147,39 @@ export default defineComponent({
       code: 'XXXX-XXXX-XXXX'
     }));
     const fieldText = (name: string) => fieldValues.value[name] || '';
-    return { viewport, width, height, canvasStyle, background, fieldStyle, fieldText };
+    const balanceText = computed(() => props.balance === undefined
+      ? '—' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(props.balance / 100));
+    const christmasText = (name: string): { text: string, placeholder: boolean } | undefined => {
+      const personal: Record<string, [string, string]> = {
+        to: [props.recipient, 'Their name,'],
+        message: [props.message, 'Your message will appear here.'],
+        from: [props.sender, '— Your name']
+      };
+      if (personal[name]) {
+        const [value, placeholder] = personal[name];
+        return value.trim() ? { text: christmasFieldText(name, value), placeholder: false } : { text: placeholder, placeholder: true };
+      }
+      if (name === 'balance') return { text: balanceText.value, placeholder: false };
+      if (name === 'code') return { text: fieldValues.value.code, placeholder: false };
+      return undefined;
+    };
+    // Text appears only once the shipped faces measure it, so it never shows a fallback-font fit.
+    const fittedFields = computed(() => {
+      if (!fontsReady.value) return [];
+      return props.template.fields.flatMap(field => {
+        const content = christmasText(field.name);
+        const style = christmasFieldStyle(field.name, field.name === 'to' ? props.recipient : '', props.balance);
+        const fit = content && style && fitChristmasText(content.text, style, field, measureChristmasGlyph);
+        if (!fit) return [];
+        return [{
+          placeholder: content.placeholder,
+          lines: fit.lines,
+          style: `${fieldStyle(field)};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
+            'font-kerning:none;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;white-space:normal;'
+        }];
+      });
+    });
+    return { viewport, width, height, canvasStyle, background, fieldStyle, fieldText, profiled, fittedFields };
   }
 });
 </script>
@@ -129,6 +190,7 @@ export default defineComponent({
     position: relative;
     width: 100%;
     overflow: hidden;
+    border-radius: 2.67% / 4%;
   }
 
   ._canvas {
@@ -161,7 +223,34 @@ export default defineComponent({
     font-size: var(--font-sm);
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+
+    &.-placeholder {
+      opacity: 0.5;
+    }
   }
 
+  // Block lines in a normal-white-space field: the markup's whitespace collapses instead of adding blank lines.
+  ._line {
+    display: block;
+    white-space: pre;
+  }
+
+}
+</style>
+
+<style lang="scss">
+@each $family, $file in (
+  MontserratExtraBold: 'Montserrat-ExtraBold',
+  MontserratMediumItalic: 'Montserrat-MediumItalic',
+  MontserratSemiBold: 'Montserrat-SemiBold',
+  MontserratBold: 'Montserrat-Bold'
+) {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-weight: normal;
+    src: url('/assets/fonts/gift-card/#{$file}.woff2') format('woff2');
+    font-display: block;
+  }
 }
 </style>

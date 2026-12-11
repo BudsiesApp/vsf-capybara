@@ -1,14 +1,10 @@
 <template>
   <div class="constructor-preview-panel">
-    <div class="_preview-label">
-      <strong>
-        {{ $t('Card Preview') }}
-      </strong>
-
-      <span>
-        {{ label }}
-      </span>
-    </div>
+    <SfHeading
+      class="_question sf-heading--left sf-heading--no-underline"
+      :level="2"
+      :title="$t('Live card preview')"
+    />
 
     <constructor-preview
       v-if="template && balance !== undefined"
@@ -24,7 +20,7 @@
       id="constructor-design-label"
       class="_question _designs-title sf-heading--left sf-heading--no-underline"
       :level="3"
-      :title="$t('Choose a Card Design')"
+      :title="$t('Choose a design')"
     />
 
     <div
@@ -46,10 +42,10 @@
           <div class="_design">
             <img
               :src="thumbnail(design.image)"
-              :alt="design.title"
+              alt=""
             >
 
-            <span>
+            <span class="_design-title">
               {{ design.title }}
             </span>
           </div>
@@ -85,10 +81,6 @@ export default defineComponent({
       type: Array as PropType<ConstructorTemplate[]>,
       required: true
     },
-    label: {
-      type: String,
-      required: true
-    },
     recipient: {
       type: String,
       required: true
@@ -107,7 +99,7 @@ export default defineComponent({
     }
   },
   setup () {
-    const thumbnail = (image: string) => getThumbnailPath(image, 200, 90, 'am_gift_card');
+    const thumbnail = (image: string) => getThumbnailPath(image, 256, 171, 'am_gift_card');
     return {
       thumbnail
     };
@@ -116,60 +108,94 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-@import '~@storefront-ui/shared/styles/helpers/breakpoints';
 @import './form';
+
+$design-width: 8rem;
+$design-mobile-columns: 4;
 
 .constructor-preview-panel {
   @include constructor-form;
 
-  ._preview-label {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--spacer-2xs) var(--spacer-sm);
-    margin-bottom: var(--spacer-sm);
-
-    span {
-      color: var(--c-text-muted);
-      font-size: var(--font-sm);
-    }
-  }
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
 
   ._designs-title {
-    margin-top: var(--spacer-base);
+    margin-top: 0;
   }
 
   ._designs {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--spacer-sm);
-    margin-top: var(--spacer-sm);
+    grid-template-columns: repeat(auto-fill, #{$design-width});
+    gap: var(--spacer-base);
   }
 
   ._design-option {
-    @include constructor-option;
-
-    --radio-container-padding: var(--spacer-xs);
+    --radio-container-padding: 0;
+    --radio-content-margin: 0;
     --radio-container-align-items: flex-start;
-    --radio-content-margin: 0 0 0 var(--spacer-xs);
-    --radio-checkmark-size: 1rem;
+    --radio-background: transparent;
+
+    ::v-deep .sf-radio__checkmark {
+      @include visually-hidden-radio;
+    }
+
+    ::v-deep .sf-radio__container {
+      cursor: pointer;
+    }
+
+    &:focus-within img {
+      outline: 2px solid var(--gift-card-green);
+      outline-offset: 2px;
+    }
   }
 
   ._design {
-    font-size: var(--font-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    line-height: 1.25;
     text-align: center;
+    overflow-wrap: anywhere;
 
     img {
       display: block;
+      box-sizing: border-box;
       width: 100%;
-      margin-bottom: var(--spacer-2xs);
+      aspect-ratio: 580 / 387;
+      object-fit: cover;
+      border: 1px solid $constructor-border;
+      border-radius: $constructor-image-radius;
+    }
+  }
+
+  ._design-option.sf-radio--is-active ._design {
+    color: $constructor-text;
+    font-weight: var(--font-bold);
+
+    img {
+      border: 3px solid var(--gift-card-green);
     }
   }
 
   @include for-mobile {
+    gap: var(--spacer-xs);
+
     ._designs {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat($design-mobile-columns, minmax(0, 1fr));
+      gap: var(--spacer-sm) var(--spacer-xs);
+      margin-top: 0;
+    }
+
+    ._designs-title {
+      margin-top: var(--spacer-base);
+    }
+
+    ._design {
+      font-size: 0.8125rem;
     }
   }
 }
