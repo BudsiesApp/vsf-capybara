@@ -70,7 +70,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref } from 'vue';
+import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref, watch } from 'vue';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
@@ -147,10 +147,13 @@ export default defineComponent({
     };
     const profiled = computed(() => props.template.renderProfile === CHRISTMAS_RENDER_PROFILE);
     const fontsReady = ref(false);
+    // The preview stays mounted when the buyer switches designs, so a Christmas design chosen later loads them too.
+    const loadFonts = () => {
+      if (profiled.value) loadChristmasFonts().then(() => { fontsReady.value = true; });
+    };
+    watch(profiled, loadFonts);
     onMounted(() => {
-      if (profiled.value) {
-        loadChristmasFonts().then(() => { fontsReady.value = true; });
-      }
+      loadFonts();
       measure();
       observer = new ResizeObserver(scheduleMeasure);
       if (viewport.value) {

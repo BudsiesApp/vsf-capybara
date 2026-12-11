@@ -5,10 +5,14 @@ let fontsLoading: Promise<void> | undefined;
 let context: CanvasRenderingContext2D | null = null;
 const advances = new Map<string, number>();
 
-/** Resolves once the shipped faces are usable; a failed load still resolves so the preview shows its text. */
+/**
+ * Resolves once every shipped face has settled, so no glyph is measured while a face is still loading. A face
+ * that fails stays failed in the browser, which then draws it with a fallback font; measuring that same fallback
+ * keeps the fit right, so a failed load still resolves and the preview shows its text.
+ */
 export function loadChristmasFonts (): Promise<void> {
-  fontsLoading = fontsLoading || Promise.all(christmasFamilies.map(family => document.fonts.load(`16px ${family}`)))
-    .then(() => undefined, () => undefined);
+  fontsLoading = fontsLoading || Promise.allSettled(christmasFamilies.map(family => document.fonts.load(`16px ${family}`)))
+    .then(() => undefined);
   return fontsLoading;
 }
 

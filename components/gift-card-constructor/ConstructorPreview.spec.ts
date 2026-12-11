@@ -170,6 +170,18 @@ describe('indexed gift card preview', () => {
     wrapper.destroy();
   });
 
+  it('loads the fonts when the buyer switches from another design to a Christmas one', async () => {
+    const plain = adaptGiftCardImage({ id: 4, title: 'Card', image_path: '/card.png', width: 580, height: 387,
+      elements: [{ name: 'to', pos_x: 0, pos_y: 0, width: 100, height: 30 }] });
+    mockFontsLoaded = () => {};
+    const wrapper = mount(ConstructorPreview, { propsData: { template: plain, recipient: 'Alex' } });
+    await wrapper.setProps({ template: christmasTemplate() });
+    mockFontsLoaded();
+    await flush();
+    expect(fieldTexts(wrapper)[0]).toEqual(['Alex,']);
+    wrapper.destroy();
+  });
+
   it('fits the trimmed buyer text with its breaks and leaves the inputs unchanged', async () => {
     const recipient = '  Alex  ';
     const message = 'Merry\nChristmas';
