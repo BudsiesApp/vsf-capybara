@@ -381,10 +381,11 @@ $plush-thumbnail-mobile-size: 4.75rem;
     color: $constructor-muted;
   }
 
+  // The negative margin cancels the padding and border, so selecting it moves nothing around it.
   ._commission {
     display: inline;
-    padding: 0.125rem 0.25rem;
-    margin: -0.125rem -0.25rem;
+    padding: 0.125rem 0.375rem;
+    margin: calc(-0.125rem - 2px) calc(-0.375rem - 2px);
     border: 2px solid transparent;
     border-radius: $constructor-image-radius;
     background: none;
@@ -395,8 +396,6 @@ $plush-thumbnail-mobile-size: 4.75rem;
     cursor: pointer;
 
     &[aria-pressed='true'] {
-      margin: 0.125rem 0 0;
-      padding: 0.25rem 0.5rem;
       border-color: var(--gift-card-green);
       background: $constructor-selected-background;
     }
@@ -405,8 +404,6 @@ $plush-thumbnail-mobile-size: 4.75rem;
   ._amounts {
     display: flex;
     flex-wrap: wrap;
-    // The custom amount and its error can share the chips' row; they must not stretch the chips.
-    align-items: flex-start;
     gap: 0.5rem;
 
     button {
@@ -429,12 +426,13 @@ $plush-thumbnail-mobile-size: 4.75rem;
     }
   }
 
+  // Its own row under the chips, so its label and underline don't sit out of line beside them.
   ._custom-amount {
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.25rem;
     flex-basis: 100%;
-    max-width: 12rem;
     margin-top: 0.25rem;
   }
 
@@ -448,6 +446,8 @@ $plush-thumbnail-mobile-size: 4.75rem;
     display: flex;
     align-items: center;
     gap: 0.25rem;
+    width: 12rem;
+    max-width: 100%;
     border-bottom: 1px solid var(--gift-card-underline);
     font-size: 1rem;
 
@@ -482,6 +482,7 @@ $plush-thumbnail-mobile-size: 4.75rem;
 
   ._quantity-help {
     flex-basis: 100%;
+    margin: 0;
   }
 
   ._quantity ::v-deep .a-custom-product-quantity {
@@ -532,7 +533,7 @@ $plush-thumbnail-mobile-size: 4.75rem;
     display: flex;
     justify-content: space-between;
     gap: var(--spacer-sm);
-    margin-top: 0.25rem;
+    margin-top: var(--spacer-xs);
     font-size: 0.875rem;
     color: $constructor-muted;
   }
@@ -555,6 +556,10 @@ $plush-thumbnail-mobile-size: 4.75rem;
 
     ._plush-option {
       --radio-container-padding: 0.75rem;
+    }
+
+    ._quantity {
+      row-gap: 0.75rem;
     }
 
     ._plush {

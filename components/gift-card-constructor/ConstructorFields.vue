@@ -137,6 +137,7 @@
 
       <textarea
         id="constructor-message"
+        ref="messageInput"
         v-model="message"
         class="_custom-message"
         :maxlength="messageLimit"
@@ -196,7 +197,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, nextTick, PropType, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, nextTick, onMounted, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
@@ -274,7 +275,21 @@ export default defineComponent({
     const buyerEmailAnchor = ref<HTMLElement | null>(null);
     const senderAnchor = ref<HTMLElement | null>(null);
     const timezoneAnchor = ref<HTMLElement | null>(null);
+    const messageInput = ref<HTMLTextAreaElement | null>(null);
     const dateError = ref(false);
+
+    // The message box grows with its text from its three-row height. While step 2 is hidden it has
+    // no size to measure and keeps that height.
+    function fitMessage () {
+      const input = messageInput.value;
+      if (!input) return;
+      input.style.height = 'auto';
+      if (!input.scrollHeight) return;
+      input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
+    }
+    onMounted(fitMessage);
+    watch(() => props.value.message, fitMessage, { flush: 'post' });
+
     watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
     // A newly shown Your email reports a missing address only after blur or Add to Cart, like Other amount.
     const buyerEmailTouched = ref(false);
@@ -327,6 +342,7 @@ export default defineComponent({
       buyerEmailAnchor,
       senderAnchor,
       timezoneAnchor,
+      messageInput,
       onSubmit,
       dateError,
       unprintable,
@@ -339,7 +355,6 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import './form';
 
-$message-height: 6rem;
 $checkbox-size: 1.5rem;
 
 .constructor-fields {
@@ -347,17 +362,30 @@ $checkbox-size: 1.5rem;
 
   display: flex;
   flex-direction: column;
-  gap: 1.125rem;
+  gap: 1.25rem;
 
   ._form-field .sf-input {
     @include constructor-underline;
 
     --input-width: 100%;
-    --input-padding: 0.6875rem 0 0.375rem;
+    --input-padding: 0.375rem 0;
     --input-font-weight: var(--font-light);
     --input-font-size: 1rem;
 
     margin-top: 0.25rem;
+
+    // Space for an error only while there is one.
+    ::v-deep .sf-input__wrapper {
+      margin-bottom: 0;
+    }
+
+    ::v-deep .sf-input__error-message {
+      height: auto;
+
+      > * {
+        margin-top: 0.25rem;
+      }
+    }
   }
 
   ._checkbox {
@@ -382,9 +410,8 @@ $checkbox-size: 1.5rem;
     display: block;
     box-sizing: border-box;
     width: 100%;
-    height: $message-height;
     margin-top: 0.25rem;
-    padding: var(--spacer-base);
+    padding: 0.75rem 1rem;
     border: $constructor-border-width solid var(--gift-card-underline);
     border-radius: 0;
     color: $constructor-text;
@@ -410,7 +437,7 @@ $checkbox-size: 1.5rem;
 
   ._counter {
     display: block;
-    margin-top: 1.125rem;
+    margin-top: 0.375rem;
     color: $constructor-muted;
     font-size: 0.875rem;
     font-weight: var(--font-light);
@@ -429,16 +456,12 @@ $checkbox-size: 1.5rem;
     cursor: pointer;
   }
 
-  ._submit {
-    @include constructor-action;
+  ._delivery {
+    margin-top: var(--spacer-xs);
   }
 
-  @include for-mobile {
-    gap: var(--spacer-lg);
-
-    ._custom-message-container ._counter {
-      margin-top: var(--spacer-lg);
-    }
+  ._submit {
+    @include constructor-action;
   }
 }
 </style>

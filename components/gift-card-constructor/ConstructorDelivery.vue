@@ -205,7 +205,7 @@ $detail-indent: 2.125rem;
   }
 
   ._date {
-    padding: 0.6875rem 0 0.375rem;
+    padding: 0.375rem 0;
     border: 0;
     border-bottom: $constructor-border-width solid var(--gift-card-underline);
     color: $constructor-text;
