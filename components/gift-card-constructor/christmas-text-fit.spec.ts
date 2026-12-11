@@ -6,6 +6,8 @@ import {
   christmasFieldText,
   fitChristmasText
 } from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { hasChristmasGlyph } from './christmas-charset';
+import { measureChristmasGlyph } from './christmas-glyphs';
 
 const files: Record<string, string> = {
   MontserratExtraBold: 'Montserrat-ExtraBold.woff2',
@@ -14,8 +16,8 @@ const files: Record<string, string> = {
   MontserratBold: 'Montserrat-Bold.woff2'
 };
 
-/** Glyph advances (per 1000 em) read from the shipped WOFF2 cmap and hmtx tables. */
-function readAdvances (file: string): (char: string) => number {
+/** Glyph advances (per 1000 em) and mapped code points read from the shipped WOFF2 cmap and hmtx tables. */
+function readFont (file: string): { advance: (char: string) => number, codes: number[] } {
   const font = readFileSync(join(__dirname, '../../assets/fonts/gift-card', file));
   const tableCount = font.readUInt16BE(12);
   let offset = 48;
@@ -66,14 +68,26 @@ function readAdvances (file: string): (char: string) => number {
       }
     }
   }
-  return char => {
-    const glyph = glyphs.get(char.codePointAt(0) as number) || 0;
-    return Math.round(hmtx.readUInt16BE(Math.min(glyph, metrics - 1) * 4) * 1000 / unitsPerEm);
+  return {
+    advance: char => {
+      const glyph = glyphs.get(char.codePointAt(0) as number) || 0;
+      return Math.round(hmtx.readUInt16BE(Math.min(glyph, metrics - 1) * 4) * 1000 / unitsPerEm);
+    },
+    codes: [...glyphs.keys()].filter(code => glyphs.get(code))
   };
 }
 
-const fonts = Object.fromEntries(Object.entries(files).map(([family, file]) => [family, readAdvances(file)]));
-const advance = (family: string, char: string) => fonts[family](char);
+const fonts = Object.fromEntries(Object.entries(files).map(([family, file]) => [family, readFont(file)]));
+// The browser measures with the shipped face, or with a platform fallback font for a character the face lacks.
+const fallbackAdvance = 1248;
+jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
+  const context = { font: '', measureText: (char: string) => {
+    const font = fonts[context.font.replace('1000px ', '')];
+    return { width: font.codes.includes(char.codePointAt(0) as number) ? font.advance(char) : fallbackAdvance };
+  } };
+  return context as any;
+});
+const advance = measureChristmasGlyph;
 const boxes: Record<string, { width: number, height: number }> = {
   to: { width: 205, height: 30 },
   message: { width: 205, height: 56 },
@@ -93,6 +107,28 @@ describe('Christmas preview text fitting with the shipped fonts', () => {
   it('reads the same advances as the Magento source faces', () => {
     expect(advance('MontserratExtraBold', 'W')).toBeGreaterThan(advance('MontserratExtraBold', 'i'));
     expect(advance('MontserratMediumItalic', ' ')).toBeGreaterThan(0);
+  });
+
+  it('knows the code points of every shipped face, as Dompdf does', () => {
+    for (const { codes } of Object.values(fonts)) {
+      const shipped = new Set(codes);
+      const differing = [];
+      // U+0000 maps to .notdef, which Dompdf lists as a zero-width character.
+      for (let code = 1; code < 0x10000; code++) {
+        if (hasChristmasGlyph(String.fromCodePoint(code)) !== shipped.has(code)) differing.push(code);
+      }
+      expect(differing).toEqual([]);
+    }
+    expect(hasChristmasGlyph('🎄')).toBe(false);
+  });
+
+  it('advances a character the face lacks by a space, as Dompdf does, not by the fallback font', () => {
+    for (const family of Object.keys(files)) {
+      for (const char of ['🎄', '\ufe0f', '你', '\u2764']) {
+        expect(advance(family, char)).toBe(advance(family, ' '));
+      }
+    }
+    expect(advance('MontserratBold', '\t')).toBe(0);
   });
 
   it.each([
@@ -121,6 +157,19 @@ describe('Christmas preview text fitting with the shipped fonts', () => {
     ]],
     ['message', 'W'.repeat(240), 10, [...Array(6).fill('W'.repeat(38)), 'W'.repeat(12)]],
     ['message', 'Hi\n\n\n\n\n\n\n\nLove', 26, ['Hi', '', 'Love']],
+    ['message', 'Merry Christmas! 🎄 We love you! ', 26, ['Merry Christmas! 🎄 We love you! ']],
+    ['message', 'Merry Christmas! 🎄 We love you! '.repeat(4), 19, [
+      'Merry Christmas! 🎄 We love you! Merry ',
+      'Christmas! 🎄 We love you! Merry Christmas! ',
+      '🎄 We love you! Merry Christmas! 🎄 We love ',
+      'you! '
+    ]],
+    ['message', 'Merry Christmas! 🎄 We love you! '.repeat(6), 16, [
+      'Merry Christmas! 🎄 We love you! Merry Christmas! 🎄 ',
+      'We love you! Merry Christmas! 🎄 We love you! Merry ',
+      'Christmas! 🎄 We love you! Merry Christmas! 🎄 We ',
+      'love you! Merry Christmas! 🎄 We love you! '
+    ]],
     ['from', 'Grandma', 27, ['— Grandma']],
     ['from', 'W'.repeat(20), 17, ['— ' + 'W'.repeat(20)]],
     ['code', 'W'.repeat(15), 13, ['W'.repeat(15)]],

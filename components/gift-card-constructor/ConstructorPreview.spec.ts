@@ -9,7 +9,8 @@ jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => (
 let mockFontsLoaded: () => void = () => {};
 jest.mock('./christmas-glyphs', () => ({
   loadChristmasFonts: () => new Promise<void>(resolve => { mockFontsLoaded = resolve; }),
-  measureChristmasGlyph: (family: string, char: string) => (char === '\n' ? 0 : 500)
+  measureChristmasGlyph: (family: string, char: string) => (char === '\n' ? 0 : 500),
+  christmasTextParts: jest.requireActual('./christmas-glyphs').christmasTextParts
 }));
 
 (global as any).ResizeObserver = class {
@@ -187,6 +188,24 @@ describe('indexed gift card preview', () => {
     expect(wrapper.props('message')).toBe(message);
     await wrapper.setProps({ recipient: '' });
     expect(fieldTexts(wrapper)[0]).toEqual(['Their name,']);
+    wrapper.destroy();
+  });
+
+  it('draws characters the faces lack as Dompdf does, keeping the message', async () => {
+    const message = 'Merry 🎄 Christmas ❤️ ✨ 你好';
+    const wrapper = mount(ConstructorPreview, { propsData: { template: christmasTemplate(), message } });
+    mockFontsLoaded();
+    await flush();
+    const field = wrapper.findAll('._field').at(1);
+    expect(field.classes()).toContain('-italic');
+    expect(field.findAll('._line > span').wrappers.map(part => [part.element.textContent, part.findAll('._box').length]))
+      .toEqual([['Merry ', 0], ['', 2], [' Christmas ', 0], ['', 2], [' ', 0], ['', 1], [' ', 0], ['', 2]]);
+    const missing = field.findAll('._missing').wrappers.map(part => (part.element as HTMLElement).style.width);
+    expect(missing).toEqual(['0.5em', '1em', '0.5em', '1em']);
+    expect(field.findAll('._missing').at(0).findAll('._box').wrappers.map(box => (box.element as HTMLElement).style.left))
+      .toEqual(['0em', '0.5em']);
+    expect(wrapper.findAll('._field').at(0).classes()).not.toContain('-italic');
+    expect(wrapper.props('message')).toBe(message);
     wrapper.destroy();
   });
 

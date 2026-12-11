@@ -13,6 +13,8 @@ fonts. This manual check compares the rendered preview with images that Magento 
 | 63 Snow Day navy | `SOFIA MARTINEZ` | `GRANDMA` | 50 | `Hi!` on ten lines |
 | 64 Holly Jolly | `Emma` | `Mom` | 155 | `Merry Christmas!`, a blank line, `Love,`, `Mom` |
 | 65 Candy Cane | `Max` | `Santa` | 2100 | 128 × `W` |
+| 64 Holly Jolly | `Emma 🎅` | `Mom` | 155 | `Merry Christmas! 🎄 We love you! ` |
+| 61 Layout A OG | `Sofia` | `Grandma` | 175 | 4 × `Merry Christmas! 🎄 We love you! `, then `❤️ ✨ 你好` |
 
 Keep messages within the storefront's 240-character limit, or the two sides get different text.
 
@@ -28,4 +30,8 @@ Keep messages within the storefront's 240-character limit, or the two sides get 
    The code differs on purpose (`XXXX-XXXX-XXXX` in the preview), and Dompdf's baseline can sit about one pixel lower.
 4. Delete the test accounts.
 
-Result for #37353 (2026-12-11): all five designs matched in size, lines and punctuation.
+The last two rows use characters the Montserrat faces lack. Dompdf advances each such character by a space but
+prints a run of them as .notdef boxes 500 units apart, one per UTF-16 unit, so the boxes overlap the next text; the
+preview must show the same boxes and line breaks, not emoji from a fallback font.
+
+Result for #37353 (2026-12-11): all seven cases matched in size, lines and punctuation.

@@ -21,14 +21,34 @@
             v-for="(field, index) in fittedFields"
             :key="index"
             class="_field"
-            :class="{ '-placeholder': field.placeholder }"
+            :class="{ '-placeholder': field.placeholder, '-italic': field.italic }"
             :style="field.style"
           >
             <span
               v-for="(line, lineIndex) in field.lines"
               :key="lineIndex"
               class="_line"
-            >{{ line || '\u00a0' }}</span>
+            >
+              <template v-for="(part, partIndex) in line">
+                <span
+                  v-if="part.boxes"
+                  :key="partIndex"
+                  class="_missing"
+                  :style="part.style"
+                >
+                  <i
+                    v-for="box in part.boxes"
+                    :key="box"
+                    class="_box"
+                    :style="{ left: `${(box - 1) * 0.5}em` }"
+                  />
+                </span>
+                <span
+                  v-else
+                  :key="partIndex"
+                >{{ part.text }}</span>
+              </template>
+            </span>
           </div>
         </template>
         <template v-else>
@@ -59,7 +79,7 @@ import {
   christmasFieldText,
   fitChristmasText
 } from 'src/modules/gift-card/helpers/christmas-text-fit';
-import { loadChristmasFonts, measureChristmasGlyph } from './christmas-glyphs';
+import { christmasTextParts, loadChristmasFonts, measureChristmasGlyph } from './christmas-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
 
@@ -173,7 +193,13 @@ export default defineComponent({
         if (!fit) return [];
         return [{
           placeholder: content.placeholder,
-          lines: fit.lines,
+          lines: fit.lines.map(line => christmasTextParts(line || '\u00a0').map(part => ({
+            text: part.text,
+            // Dompdf advances such a run by a space per character but spaces its boxes by its default 500 units.
+            boxes: part.missing ? part.text.length : 0,
+            style: part.missing ? `width:${Array.from(part.text).length * measureChristmasGlyph(fit.family, ' ') / 1000}em` : ''
+          }))),
+          italic: fit.family === 'MontserratMediumItalic',
           style: `${fieldStyle(field)};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
             'font-kerning:none;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;white-space:normal;'
         }];
@@ -233,6 +259,37 @@ export default defineComponent({
   ._line {
     display: block;
     white-space: pre;
+  }
+
+  // Dompdf draws characters the face lacks as Montserrat's .notdef boxes but advances by a space per character, so
+  // boxes can overlap the next text. The box geometry is the glyph's, in font units per 1000 em.
+  ._missing {
+    position: relative;
+    display: inline-block;
+    height: 0;
+  }
+
+  ._box {
+    position: absolute;
+    bottom: 0;
+
+    &::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0.04em;
+      box-sizing: border-box;
+      width: 0.507em;
+      height: 0.7em;
+      border: solid currentColor;
+      border-width: 0.07em 0.08em;
+    }
+  }
+
+  ._field.-italic ._box::before {
+    left: -0.013em;
+    transform: skewX(-11.31deg);
+    transform-origin: bottom left;
   }
 
 }
