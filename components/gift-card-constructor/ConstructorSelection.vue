@@ -135,6 +135,9 @@
         label-id="constructor-country-label"
         class="_country sf-select--underlined"
         :should-lock-scroll-on-open="isMobile"
+        @click.native.capture="revealOpenSelectList"
+        @keydown.native.enter.capture="revealOpenSelectList"
+        @keydown.native.space.capture="revealOpenSelectList"
       >
         <SfSelectOption
           v-for="option in countryOptions"
@@ -174,6 +177,7 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import { useMobileObserver } from 'src/modules/shared';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
+import { revealOpenSelectList } from './reveal-select-list';
 import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export interface GiftSelection {
@@ -261,6 +265,7 @@ export default defineComponent({
 
     return {
       isMobile,
+      revealOpenSelectList,
       plushCards: computed(() => props.plushOptions.filter(option => option.id !== 'commission')),
       commissionLabel: computed(() => commission.value?.wholePrice
         ? i18n.t('Cover a Specialty Commission ({price}) →', { price: commission.value.wholePrice }).toString()

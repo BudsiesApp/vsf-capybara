@@ -78,6 +78,9 @@
           :valid="!errors.length"
           :error-message="errors[0]"
           :should-lock-scroll-on-open="isMobile"
+          @click.native.capture="revealOpenSelectList"
+          @keydown.native.enter.capture="revealOpenSelectList"
+          @keydown.native.space.capture="revealOpenSelectList"
         >
           <SfSelectOption
             v-for="zone in timezoneOptions"
@@ -103,6 +106,7 @@ import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import { ConstructorTimezoneOption, constructorToday } from 'src/modules/gift-card/helpers/constructor-timezones';
 import type { CardPersonalization } from './ConstructorFields.vue';
+import { revealOpenSelectList } from './reveal-select-list';
 
 export default defineComponent({
   name: 'ConstructorDelivery',
@@ -146,7 +150,7 @@ export default defineComponent({
       get: () => props.value.timezone,
       set: (value: string) => emit('input', { ...props.value, timezone: value })
     });
-    return { delivery, deliveryDate, today, timezone, isMobile };
+    return { delivery, deliveryDate, today, timezone, isMobile, revealOpenSelectList };
   }
 });
 </script>
