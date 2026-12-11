@@ -157,7 +157,7 @@ describe('Gift card constructor page: delivery and personalization', () => {
     jest.useRealTimers();
   });
 
-  it('blocks a stale Christmas selection instead of sending a past year', async () => {
+  it.each(['[data-submit]', '._mobile-bar button'])('blocks a stale Christmas selection from %s and reveals the error', async action => {
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
     const wrapper = await renderPage();
     try {
@@ -168,11 +168,15 @@ describe('Gift card constructor page: delivery and personalization', () => {
       await chooseRadio(wrapper, 'delivery', 'christmas');
       await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
       jest.setSystemTime(new Date('2027-10-25T12:00:00Z'));
-      await wrapper.find('[data-submit]').trigger('click');
+      (HTMLElement.prototype.scrollIntoView as jest.Mock).mockClear();
+      await wrapper.find(action).trigger('click');
       await new Promise(resolve => setTimeout(resolve, 0));
       await Vue.nextTick();
       expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
       expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Christmas delivery is no longer available');
+      expect(HTMLElement.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect((wrapper.find('#constructor-recipient').element as HTMLInputElement).value).toBe('Alex');
+      expect((wrapper.find('input[name=delivery][value=christmas]').element as HTMLInputElement).checked).toBe(true);
     } finally {
       wrapper.destroy();
       jest.useRealTimers();

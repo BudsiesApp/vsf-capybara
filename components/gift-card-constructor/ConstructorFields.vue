@@ -160,7 +160,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, PropType, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, nextTick, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
@@ -258,6 +258,8 @@ export default defineComponent({
       if (dateError.value && valid) timezoneAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (valid && !dateError.value) {
         emit('submit');
+        await nextTick();
+        if (props.christmasError) timezoneAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
 
