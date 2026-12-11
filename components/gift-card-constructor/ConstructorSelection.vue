@@ -14,6 +14,7 @@
 
       <div
         class="_plushes _widget"
+        :class="{ '-amount-selected': amountChoice }"
         role="group"
         aria-labelledby="constructor-plush-label"
       >
@@ -290,6 +291,11 @@ $country-field-max-width: 26rem;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--spacer-sm);
+
+    &.-amount-selected ._plush-option {
+      --radio-checkmark-transition: none;
+      transition: none;
+    }
   }
 
   ._plush-option {

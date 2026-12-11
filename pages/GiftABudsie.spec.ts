@@ -495,9 +495,11 @@ describe('Gift a Budsie page', () => {
       await wrapper.findAll('.constructor-selection ._amounts button').at(index).trigger('click');
       expect(checked()).toHaveLength(0);
       expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+      expect(wrapper.find('.constructor-selection ._plushes').classes()).toContain('-amount-selected');
     }
     await radios().at(0).trigger('input');
     expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['budsie']);
+    expect(wrapper.find('.constructor-selection ._plushes').classes()).not.toContain('-amount-selected');
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
     expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
