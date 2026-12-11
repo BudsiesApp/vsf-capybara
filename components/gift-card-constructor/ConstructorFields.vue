@@ -442,6 +442,9 @@ $checkbox-size: 1.5rem;
     font-weight: var(--font-light);
     line-height: 1.35;
     resize: none;
+    // The box is sized to its text, but scrollHeight is a whole number of pixels, so text whose
+    // height ends in a fraction would overflow by less than a pixel and show a scrollbar.
+    overflow-y: hidden;
 
     &:focus {
       outline: 2px solid var(--gift-card-green);
