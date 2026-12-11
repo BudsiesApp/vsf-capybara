@@ -207,7 +207,7 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import { ConstructorTimezoneOption, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
-import { christmasTextParts } from './christmas-glyphs';
+import { cardTextParts } from './card-glyphs';
 
 export interface CardPersonalization {
   recipient: string;
@@ -267,8 +267,8 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
-    /** The selected card prints with the Christmas faces, so characters they lack print as boxes. */
-    christmasCard: { type: Boolean, default: false }
+    /** The selected card prints with the card format's faces, so characters they lack print as boxes. */
+    isCardFormat: { type: Boolean, default: false }
   },
   setup (props, { emit }) {
     const i18n = useI18n();
@@ -327,7 +327,7 @@ export default defineComponent({
 
     // Advisory only: it neither validates nor changes the text.
     const unprintable = computed(() => {
-      const lacks = (text: string) => props.christmasCard && christmasTextParts(text).some(part => part.missing);
+      const lacks = (text: string) => props.isCardFormat && cardTextParts(text).some(part => part.missing);
       return { recipient: lacks(props.value.recipient), sender: lacks(props.value.sender), message: lacks(props.value.message) };
     });
 

@@ -1,13 +1,14 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { brotliDecompressSync } from 'zlib';
+import { PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
-  christmasFieldStyle,
-  christmasFieldText,
-  fitChristmasText
-} from 'src/modules/gift-card/helpers/christmas-text-fit';
-import { hasChristmasGlyph } from './christmas-charset';
-import { measureChristmasGlyph } from './christmas-glyphs';
+  cardFieldStyle,
+  cardFieldText,
+  fitCardText
+} from 'src/modules/gift-card/helpers/card-text-fit';
+import { hasCardGlyph } from './card-charset';
+import { measureCardGlyph } from './card-glyphs';
 
 const files: Record<string, string> = {
   MontserratExtraBold: 'Montserrat-ExtraBold.woff2',
@@ -87,34 +88,38 @@ jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => {
   } };
   return context as any;
 });
-const advance = measureChristmasGlyph;
-const boxes: Record<string, { width: number, height: number }> = {
-  to: { width: 205, height: 30 },
-  message: { width: 205, height: 56 },
-  from: { width: 205, height: 19 },
-  balance: { width: 58, height: 22 },
-  code: { width: 115, height: 14 }
-};
-const fit = (name: string, value: string, balance?: number) => {
-  const style = christmasFieldStyle(name, value, balance);
-  const result = style && fitChristmasText(christmasFieldText(name, value), style, boxes[name], advance);
+const advance = measureCardGlyph;
+// The geometry and the final style Magento exports for a standard template (no Custom CSS).
+const style = (name: string, width: number, height: number, fontFamily: string, fontSize: number, lineHeight: number): [string, PreviewField] =>
+  [name, { name, x: 0, y: 0, width, height, css: '', fontFamily, fontSize, lineHeight, color: '#000' }];
+const exported: Record<string, PreviewField> = Object.fromEntries([
+  style('to', 205, 30, 'MontserratExtraBold', 52, 62),
+  style('message', 205, 56, 'MontserratMediumItalic', 26, 38),
+  style('from', 205, 19, 'MontserratSemiBold', 27, 38),
+  style('balance', 58, 22, 'MontserratExtraBold', 25, 26),
+  style('code', 115, 14, 'MontserratBold', 22, 28)
+]);
+const fit = (name: string, value: string, balance?: number, override: Partial<PreviewField> = {}) => {
+  const field = { ...exported[name], ...override };
+  const style = cardFieldStyle(field, value, balance);
+  const result = style && fitCardText(cardFieldText(name, value), style, field, advance);
   if (!result) throw new Error(`${name} does not fit`);
   return { size: Math.round(result.fontSize * 1200 / 580), lines: result.lines };
 };
 const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
-describe('Christmas preview text fitting with the shipped fonts', () => {
+describe('Card preview text fitting with the shipped fonts', () => {
   it('knows the code points of every shipped face, as Dompdf does', () => {
     for (const { codes } of Object.values(fonts)) {
       const shipped = new Set(codes);
       const differing = [];
       // U+0000 maps to .notdef, which Dompdf lists as a zero-width character.
       for (let code = 1; code < 0x10000; code++) {
-        if (hasChristmasGlyph(String.fromCodePoint(code)) !== shipped.has(code)) differing.push(code);
+        if (hasCardGlyph(String.fromCodePoint(code)) !== shipped.has(code)) differing.push(code);
       }
       expect(differing).toEqual([]);
     }
-    expect(hasChristmasGlyph('🎄')).toBe(false);
+    expect(hasCardGlyph('🎄')).toBe(false);
   });
 
   it('advances a character the face lacks by a space, as Dompdf does, not by the fallback font', () => {
@@ -189,5 +194,21 @@ describe('Christmas preview text fitting with the shipped fonts', () => {
     expect(result.lines.join('').replace(/\s+/g, '')).toBe('Hi!'.repeat(40));
     expect(result.lines[0]).toBe('Hi!');
     expect(result.lines.length).toBeGreaterThan(3);
+  });
+
+  it('takes family, size and starting ratios from the exported style', () => {
+    expect(cardFieldStyle({ ...exported.message, fontFamily: 'MontserratBold' }, 'Merry Christmas,'))
+      .toMatchObject({ family: 'MontserratBold', start: 26, size: 26, lineHeight: 38 });
+    // A recipient size of 65 starts at round(65 × 40 / 52) = 50 for a long name and at 65 otherwise.
+    expect(cardFieldStyle({ ...exported.to, fontSize: 65 }, 'Alexandria Smith')).toMatchObject({ start: 50, size: 65 });
+    expect(cardFieldStyle({ ...exported.to, fontSize: 65 }, 'Sofia')).toMatchObject({ start: 65 });
+    // An amount size of 30 starts at 24 from $1,000.
+    expect(cardFieldStyle({ ...exported.balance, fontSize: 30 }, '$1,000.00', 100000)).toMatchObject({ start: 24 });
+    expect(cardFieldStyle({ ...exported.balance, fontSize: 30 }, '$999.99', 99999)).toMatchObject({ start: 30 });
+  });
+
+  it('draws only the five elements and only with an exported style', () => {
+    expect(cardFieldStyle({ ...exported.to, name: 'title' }, '')).toBeUndefined();
+    expect(cardFieldStyle({ ...exported.to, name: 'logo' }, '')).toBeUndefined();
   });
 });
