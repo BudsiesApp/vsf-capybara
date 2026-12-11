@@ -292,7 +292,6 @@ export default defineComponent({
 
 $plush-thumbnail-size: 6.25rem;
 $plush-thumbnail-mobile-size: 4.75rem;
-$quantity-copy-width: 25rem;
 
 .constructor-selection {
   @include constructor-form;
@@ -475,8 +474,10 @@ $quantity-copy-width: 25rem;
     gap: var(--spacer-sm) var(--spacer-base);
   }
 
+  // The copy takes the row's remaining width, so the stepper stays beside the heading.
   ._quantity-copy {
-    flex: 0 1 $quantity-copy-width;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   ._quantity-help {
@@ -495,6 +496,16 @@ $quantity-copy-width: 25rem;
       font-size: 1.125rem;
       font-weight: var(--font-bold);
       line-height: 1;
+    }
+
+    // The shared stepper prints a hyphen; V5 shows a minus sign. Its accessible name is the aria-label.
+    ._handle.-down {
+      font-size: 0;
+
+      &::before {
+        content: '\2212';
+        font-size: 1.125rem;
+      }
     }
 
     ._value {
@@ -564,11 +575,6 @@ $quantity-copy-width: 25rem;
       padding: 0.5rem 0.75rem;
       font-size: 0.8125rem;
     }
-
-    ._quantity-copy {
-      flex: 1;
-    }
-
     ._shipping {
       font-size: 0.8125rem;
     }
