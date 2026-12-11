@@ -197,7 +197,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, nextTick, onMounted, PropType, ref, shallowRef, watch } from 'vue';
+import { computed, defineComponent, nextTick, onBeforeUnmount, onMounted, PropType, ref, shallowRef, watch } from 'vue';
 import { ValidationObserver, ValidationProvider } from 'vee-validate';
 import { SfButton, SfInput } from '@storefront-ui/vue';
 import { useI18n } from '@vue-storefront/core/application-services';
@@ -279,7 +279,7 @@ export default defineComponent({
     const dateError = ref(false);
 
     // The message box grows with its text from its three-row height. While step 2 is hidden it has
-    // no size to measure and keeps that height.
+    // no size to measure and keeps that height; a new width rewraps the text, so it fits again.
     function fitMessage () {
       const input = messageInput.value;
       if (!input) return;
@@ -287,7 +287,19 @@ export default defineComponent({
       if (!input.scrollHeight) return;
       input.style.height = `${input.scrollHeight + input.offsetHeight - input.clientHeight}px`;
     }
-    onMounted(fitMessage);
+    let messageObserver: ResizeObserver | undefined;
+    let messageWidth = 0;
+    onMounted(() => {
+      fitMessage();
+      messageObserver = new ResizeObserver(([entry]) => {
+        if (entry.contentRect.width === messageWidth) return;
+        messageWidth = entry.contentRect.width;
+        // Resizing the observed box inside the callback triggers "ResizeObserver loop" errors.
+        requestAnimationFrame(fitMessage);
+      });
+      if (messageInput.value) messageObserver.observe(messageInput.value);
+    });
+    onBeforeUnmount(() => messageObserver?.disconnect());
     watch(() => props.value.message, fitMessage, { flush: 'post' });
 
     watch(() => [props.value.deliveryDate, props.value.timezone], () => { dateError.value = false; });
