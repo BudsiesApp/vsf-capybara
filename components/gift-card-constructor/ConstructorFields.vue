@@ -377,7 +377,8 @@ $checkbox-size: 1.5rem;
 
   display: flex;
   flex-direction: column;
-  gap: 1.75rem;
+  // Text fields end with a line kept for their error, so the gap after them is small.
+  gap: var(--spacer-xs);
 
   ._form-field .sf-input {
     @include constructor-underline;
@@ -389,24 +390,23 @@ $checkbox-size: 1.5rem;
 
     margin-top: 0.25rem;
 
-    position: relative;
-
     ::v-deep .sf-input__wrapper {
       margin-bottom: 0;
     }
 
-    // The error sits in the gap below the field, so showing it moves nothing.
+    // A line is kept for the error, so a one-line error moves nothing; a wrapped one pushes
+    // the content below rather than covering it.
     ::v-deep .sf-input__error-message {
-      position: absolute;
-      top: 100%;
-      right: 0;
-      left: 0;
+      box-sizing: border-box;
       height: auto;
-
-      > * {
-        margin-top: 0.25rem;
-      }
+      min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
+      padding-top: 0.25rem;
     }
+  }
+
+  // A field never shows the note and its required error at once, so the note takes the error's line.
+  ._form-field .sf-input + ._unprintable {
+    margin-top: calc(var(--font-xs) * -1.2);
   }
 
   ._checkbox {
@@ -416,6 +416,7 @@ $checkbox-size: 1.5rem;
     color: $constructor-text;
     font-weight: var(--font-light);
     line-height: 1.35;
+    margin-bottom: 1.25rem;
     cursor: pointer;
 
     input {
@@ -473,16 +474,19 @@ $checkbox-size: 1.5rem;
     color: $constructor-navy;
     font: inherit;
     font-size: 0.875rem;
+    margin-top: 1.25rem;
     font-weight: var(--font-bold);
     cursor: pointer;
   }
 
   ._delivery {
-    margin-top: var(--spacer-xs);
+    margin: 1.75rem 0 1.25rem;
   }
 
   ._submit {
     @include constructor-action;
+
+    margin-top: 1.25rem;
   }
 }
 </style>
