@@ -68,8 +68,8 @@
         </button>
         <label v-if="amountChoice === 'other'" ref="amountAnchor">
           {{ $t('Amount in USD') }}
-          <input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!amountError">
-          <span v-if="amountError" role="alert">{{ amountError }}</span>
+          <input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="amountTouched = true">
+          <span v-if="shownAmountError" role="alert">{{ shownAmountError }}</span>
         </label>
       </div>
     </section>
@@ -146,7 +146,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, PropType, ref } from 'vue';
+import { computed, defineComponent, PropType, ref, watch } from 'vue';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
@@ -232,6 +232,8 @@ export default defineComponent({
   },
   setup (props, { emit }) {
     const amountAnchor = ref<HTMLElement | null>(null);
+    const amountTouched = ref(false);
+    watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     const { isMobile } = useMobileObserver();
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
@@ -243,7 +245,12 @@ export default defineComponent({
     return {
       isMobile,
       amountAnchor,
-      scrollToAmount: () => amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
+      amountTouched,
+      shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
+      scrollToAmount: () => {
+        amountTouched.value = true;
+        amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
       plush: computed({
         get: () => props.value.plush,
         set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })

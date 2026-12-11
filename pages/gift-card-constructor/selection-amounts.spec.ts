@@ -82,7 +82,6 @@ describe('Gift card constructor page: selection and amounts', () => {
     const buttons = wrapper.findAll('.constructor-selection ._amounts button');
     expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
     await buttons.at(3).trigger('click');
-    expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
     await wrapper.find('#constructor-custom-amount').setValue('117');
     expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
     expect(wrapper.find('.constructor-summary ._gift-tag').text()).toContain('Gift card');
@@ -111,6 +110,7 @@ describe('Gift card constructor page: selection and amounts', () => {
     const amount = wrapper.find('#constructor-custom-amount');
     for (const value of ['', '4', '5.5', '2101']) {
       await amount.setValue(value);
+      await amount.trigger('blur');
       expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
       expect(wrapper.find('.constructor-summary .constructor-preview').text()).toContain('—');
       expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
@@ -207,6 +207,34 @@ describe('Gift card constructor page: selection and amounts', () => {
       await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
       expect(checked()).toHaveLength(0);
       expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
+    }
+    wrapper.destroy();
+  });
+
+  it('shows the Other amount error only after leaving the field or pressing Next', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
+    };
+    const wrapper = await renderPage();
+    const alert = () => wrapper.find('.constructor-selection [role=alert]').exists();
+    const openOther = () => wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+    await openOther();
+    expect(alert()).toBe(false);
+    expect(wrapper.find('#constructor-custom-amount').attributes('aria-invalid')).toBeUndefined();
+    await wrapper.find('#constructor-custom-amount').setValue('4');
+    expect(alert()).toBe(false);
+    await wrapper.find('#constructor-custom-amount').trigger('blur');
+    expect(alert()).toBe(true);
+    await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+    await openOther();
+    expect(alert()).toBe(false);
+    for (const action of ['[data-next]', '._mobile-bar button']) {
+      await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+      await openOther();
+      expect(alert()).toBe(false);
+      await wrapper.find(action).trigger('click');
+      expect(alert()).toBe(true);
+      expect((wrapper.vm as any).step).toBe(1);
     }
     wrapper.destroy();
   });
