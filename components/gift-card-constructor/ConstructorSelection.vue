@@ -515,7 +515,8 @@ $stepper-sign-weight: 2px;
     gap: 0.875rem;
 
     // The font's "-" and "+" sit above the middle of the square, so the signs are drawn as bars
-    // centred in it. The buttons' accessible names are their aria-labels.
+    // centred in it, with borders so they keep the text colour in forced-colors mode. The buttons'
+    // accessible names are their aria-labels.
     ._handle {
       position: relative;
       width: 2rem;
@@ -531,15 +532,17 @@ $stepper-sign-weight: 2px;
         top: 50%;
         left: 50%;
         width: $stepper-sign-size;
-        height: $stepper-sign-weight;
-        background: currentColor;
+        height: 0;
+        border-top: $stepper-sign-weight solid currentColor;
         content: '';
         transform: translate(-50%, -50%);
       }
 
       &::after {
-        width: $stepper-sign-weight;
+        width: 0;
         height: $stepper-sign-size;
+        border-top: 0;
+        border-left: $stepper-sign-weight solid currentColor;
       }
 
       &.-down::after {
