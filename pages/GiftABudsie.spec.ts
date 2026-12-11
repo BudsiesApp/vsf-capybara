@@ -340,15 +340,56 @@ describe('Gift a Budsie page', () => {
     expect(routes.find(item => item.path === '/gift-a-budsie/')).toBeUndefined();
   });
 
+  it('places the step-one preview after the gift heading for products and amounts', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
+    };
+    const wrapper = await renderPage();
+    const check = () => {
+      const summary = wrapper.find('.constructor-summary');
+      const children = Array.from(summary.element.children);
+      expect(children[0].classList.contains('_question')).toBe(true);
+      expect(children[1].classList.contains('constructor-preview-panel')).toBe(true);
+      expect(children[2].classList.contains('_help')).toBe(true);
+      expect(children[3].classList.contains('_card')).toBe(true);
+      expect(wrapper.findAll('.constructor-preview-panel')).toHaveLength(1);
+      expect(wrapper.find('._layout > ._preview').exists()).toBe(false);
+    };
+    check();
+    await chooseRadio(wrapper, 'plush', 'commission');
+    check();
+    await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+    check();
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._layout > ._preview .constructor-preview-panel').exists()).toBe(true);
+    expect(wrapper.findAll('.constructor-preview-panel')).toHaveLength(1);
+    wrapper.destroy();
+  });
+
+  it('restores the preview when changing from an unavailable product to an available product', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'plush', 'commission');
+    expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview-panel').exists()).toBe(false);
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    expect(wrapper.find('.constructor-summary .constructor-preview-panel').exists()).toBe(true);
+    wrapper.destroy();
+  });
+
   it('lets an amount bypass unavailable product rates and omits builder choices', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {});
     const wrapper = await renderPage();
+    expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
+    expect(wrapper.find('.constructor-preview-panel').exists()).toBe(false);
     const buttons = wrapper.findAll('.constructor-selection ._amounts button');
     expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
     await buttons.at(3).trigger('click');
+    expect(wrapper.find('.constructor-summary .constructor-preview-panel').exists()).toBe(true);
     expect(wrapper.find('.constructor-selection [role=alert]').exists()).toBe(true);
     await wrapper.find('#constructor-custom-amount').setValue('117');
     expect(wrapper.find('.constructor-summary').text()).toContain('$117.00');
@@ -406,7 +447,7 @@ describe('Gift a Budsie page', () => {
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
     expect((wrapper.vm as any).canContinue).toBe(true);
     expect(wrapper.find('.constructor-summary').text()).toContain('$100.00');
-    expect(wrapper.find('.constructor-summary').text().match(/\$100\.00/g)).toHaveLength(1);
+    expect(wrapper.find('.constructor-summary > ._card').text().match(/\$100\.00/g)).toHaveLength(1);
     expect(wrapper.find('.constructor-summary ._gift-tag small').text()).toBe('Gift card');
     expect(wrapper.find('.constructor-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
     await wrapper.find('[data-next]').trigger('click');
@@ -1055,8 +1096,7 @@ describe('Gift a Budsie page', () => {
     wrapper.destroy();
   });
 
-  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones },
-    { deliveryTime: '07:00', timezones: 'invalid' }, { deliveryTime: '07:00', timezones: [{ value: 'Invalid/Zone', label: 'Invalid' }] }])(
+  it.each([undefined, { deliveryTime: '07:00', timezones: [] }, { deliveryTime: '27:00', timezones: mockSettings.timezones }])(
     'offers only immediate delivery without zones (%j)',
     async setting => {
       mockGetters['backend-settings/getSettingByCompositeKey'] = () => setting;

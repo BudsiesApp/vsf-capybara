@@ -53,7 +53,7 @@
           :amount-error="amountError"
         />
 
-        <div ref="previewAnchor" class="_preview">
+        <div v-if="step === 2" ref="previewAnchor" class="_preview">
           <constructor-preview-panel
             v-model="designId"
             :template="selectedDesign"
@@ -94,7 +94,21 @@
             :country="countryName"
             :amount="formattedAmount"
             @next="next"
-          />
+          >
+            <template #preview>
+              <constructor-preview-panel
+                v-model="designId"
+                :template="selectedDesign"
+                :designs="designs"
+                :show-designs="false"
+                :label="previewLabel"
+                :recipient="recipient"
+                :sender="sender"
+                :message="message"
+                :balance="amount"
+              />
+            </template>
+          </constructor-summary>
         </div>
         <constructor-mini-summary
           v-if="(item || amountChoice) && step === 2"
@@ -292,7 +306,7 @@ $step2-main-track: 1.12fr;
   ._layout {
     display: grid;
     grid-template-columns: minmax(0, $step1-main-track) minmax(0, 1fr);
-    grid-template-areas: 'step1 summary' 'preview summary';
+    grid-template-areas: 'step1 summary';
     gap: var(--spacer-xl);
     align-items: start;
 
@@ -350,7 +364,7 @@ $step2-main-track: 1.12fr;
 
     ._layout {
       grid-template-columns: minmax(0, 1fr);
-      grid-template-areas: 'step1' 'preview' 'summary';
+      grid-template-areas: 'step1' 'summary';
       gap: var(--spacer-base);
 
       &.-step2 {

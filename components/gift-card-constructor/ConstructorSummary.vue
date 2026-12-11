@@ -6,6 +6,8 @@
       :title="$t('Your Gift')"
     />
 
+    <slot name="preview" />
+
     <p class="_help">
       {{ $t('Updates as you choose.') }}
     </p>

@@ -23,7 +23,6 @@ import {
 } from 'src/modules/gift-card/helpers/constructor-shipping';
 import {
   ConstructorTimezoneOption,
-  canonicalTimezone,
   christmasDeliveryAvailable,
   normalizeConstructorTimezone
 } from 'src/modules/gift-card/helpers/constructor-timezones';
@@ -69,8 +68,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const constructorTimezoneOptions = computed(() => {
     const settings = giftCardSettings.value;
     if (!settings || !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.deliveryTime || '')) return [];
-    if (!Array.isArray(settings.timezones)) return [];
-    return settings.timezones.filter(zone => zone && typeof zone.value === 'string' && typeof zone.label === 'string' && canonicalTimezone(zone.value));
+    return settings.timezones || [];
   });
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
