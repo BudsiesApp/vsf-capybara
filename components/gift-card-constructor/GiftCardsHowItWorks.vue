@@ -60,7 +60,7 @@ $card-radius: 16px;
 .gift-cards-how-it-works {
   padding: 4.5rem var(--spacer-base) 4.375rem;
   overflow: hidden;
-  background: var(--gift-card-green) url('../../assets/giftcards/christmas/how-deco-desktop.png') calc(50% + 0.7rem) 1.5rem / 85.9rem auto no-repeat;
+  background: var(--gift-card-green) url('../../assets/giftcards/christmas/how-deco-desktop.avif') calc(50% + 0.7rem) 1.5rem / 85.9rem auto no-repeat;
 
   ._title {
     --heading-padding: 0;
@@ -96,15 +96,15 @@ $card-radius: 16px;
     background: center / contain no-repeat;
 
     &.-envelope {
-      background-image: url('../../assets/giftcards/christmas/icon-envelope.png');
+      background-image: url('../../assets/giftcards/christmas/icon-envelope.avif');
     }
 
     &.-drawing {
-      background-image: url('../../assets/giftcards/christmas/icon-drawing.png');
+      background-image: url('../../assets/giftcards/christmas/icon-drawing.avif');
     }
 
     &.-plush {
-      background-image: url('../../assets/giftcards/christmas/icon-plush.png');
+      background-image: url('../../assets/giftcards/christmas/icon-plush.avif');
     }
   }
 
@@ -126,7 +126,7 @@ $card-radius: 16px;
 
   @include for-mobile {
     padding: 2.5rem var(--spacer-base) 1.5rem;
-    background-image: url('../../assets/giftcards/christmas/how-deco-mobile.png');
+    background-image: url('../../assets/giftcards/christmas/how-deco-mobile.avif');
     background-position: left top;
     background-size: 100% auto;
 

@@ -52,7 +52,7 @@ $hero-star: #faeb63;
   min-height: 18.75rem;
   padding: 3.5rem var(--spacer-base) 0.75rem;
   overflow: hidden;
-  background: var(--gift-card-green) url('../../assets/giftcards/christmas/hero-deco-desktop.png') center top / 90rem auto no-repeat;
+  background: var(--gift-card-green) url('../../assets/giftcards/christmas/hero-deco-desktop.avif') center top / 90rem auto no-repeat;
   color: var(--c-white);
 
   ._layout {
@@ -94,13 +94,13 @@ $hero-star: #faeb63;
     width: 15.625rem;
     max-width: 100%;
     aspect-ratio: 1;
-    background: url('../../assets/giftcards/christmas/hero-photo.png') center / contain no-repeat;
+    background: url('../../assets/giftcards/christmas/hero-photo.avif') center / contain no-repeat;
   }
 
   @include for-mobile {
     min-height: 0;
     padding: 4rem var(--spacer-base) 0.25rem;
-    background-image: url('../../assets/giftcards/christmas/hero-deco-mobile.png');
+    background-image: url('../../assets/giftcards/christmas/hero-deco-mobile.avif');
     background-position: left top;
     background-size: 100% auto;
 
