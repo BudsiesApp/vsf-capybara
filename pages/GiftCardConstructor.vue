@@ -94,6 +94,7 @@
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
           :submitting="submitting"
+          :christmas-card="christmasCard"
           @submit="submit"
           @show-preview="showPreview"
         >
@@ -179,6 +180,7 @@ import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import { emitPageRenderedEvent } from 'src/modules/shared';
+import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
 import ConstructorPreviewPanel from 'theme/components/gift-card-constructor/ConstructorPreviewPanel.vue';
 import ConstructorPreview from 'theme/components/gift-card-constructor/ConstructorPreview.vue';
@@ -288,7 +290,8 @@ export default defineComponent({
     const key = computed(() => 'gift-card-constructor');
     const dependencies = computed(() => ['blocks/gift_cards_page_top', 'blocks/gift_cards_page_bottom']);
     const { onStoryRendered } = useStoryblokReadinessTracker(key, dependencies, emitPageRenderedEvent);
-    return { ...state, ...useConstructorCopy(state), localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    const christmasCard = computed(() => state.selectedDesign.value?.renderProfile === CHRISTMAS_RENDER_PROFILE);
+    return { ...state, ...useConstructorCopy(state), christmasCard, localizedRoute, selection, personalization, onStoryRendered, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>

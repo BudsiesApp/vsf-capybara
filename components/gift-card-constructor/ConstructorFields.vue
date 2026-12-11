@@ -24,7 +24,15 @@
           :required="true"
           :valid="!errors.length"
           :error-message="errors[0]"
+          :aria-describedby="unprintable.recipient ? 'constructor-recipient-unprintable' : undefined"
         />
+        <p
+          v-if="unprintable.recipient"
+          id="constructor-recipient-unprintable"
+          class="_unprintable"
+        >
+          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        </p>
       </div>
     </validation-provider>
 
@@ -82,7 +90,15 @@
           :required="true"
           :valid="!errors.length"
           :error-message="errors[0]"
+          :aria-describedby="unprintable.sender ? 'constructor-sender-unprintable' : undefined"
         />
+        <p
+          v-if="unprintable.sender"
+          id="constructor-sender-unprintable"
+          class="_unprintable"
+        >
+          {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+        </p>
       </div>
     </validation-provider>
 
@@ -105,7 +121,16 @@
         :maxlength="messageLimit"
         rows="3"
         :placeholder="messagePlaceholder"
+        :aria-describedby="unprintable.message ? 'constructor-message-unprintable' : undefined"
       />
+
+      <p
+        v-if="unprintable.message"
+        id="constructor-message-unprintable"
+        class="_unprintable"
+      >
+        {{ $t("Emoji and some special characters can't be printed on the card and will show as boxes.") }}
+      </p>
 
       <span class="_counter">
         {{ $t('{count} / {limit}', { count: message.length, limit: messageLimit }) }}
@@ -157,6 +182,7 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import { ConstructorTimezoneOption, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
+import { christmasTextParts } from './christmas-glyphs';
 
 export interface CardPersonalization {
   recipient: string;
@@ -216,6 +242,8 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
+    /** The selected card prints with the Christmas faces, so characters they lack print as boxes. */
+    christmasCard: { type: Boolean, default: false }
   },
   setup (props, { emit }) {
     const i18n = useI18n();
@@ -243,6 +271,12 @@ export default defineComponent({
       });
     }
 
+    // Advisory only: it neither validates nor changes the text.
+    const unprintable = computed(() => {
+      const lacks = (text: string) => props.christmasCard && christmasTextParts(text).some(part => part.missing);
+      return { recipient: lacks(props.value.recipient), sender: lacks(props.value.sender), message: lacks(props.value.message) };
+    });
+
     async function onSubmit () {
       const valid = await validateAndGoToFirstError();
       dateError.value = props.value.delivery === 'date' && !!props.value.timezone && !validConstructorDate(props.value.deliveryDate, props.value.timezone, new Date());
@@ -269,7 +303,8 @@ export default defineComponent({
       senderAnchor,
       timezoneAnchor,
       onSubmit,
-      dateError
+      dateError,
+      unprintable
     };
   }
 });
@@ -337,6 +372,14 @@ $checkbox-size: 1.5rem;
       outline: 2px solid var(--gift-card-green);
       outline-offset: 0;
     }
+  }
+
+  ._unprintable {
+    margin: 0.375rem 0 0;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+    line-height: 1.35;
   }
 
   ._counter {
