@@ -126,6 +126,7 @@
         id-field="code"
         label-field="name"
         labelled-by="constructor-country-label"
+        autocomplete=""
         :options="countryOptions"
       />
 
@@ -141,6 +142,7 @@
           id-field="value"
           label-field="name"
           labelled-by="constructor-state-label"
+          autocomplete=""
           :options="stateOptions"
           :required="false"
           :prevent-deselect="true"

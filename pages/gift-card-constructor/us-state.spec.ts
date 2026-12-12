@@ -55,6 +55,17 @@ describe('Gift card constructor page: recipient US state', () => {
     wrapper.destroy();
   });
 
+  it('keeps the chosen state when a typed name is left without choosing a result', async () => {
+    const wrapper = await renderPage();
+    const input = shownStateField(wrapper).find('input.multiselect__input');
+    expect(input.attributes('autocomplete') ?? '').toBe('');
+    (input.element as HTMLInputElement).value = 'California';
+    await input.trigger('change');
+    expect(shownName(wrapper)).toBe("I don't know");
+    expect((wrapper.vm as any).amount).toBe(17500);
+    wrapper.destroy();
+  });
+
   it('values the gift with the chosen state, restores the nationwide estimate and sends no requests', async () => {
     const wrapper = await renderPage();
     const requests = loadRequests().length;
