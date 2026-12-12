@@ -106,6 +106,21 @@ describe('gift card details', () => {
       .toContain('1 Selfie · envío a los Estados Unidos');
   });
 
+  it('omits the whole Delivery row for a physical card in cart and checkout and keeps the rest', () => {
+    const overrides = { am_giftcard_type: AmGiftCardType.PHYSICAL, am_giftcard_message: longMessage };
+    const cart = render(overrides);
+    const checkout = render(overrides, 'checkout');
+
+    expect(cart.text()).not.toContain('Delivery');
+    expect(cart.text()).not.toContain('Right after checkout');
+    expect(cart.find('._zone').exists()).toBe(false);
+    expect(cart.text()).toContain('Grandpa Joe');
+    expect(cart.find('button').text()).toBe('Show more');
+    expect(checkout.text()).not.toContain('Delivery');
+    expect(checkout.text()).toContain('emma@example.com');
+    expect(render().text()).toContain('Delivery');
+  });
+
   describe('long message', () => {
     it('starts as a collapsed preview and expands, then collapses', async () => {
       const wrapper = render({ am_giftcard_message: longMessage });

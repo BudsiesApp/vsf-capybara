@@ -17,7 +17,7 @@
         </dd>
       </div>
 
-      <div class="_row">
+      <div v-if="details.delivery.kind !== 'physical'" class="_row">
         <dt class="_label">{{ $t('Delivery') }}</dt>
         <dd class="_value">
           {{ deliveryText }} <span v-if="zoneName" class="_zone">· {{ zoneName }}</span>
