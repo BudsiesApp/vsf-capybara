@@ -59,12 +59,16 @@ describe('Gift card constructor page: recipient US state', () => {
     const wrapper = await renderPage();
     const requests = loadRequests().length;
     await selectValue(wrapper, 'constructor-state', california);
+    expect(shippingAndTaxes(wrapper)).toContain('Shipping & taxes to California');
+    expect(wrapper.find('.constructor-summary').text()).toContain('Shipping & taxes · California');
     expect(shippingAndTaxes(wrapper)).toContain('$32.29');
     expect((wrapper.vm as any).amount).toBe(17500);
     await selectValue(wrapper, 'constructor-state', georgia);
     expect(shippingAndTaxes(wrapper)).toContain('$29.90');
     expect((wrapper.vm as any).amount).toBe(17000);
     await selectValue(wrapper, 'constructor-state', 'unknown');
+    expect(shippingAndTaxes(wrapper)).toContain('Shipping & taxes to the United States');
+    expect(wrapper.find('.constructor-summary').text()).toContain('Shipping & taxes · US');
     expect(shippingAndTaxes(wrapper)).toContain('$34.16');
     expect((wrapper.vm as any).amount).toBe(17500);
     await selectValue(wrapper, 'constructor-state', noTaxRegion);

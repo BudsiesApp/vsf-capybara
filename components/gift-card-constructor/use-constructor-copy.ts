@@ -31,7 +31,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       t(state.upgradesEnabled.value ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', { quantity, plush })
     );
   });
-  const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: countryPhrase.value }));
+  const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: state.selectedStateName.value || countryPhrase.value }));
   const valueExplanation = computed(() => t(state.amountChoice.value
     ? 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.'
     : 'Covers the plushie, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at budsies.com.'));

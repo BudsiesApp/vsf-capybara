@@ -222,7 +222,7 @@ export function useConstructor (plushSkus: PlushSkus) {
       };
     })
   );
-  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
+  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, selectedStateName, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
   const updateSender = () => {
