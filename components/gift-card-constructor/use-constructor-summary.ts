@@ -8,6 +8,7 @@ export function useConstructorSummary (state: {
   quantity: Ref<number>,
   plush: Ref<ConstructorProduct>,
   country: Ref<string>,
+  selectedStateName: Ref<string>,
   upgradesEnabled: Ref<boolean>,
   ratesStatus: Ref<string>,
   valuation: Ref<ReturnType<typeof constructorValuation> | undefined>,
@@ -15,7 +16,7 @@ export function useConstructorSummary (state: {
   formatDisplay: (usd: number) => string,
   translate: (key: string, values?: Record<string, string>) => string
 }) {
-  const { amountChoice, item, quantity, plush, country, upgradesEnabled, ratesStatus, valuation,
+  const { amountChoice, item, quantity, plush, country, selectedStateName, upgradesEnabled, ratesStatus, valuation,
     upgradesPrice, formatDisplay, translate } = state;
   const finalPrice = (price: { regular: number; special: number | null }) => price.special ?? price.regular;
   return computed(() => {
@@ -37,7 +38,7 @@ export function useConstructorSummary (state: {
         : []),
       ...(ratesStatus.value === 'ready' || ratesStatus.value === 'loading' ? [{
         key: 'shipping',
-        label: translate('Shipping & taxes · {country}', { country: country.value }),
+        label: translate('Shipping & taxes · {country}', { country: selectedStateName.value || country.value }),
         amount: valuation.value ? formatDisplay((valuation.value.shippingCents + valuation.value.taxCents) / 100) : '—',
         detail: ''
       },

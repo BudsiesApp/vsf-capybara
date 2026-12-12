@@ -35,6 +35,8 @@ import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardSt
 import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
+const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
+const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const kitSku = 'CreativityKit_bundle';
 const amountPresets = [50, 100, 150];
@@ -76,6 +78,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const plush = ref<ConstructorProduct>('budsie');
   const quantity = ref(1);
   const country = ref('US');
+  const usState = ref(unknownUsState);
   const upgradesEnabled = ref(false);
   const amountChoice = ref('');
   const customAmount = ref('');
@@ -157,13 +160,24 @@ export function useConstructor (plushSkus: PlushSkus) {
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
+  const showUsState = computed(() => !amountChoice.value && country.value === 'US');
+  const stateOptions: { value: string; name: string; code?: string }[] = [
+    { value: unknownUsState, name: translate('I don\'t know') },
+    ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
+  ];
+  const selectedStateName = computed(() =>
+    showUsState.value && usState.value !== unknownUsState
+      ? stateOptions.find(option => option.value === usState.value)?.name || ''
+      : '');
   const valuation = computed(() => {
     const entry = ratesEntry.value;
     if (!item.value || !entry || entry.status !== 'loaded') return undefined;
     const shipping = entry.rates.prices[quantity.value];
     if (shipping === null) return undefined;
+    const regionRates = selectedStateName.value ? entry.rates.regionTaxRates[Number(usState.value)] : undefined;
+    const taxRates = regionRates || entry.rates;
     return constructorValuation(item.value, quantity.value, upgradesEnabled.value, shipping,
-      entry.rates.goodsTaxRate, entry.rates.shippingTaxRate);
+      taxRates.goodsTaxRate, taxRates.shippingTaxRate);
   });
   const amount = computed(() => amountChoice.value
     ? (amountError.value ? undefined : selectedAmount.value * 100)
@@ -208,7 +222,7 @@ export function useConstructor (plushSkus: PlushSkus) {
       };
     })
   );
-  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
+  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, selectedStateName, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
   const updateSender = () => {
@@ -314,6 +328,10 @@ export function useConstructor (plushSkus: PlushSkus) {
     plush,
     quantity,
     country,
+    usState,
+    showUsState,
+    stateOptions,
+    selectedStateName,
     upgradesEnabled,
     amountChoice,
     customAmount,

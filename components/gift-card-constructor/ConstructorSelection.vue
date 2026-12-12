@@ -119,24 +119,37 @@
         {{ $t('Recipient’s shipping country') }} *
       </label>
 
-      <SfSelect
+      <MMultiselect
         v-model="country"
+        class="_destination _country"
         name="constructor-country"
-        label-id="constructor-country-label"
-        class="_country sf-select--underlined"
-        :should-lock-scroll-on-open="isMobile"
-        @click.native.capture="revealOpenSelectList"
-        @keydown.native.enter.capture="revealOpenSelectList"
-        @keydown.native.space.capture="revealOpenSelectList"
-      >
-        <SfSelectOption
-          v-for="option in countryOptions"
-          :key="option.code"
-          :value="option.code"
-        >
-          {{ option.name }}
-        </SfSelectOption>
-      </SfSelect>
+        id-field="code"
+        label-field="name"
+        labelled-by="constructor-country-label"
+        autocomplete=""
+        :options="countryOptions"
+      />
+
+      <template v-if="showState">
+        <label id="constructor-state-label" class="_field-label _state-label">
+          {{ $t('Recipient’s state (optional)') }}
+        </label>
+
+        <MMultiselect
+          v-model="usState"
+          class="_destination _state"
+          name="constructor-state"
+          id-field="value"
+          label-field="name"
+          labelled-by="constructor-state-label"
+          autocomplete=""
+          :options="stateOptions"
+          :required="false"
+          :prevent-deselect="true"
+          :preserve-order="true"
+          :search-fields="['name', 'code']"
+        />
+      </template>
 
       <div class="_shipping">
         <span class="_shipping-label">
@@ -162,17 +175,17 @@
 
 <script lang="ts">
 import { computed, defineComponent, PropType, ref, watch } from 'vue';
-import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
-import { useMobileObserver } from 'src/modules/shared';
+import { SfHeading, SfRadio } from '@storefront-ui/vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
-import { revealOpenSelectList } from './reveal-select-list';
+import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export interface GiftSelection {
   plush: ConstructorProduct;
   quantity: number;
   country: string;
+  usState: string;
   upgradesEnabled: boolean;
   amountChoice: string;
   customAmount: string;
@@ -200,7 +213,7 @@ export default defineComponent({
     SfHeading,
     ConstructorUpgrades,
     SfRadio,
-    SfSelect,
+    MMultiselect,
     ACustomProductQuantity
   },
   props: {
@@ -215,6 +228,14 @@ export default defineComponent({
     countryOptions: {
       type: Array as PropType<{ code: string; name: string }[]>,
       required: true
+    },
+    stateOptions: {
+      type: Array as PropType<{ value: string; name: string; code?: string }[]>,
+      required: true
+    },
+    showState: {
+      type: Boolean,
+      default: false
     },
     upgrades: {
       type: Array as PropType<UpgradeOption[]>,
@@ -241,7 +262,6 @@ export default defineComponent({
     const amountAnchor = ref<HTMLElement | null>(null);
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
-    const { isMobile } = useMobileObserver();
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
         get: () => props.value[key],
@@ -250,8 +270,6 @@ export default defineComponent({
     }
 
     return {
-      isMobile,
-      revealOpenSelectList,
       amountAnchor,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
@@ -267,6 +285,7 @@ export default defineComponent({
       customAmount: field('customAmount'),
       quantity: field('quantity'),
       country: field('country'),
+      usState: field('usState'),
       upgradesEnabled: field('upgradesEnabled')
     };
   }
@@ -518,15 +537,38 @@ $stepper-sign-weight: 2px;
     gap: 0.25rem;
   }
 
-  ._country {
-    @include constructor-underline;
+  ._destination {
+    --multiselect-margin: 0;
+    --multiselect-tags-min-height: 0;
+    --multiselect-tags-padding-top: 0;
+    --input-margin: 0;
+    --input-border-color: var(--gift-card-underline);
 
-    --select-width: 100%;
+    align-self: stretch;
 
-    // The country always has a value, so it never shows an error.
-    ::v-deep .sf-select__error-message {
+    ::v-deep .multiselect__tags {
+      padding: 0.375rem 2rem 0.375rem 0;
+      border-bottom-color: var(--gift-card-underline);
+    }
+
+    ::v-deep .multiselect__input,
+    ::v-deep .multiselect__single {
+      min-height: 0;
+      line-height: 1.5;
+      font-weight: var(--font-light);
+    }
+
+    ::v-deep .multiselect__single {
+      display: block;
+    }
+
+    ::v-deep .m-multiselect__error-message {
       display: none;
     }
+  }
+
+  ._state-label {
+    margin-top: var(--spacer-sm);
   }
 
   ._shipping {

@@ -170,6 +170,11 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(0);
       const serverPage = document.createElement('div');
       serverPage.innerHTML = html;
+      const serverSelections = () => [...serverPage.querySelectorAll('.constructor-selection ._destination')].map(field => [
+        field.querySelector('.multiselect__single')?.textContent?.trim(),
+        (field.querySelector('.multiselect__input') as HTMLInputElement | null)?.value
+      ]);
+      expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
       expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
@@ -189,6 +194,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
         expect(client.$el).toBe(serverRoot);
         expect(serverPage.firstElementChild).toBe(serverRoot);
         expect(serverRoot.querySelectorAll('input[name=delivery]')).toHaveLength(3);
+        expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
         const messages = [...error.mock.calls, ...warn.mock.calls].map(call => call.map(String).join(' '));
         expect(messages.filter(message =>
           /hydrat|server-rendered|Mismatching childNodes|innerHTML|^Parent:/i.test(message)
