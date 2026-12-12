@@ -138,6 +138,31 @@
         </SfSelectOption>
       </SfSelect>
 
+      <template v-if="showState">
+        <label id="constructor-state-label" class="_field-label _state-label">
+          {{ $t('Recipient’s state (optional)') }}
+        </label>
+
+        <SfSelect
+          v-model="usState"
+          name="constructor-state"
+          label-id="constructor-state-label"
+          class="_country sf-select--underlined"
+          :should-lock-scroll-on-open="isMobile"
+          @click.native.capture="revealOpenSelectList"
+          @keydown.native.enter.capture="revealOpenSelectList"
+          @keydown.native.space.capture="revealOpenSelectList"
+        >
+          <SfSelectOption
+            v-for="option in stateOptions"
+            :key="option.value"
+            :value="option.value"
+          >
+            {{ option.name }}
+          </SfSelectOption>
+        </SfSelect>
+      </template>
+
       <div class="_shipping">
         <span class="_shipping-label">
           {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
@@ -173,6 +198,7 @@ export interface GiftSelection {
   plush: ConstructorProduct;
   quantity: number;
   country: string;
+  usState: string;
   upgradesEnabled: boolean;
   amountChoice: string;
   customAmount: string;
@@ -215,6 +241,14 @@ export default defineComponent({
     countryOptions: {
       type: Array as PropType<{ code: string; name: string }[]>,
       required: true
+    },
+    stateOptions: {
+      type: Array as PropType<{ value: string; name: string }[]>,
+      required: true
+    },
+    showState: {
+      type: Boolean,
+      default: false
     },
     upgrades: {
       type: Array as PropType<UpgradeOption[]>,
@@ -267,6 +301,7 @@ export default defineComponent({
       customAmount: field('customAmount'),
       quantity: field('quantity'),
       country: field('country'),
+      usState: field('usState'),
       upgradesEnabled: field('upgradesEnabled')
     };
   }
@@ -527,6 +562,10 @@ $stepper-sign-weight: 2px;
     ::v-deep .sf-select__error-message {
       display: none;
     }
+  }
+
+  ._state-label {
+    margin-top: var(--spacer-sm);
   }
 
   ._shipping {

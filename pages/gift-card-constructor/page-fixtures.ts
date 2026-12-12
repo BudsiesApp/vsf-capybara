@@ -293,7 +293,7 @@ export async function renderPage () {
 
 export function resetPageState () {
   const makeEntry = (prices: number[]) => ({
-    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0,
+    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {},
       prices: Object.fromEntries(prices.map((price, index) => [index + 1, price])) }
   });
   Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {

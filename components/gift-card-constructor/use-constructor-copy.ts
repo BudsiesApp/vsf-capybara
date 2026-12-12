@@ -15,17 +15,21 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     const phrase = countryPhrases[state.country.value];
     return phrase ? t(phrase) : countryName.value;
   });
+  const stateRecap = (recap: string) =>
+    state.selectedStateName.value ? `${recap} · ${state.selectedStateName.value}, ${countryName.value}` : recap;
   const giftRecap = computed(() => {
     if (state.amountChoice.value) {
       return state.amount.value === undefined ? '' : t('{amount} gift card', { amount: state.formatWhole(state.amount.value / 100) });
     }
     const quantity = state.quantity.value;
     if (state.plush.value === 'commission') {
-      return t(quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', { quantity });
+      return stateRecap(t(quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', { quantity }));
     }
     const names = constructorPlushNames[state.plush.value];
     const plush = quantity > 1 ? names.many : names.one;
-    return t(state.upgradesEnabled.value ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', { quantity, plush });
+    return stateRecap(
+      t(state.upgradesEnabled.value ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', { quantity, plush })
+    );
   });
   const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: countryPhrase.value }));
   const valueExplanation = computed(() => t(state.amountChoice.value

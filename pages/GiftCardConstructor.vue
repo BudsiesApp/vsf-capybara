@@ -50,6 +50,8 @@
           class="_step1"
           :plush-options="plushOptions"
           :country-options="countryOptions"
+          :state-options="stateOptions"
+          :show-state="showUsState"
           :upgrades="upgradeOptions"
           :upgrades-amount="upgradesPrice"
           :shipping-label="shippingLabel"
@@ -242,6 +244,7 @@ export default defineComponent({
         plush: state.plush.value,
         quantity: state.quantity.value,
         country: state.country.value,
+        usState: state.usState.value,
         upgradesEnabled: state.upgradesEnabled.value,
         amountChoice: state.amountChoice.value,
         customAmount: state.customAmount.value
@@ -250,6 +253,7 @@ export default defineComponent({
         state.plush.value = value.plush;
         state.quantity.value = value.quantity;
         state.country.value = value.country;
+        state.usState.value = value.usState;
         state.upgradesEnabled.value = value.upgradesEnabled;
         state.amountChoice.value = value.amountChoice;
         state.customAmount.value = value.customAmount;

@@ -34,7 +34,7 @@ describe('Gift card constructor page: selection and amounts', () => {
       ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
     };
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
-      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
     });
     const wrapper = await renderPage();
     const check = () => {
@@ -151,7 +151,7 @@ describe('Gift card constructor page: selection and amounts', () => {
   });
 
   it.each([{ status: 'loading' }, { status: 'failed' }, {
-    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: null } }
+    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: null } }
   }])('keeps an amount usable when product rates are %j', async entry => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleBudsie:US', entry);
     const wrapper = await renderPage();
@@ -175,7 +175,7 @@ describe('Gift card constructor page: selection and amounts', () => {
       am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:CA', {
-      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
+      status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
     });
     const wrapper = await renderPage();
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
