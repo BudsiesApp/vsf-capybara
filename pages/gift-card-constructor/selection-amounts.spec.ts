@@ -190,7 +190,7 @@ describe('Gift card constructor page: selection and amounts', () => {
     await chooseRadio(wrapper, 'plush', 'budsie');
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
-    expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    expect(selectField(wrapper, 'constructor-country')?.props('value')).toBe('CA');
     wrapper.destroy();
   });
 
@@ -213,7 +213,7 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(wrapper.find('.constructor-selection ._plushes').classes()).not.toContain('-amount-selected');
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
-    expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
+    expect(selectField(wrapper, 'constructor-country')?.props('value')).toBe('CA');
     expect(radios()).toHaveLength(3);
     await radios().at(1).trigger('input');
     expect(checked()).toHaveLength(1);

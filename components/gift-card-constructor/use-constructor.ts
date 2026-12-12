@@ -35,7 +35,7 @@ import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardSt
 import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
-const usStates: { id: number; name: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
+const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
 const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const kitSku = 'CreativityKit_bundle';
@@ -161,9 +161,9 @@ export function useConstructor (plushSkus: PlushSkus) {
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
   const showUsState = computed(() => !amountChoice.value && country.value === 'US');
-  const stateOptions = [
+  const stateOptions: { value: string; name: string; code?: string }[] = [
     { value: unknownUsState, name: translate('I don\'t know') },
-    ...usStates.map(({ id, name }) => ({ value: String(id), name }))
+    ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
   ];
   const selectedStateName = computed(() =>
     showUsState.value && usState.value !== unknownUsState

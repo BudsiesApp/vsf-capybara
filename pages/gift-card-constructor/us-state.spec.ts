@@ -28,7 +28,7 @@ const shownStateField = (wrapper: Page) => {
   if (!field) throw new Error('State selector is hidden');
   return field;
 };
-const stateOptions = (wrapper: Page) => shownStateField(wrapper).findAllComponents({ name: 'SfSelectOption' }).wrappers;
+const shownName = (wrapper: Page) => shownStateField(wrapper).find('.multiselect__single').text();
 const shippingAndTaxes = (wrapper: Page) => wrapper.find('._shipping').text();
 const loadRequests = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
 
@@ -42,12 +42,12 @@ describe('Gift card constructor page: recipient US state', () => {
 
   it('offers "I don\'t know" first and selected, above every checkout region, and lets the buyer continue', async () => {
     const wrapper = await renderPage();
-    const options = stateOptions(wrapper);
+    const options = shownStateField(wrapper).props('options') as { value: string; name: string }[];
     expect(options).toHaveLength(states.length + 1);
-    expect(options[0].props('value')).toBe('unknown');
-    expect(options[0].text()).toBe("I don't know");
-    expect(options.slice(1).map(option => option.props('value'))).toEqual(states.map(state => String(state.id)));
-    expect(shownStateField(wrapper).find('[role=combobox]').text()).toBe("I don't know");
+    expect(options[0]).toMatchObject({ value: 'unknown', name: "I don't know" });
+    expect(options.slice(1).map(option => option.value)).toEqual(states.map(state => String(state.id)));
+    expect(shownStateField(wrapper).findAll('.multiselect__element .multiselect__option').at(0).text()).toBe("I don't know");
+    expect(shownName(wrapper)).toBe("I don't know");
     expect(wrapper.find('label[id=constructor-state-label]').text()).toContain('state');
     expect((wrapper.vm as any).amount).toBe(17500);
     await wrapper.find('[data-next]').trigger('click');
@@ -113,7 +113,7 @@ describe('Gift card constructor page: recipient US state', () => {
     expect(stateField(wrapper)).toBeUndefined();
     expect((wrapper.vm as any).amount).toBe(17000);
     await selectValue(wrapper, 'constructor-country', 'US');
-    expect(shownStateField(wrapper).find('[role=combobox]').text()).toBe('Georgia');
+    expect(shownName(wrapper)).toBe('Georgia');
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
     expect(stateField(wrapper)).toBeUndefined();
     expect((wrapper.vm as any).amount).toBe(10000);
@@ -127,7 +127,7 @@ describe('Gift card constructor page: recipient US state', () => {
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('Puerto Rico, United States');
     (wrapper.vm as any).step = 1;
     await Vue.nextTick();
-    expect(shownStateField(wrapper).find('[role=combobox]').text()).toBe('Puerto Rico');
+    expect(shownName(wrapper)).toBe('Puerto Rico');
     await selectValue(wrapper, 'constructor-state', 'unknown');
     await wrapper.find('[data-next]').trigger('click');
     const recap = wrapper.find('.constructor-mini-summary').text();
