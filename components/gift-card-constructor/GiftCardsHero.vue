@@ -133,5 +133,19 @@ $hero-star: #faeb63;
       max-width: none;
     }
   }
+
+  @media (max-width: 575px) {
+    padding-right: 0;
+
+    ._layout {
+      // Reserve enough room for “imagination!” and the gap beside it.
+      grid-template-columns: minmax(0, 1fr) min(12rem, 100% - 11.5rem);
+      column-gap: 0.25rem;
+    }
+
+    ._photo {
+      width: 100%;
+    }
+  }
 }
 </style>
