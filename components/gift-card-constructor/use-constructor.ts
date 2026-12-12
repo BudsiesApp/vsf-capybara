@@ -188,10 +188,11 @@ export function useConstructor (plushSkus: PlushSkus) {
       return {
         id,
         name: id === 'budsie' ? 'Budsie' : id === 'selfie' ? 'Selfie' : translate('Specialty Commission'),
-        caption: id === 'commission' ? '' : translate(id === 'budsie' ? 'from a drawing' : 'from a photo'),
+        caption: id === 'commission'
+          ? translate('For original characters, detailed illustrations, and complex designs.')
+          : translate(id === 'budsie' ? 'A custom plushie from a drawing' : 'A custom plushie from a photo'),
         image: catalogItem?.product.image ? plushThumbnail(catalogItem.product.image) : undefined,
-        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined,
-        wholePrice: catalogItem ? formatWhole(finalPrice(catalogItem.price)) : undefined
+        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
       };
     })
   );

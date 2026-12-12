@@ -9,7 +9,7 @@
       />
 
       <p class="_help">
-        {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the gift card value, and it works on anything at budsies.com.') }}
+        {{ $t('No drawing or photo needed yet — that’s the fun part for later. We’ll calculate the gift card value for you.') }}
       </p>
 
       <div
@@ -18,63 +18,52 @@
         role="group"
         aria-labelledby="constructor-plush-label"
       >
-        <SfRadio
-          v-for="option in plushCards"
-          :key="option.id"
-          :selected="amountChoice ? '' : plush"
-          :value="option.id"
-          name="plush"
-          class="_plush-option"
-          @input="plush = $event"
-        >
-          <template #label>
-            <div class="_plush">
-              <img
-                v-if="option.image"
-                class="_plush-image"
-                :src="option.image"
-                :alt="option.name"
-              >
+        <template v-for="option in plushOptions">
+          <strong v-if="option.id === 'commission'" :key="`${option.id}-title`" class="_other-title">
+            {{ $t('Looking for something more detailed?') }}
+          </strong>
 
-              <div class="_plush-copy">
-                <strong class="_plush-name">
-                  {{ option.name }}
-                </strong>
+          <SfRadio
+            :key="option.id"
+            :class="{ '-commission': option.id === 'commission' }"
+            :selected="amountChoice ? '' : plush"
+            :value="option.id"
+            name="plush"
+            class="_plush-option"
+            @input="plush = $event"
+          >
+            <template #label>
+              <div class="_plush">
+                <img
+                  v-if="option.image"
+                  class="_plush-image"
+                  :src="option.image"
+                  :alt="option.name"
+                >
 
-                <span class="_plush-caption">
-                  {{ option.caption }}
-                </span>
+                <div class="_plush-copy">
+                  <strong class="_plush-name">
+                    {{ option.name }}
+                  </strong>
 
-                <span v-if="option.price" class="_plush-price">
-                  {{ option.price }}
-                </span>
+                  <span class="_plush-caption">
+                    {{ option.caption }}
+                  </span>
+
+                  <span v-if="option.price" class="_plush-price">
+                    {{ option.price }}
+                  </span>
+                </div>
               </div>
-            </div>
-          </template>
-        </SfRadio>
+            </template>
+          </SfRadio>
+        </template>
       </div>
 
       <div class="_other">
         <strong class="_other-title">
-          {{ $t('Other ways to give') }}
+          {{ $t('Prefer to choose your own amount?') }}
         </strong>
-
-        <p class="_help">
-          {{ $t('Gifting an artist with their own character?') }}
-          <button
-            type="button"
-            class="_commission"
-            data-commission
-            :aria-pressed="!amountChoice && plush === 'commission' ? 'true' : 'false'"
-            @click="plush = 'commission'"
-          >
-            {{ commissionLabel }}
-          </button>
-        </p>
-
-        <p class="_help">
-          {{ $t('Not sure what your little one will dream up? Choose an amount:') }}
-        </p>
 
         <div class="_amounts">
           <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset) ? 'true' : 'false'" @click="amountChoice = String(preset)">
@@ -93,6 +82,10 @@
             </span>
           </label>
         </div>
+
+        <p class="_help">
+          {{ $t('Your gift card can be used toward anything at budsies.com.') }}
+        </p>
       </div>
     </section>
 
@@ -170,7 +163,6 @@
 <script lang="ts">
 import { computed, defineComponent, PropType, ref, watch } from 'vue';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
-import { useI18n } from '@vue-storefront/core/application-services';
 import { useMobileObserver } from 'src/modules/shared';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
@@ -192,7 +184,6 @@ export interface PlushOption {
   caption: string;
   image?: string;
   price?: string;
-  wholePrice?: string;
 }
 
 export interface UpgradeOption {
@@ -251,8 +242,6 @@ export default defineComponent({
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     const { isMobile } = useMobileObserver();
-    const i18n = useI18n();
-    const commission = computed(() => props.plushOptions.find(option => option.id === 'commission'));
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
         get: () => props.value[key],
@@ -263,10 +252,6 @@ export default defineComponent({
     return {
       isMobile,
       revealOpenSelectList,
-      plushCards: computed(() => props.plushOptions.filter(option => option.id !== 'commission')),
-      commissionLabel: computed(() => commission.value?.wholePrice
-        ? i18n.t('Cover a Specialty Commission ({price}) →', { price: commission.value.wholePrice }).toString()
-        : i18n.t('Cover a Specialty Commission →').toString()),
       amountAnchor,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
@@ -371,8 +356,6 @@ $stepper-sign-weight: 2px;
     flex-direction: column;
     gap: 0.625rem;
     margin-top: var(--spacer-sm);
-    padding-top: 0.875rem;
-    border-top: 1px solid $constructor-divider-light;
 
     ._help {
       margin: 0;
@@ -380,40 +363,16 @@ $stepper-sign-weight: 2px;
   }
 
   ._other-title {
-    font-size: 0.875rem;
+    grid-column: 1 / -1;
+    padding-top: 0.875rem;
+    border-top: 1px solid $constructor-divider-light;
+    font-size: 1rem;
     font-weight: var(--font-bold);
-    color: $constructor-muted;
+    color: $constructor-text;
   }
 
-  // Its box is the same in both states, so selecting it moves nothing. The vertical margin keeps
-  // the selected border and the focus ring clear of the line above; the horizontal one keeps its
-  // text in line with the column.
-  ._commission {
-    display: inline-block;
-    padding: 0.125rem 0.375rem;
-    margin: 0.25rem calc(-0.375rem - 2px);
-    border: 2px solid transparent;
-    border-radius: $constructor-image-radius;
-    background: none;
-    color: var(--gift-card-green);
-    font: inherit;
-    font-weight: var(--font-bold);
-    text-align: left;
-    cursor: pointer;
-
-    &:focus {
-      outline: none;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--gift-card-green);
-      outline-offset: 2px;
-    }
-
-    &[aria-pressed='true'] {
-      border-color: var(--gift-card-green);
-      background: $constructor-selected-background;
-    }
+  ._plush-option.-commission {
+    grid-column: 1 / -1;
   }
 
   ._amounts {

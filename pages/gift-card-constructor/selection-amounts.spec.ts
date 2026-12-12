@@ -59,16 +59,16 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
-  it('shows current prices only and the catalog-priced commission link', async () => {
+  it('shows only current catalog prices on all three product cards', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts, specialtyCommission_bundle: mockProduct(6, 'specialtyCommission_bundle', 315, 299)
     };
     const wrapper = await renderPage();
     const selection = wrapper.find('.constructor-selection');
-    expect(selection.findAll('._plush-option')).toHaveLength(2);
-    expect(selection.findAll('._plush-price').wrappers.map(price => price.text())).toEqual(['$139.00', '$129.95']);
+    expect(selection.findAll('._plush-option')).toHaveLength(3);
+    expect(selection.findAll('._plush-price').wrappers.map(price => price.text())).toEqual(['$139.00', '$129.95', '$299.00']);
     expect(selection.find('del').exists()).toBe(false);
-    expect(selection.find('[data-commission]').text()).toBe('Cover a Specialty Commission ($299) →');
+    expect(selection.findAll('._plush-name').wrappers.map(name => name.text())).toEqual(['Budsie', 'Selfie', 'Specialty Commission']);
     wrapper.destroy();
   });
 
@@ -214,17 +214,16 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('value')).toBe(2);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(true);
     expect(selectField(wrapper, 'constructor-country')?.props('selected')).toBe('CA');
-    expect(radios()).toHaveLength(2);
+    expect(radios()).toHaveLength(3);
     await radios().at(1).trigger('input');
     expect(checked()).toHaveLength(1);
     await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
     expect(checked()).toHaveLength(0);
     expect(wrapper.findAll('.constructor-selection ._plush-option.sf-radio--is-active')).toHaveLength(0);
-    await wrapper.find('[data-commission]').trigger('click');
-    expect(checked()).toHaveLength(0);
-    expect(wrapper.find('[data-commission]').attributes('aria-pressed')).toBe('true');
+    await radios().at(2).trigger('input');
+    expect(checked().map(radio => (radio.element as HTMLInputElement).value)).toEqual(['commission']);
     await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
-    expect(wrapper.find('[data-commission]').attributes('aria-pressed')).toBe('false');
+    expect(checked()).toHaveLength(0);
     wrapper.destroy();
   });
 
