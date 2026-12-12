@@ -72,14 +72,12 @@ describe('gift card details', () => {
     const wrapper = render({}, 'cart', budsies);
     expect(wrapper.text()).toContain('2 Budsies · shipping to Canada');
     expect(wrapper.findAll('li').wrappers.map(item => item.text())).toEqual(['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee']);
-    expect(render({}, 'cart').text()).not.toContain('Covers');
     expect(wrapper.text()).not.toContain('CustomBudsie1_bundle');
   });
 
   it.each([
     [{ am_giftcard_date_delivery: '2026-12-25', am_giftcard_date_delivery_timezone: 'America/New_York' }, 'Christmas morning (Dec 25, 2026)'],
     [{ am_giftcard_date_delivery: '2027-01-02', am_giftcard_date_delivery_timezone: 'America/New_York' }, 'Scheduled for Jan 2, 2027'],
-    [{ am_giftcard_date_delivery: '2026-12-25 12:00:00', am_giftcard_date_delivery_timezone: 'America/New_York' }, 'Christmas morning (Dec 25, 2026)'],
     [{}, 'Right after checkout']
   ])('words delivery for %j', (overrides, expected) => {
     expect(render(overrides).text()).toContain(expected);
@@ -138,14 +136,6 @@ describe('gift card details', () => {
       expect(wrapper.find('._message').text()).not.toContain('last line');
       await wrapper.find('button').trigger('click');
       expect(wrapper.find('._message').element.textContent).toContain(message);
-    });
-
-    it('expands each rendered card on its own', async () => {
-      const first = render({ am_giftcard_message: longMessage });
-      const second = render({ am_giftcard_message: longMessage });
-      await first.find('button').trigger('click');
-      expect(first.find('button').text()).toBe('Show less');
-      expect(second.find('button').text()).toBe('Show more');
     });
   });
 

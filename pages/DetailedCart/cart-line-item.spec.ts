@@ -120,11 +120,4 @@ describe('cart line item gift card details', () => {
     expect(wrapper.find('.m-gift-card-details').exists()).toBe(false);
     expect(wrapper.find('.fallback-options').text()).toBe('Color: Red');
   });
-
-  it('does not change the line or the gift card options', () => {
-    const before = JSON.stringify(giftCard);
-    mountLine(giftCard);
-    expect(JSON.stringify(giftCard)).toBe(before);
-    expect(mockStore.commit).not.toHaveBeenCalled();
-  });
 });

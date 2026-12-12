@@ -180,7 +180,7 @@ export default defineComponent({
   ._label {
     display: inline;
     margin: 0 0.25em 0 0;
-    font-weight: var(--font-bold, 700);
+    font-weight: var(--font-bold);
 
     &::after {
       content: var(--gift-card-details-label-suffix, ":");
@@ -211,12 +211,12 @@ export default defineComponent({
   ._toggle {
     display: inline;
     margin: 0 0 0 0.25em;
-    padding: var(--spacer-2xs, 4px) 0;
+    padding: var(--spacer-2xs) 0;
     border: 0;
     background: none;
     color: var(--c-text);
     font: inherit;
-    font-weight: var(--font-medium, 500);
+    font-weight: var(--font-medium);
     text-decoration: underline;
     white-space: nowrap;
     cursor: pointer;
@@ -228,7 +228,7 @@ export default defineComponent({
   }
 
   ._upgrades {
-    margin: var(--spacer-2xs, 4px) 0 0;
+    margin: var(--spacer-2xs) 0 0;
     padding: 0;
     list-style: none;
 

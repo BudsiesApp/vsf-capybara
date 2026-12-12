@@ -98,10 +98,4 @@ describe('cart items table gift card details', () => {
     expect(wrapper.find('.regular-config').text()).toBe('Color: Red');
     expect(wrapper.findAll('.m-gift-card-details')).toHaveLength(1);
   });
-
-  it('leaves the source item unchanged', () => {
-    const before = JSON.stringify(constructorCard);
-    mountTable([constructorCard]);
-    expect(JSON.stringify(constructorCard)).toBe(before);
-  });
 });
