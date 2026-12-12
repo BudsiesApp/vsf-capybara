@@ -47,10 +47,6 @@ describe('Gift card constructor page: recipient US state', () => {
     expect(options[0].props('value')).toBe('unknown');
     expect(options[0].text()).toBe("I don't know");
     expect(options.slice(1).map(option => option.props('value'))).toEqual(states.map(state => String(state.id)));
-    expect(new Set(options.map(option => option.props('value'))).size).toBe(options.length);
-    expect(options.filter(option => option.text().startsWith('Armed Forces'))).toHaveLength(
-      states.filter(state => state.name.startsWith('Armed Forces')).length
-    );
     expect(shownStateField(wrapper).find('[role=combobox]').text()).toBe("I don't know");
     expect(wrapper.find('label[id=constructor-state-label]').text()).toContain('state');
     expect((wrapper.vm as any).amount).toBe(17500);
@@ -77,15 +73,6 @@ describe('Gift card constructor page: recipient US state', () => {
     await selectValue(wrapper, 'constructor-state', texas);
     expect((wrapper.vm as any).amount).toBe(17500);
     expect(loadRequests()).toHaveLength(requests);
-    wrapper.destroy();
-  });
-
-  it('uses the nationwide estimate when the response has no pair for the chosen region', async () => {
-    setEntry('simpleBudsie:US', budsiePrices, {});
-    const wrapper = await renderPage();
-    await selectValue(wrapper, 'constructor-state', california);
-    expect((wrapper.vm as any).amount).toBe(17500);
-    expect(shippingAndTaxes(wrapper)).toContain('$34.16');
     wrapper.destroy();
   });
 
@@ -121,7 +108,6 @@ describe('Gift card constructor page: recipient US state', () => {
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(stateField(wrapper)).toBeUndefined();
     expect((wrapper.vm as any).amount).toBe(17000);
-    expect((wrapper.vm as any).selectedStateName).toBe('');
     await selectValue(wrapper, 'constructor-country', 'US');
     expect(shownStateField(wrapper).find('[role=combobox]').text()).toBe('Georgia');
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');

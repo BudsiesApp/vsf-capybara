@@ -36,7 +36,7 @@ import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const usStates: { id: number; name: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
-export const unknownUsState = 'unknown';
+const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const kitSku = 'CreativityKit_bundle';
 const amountPresets = [50, 100, 150];

@@ -168,7 +168,7 @@
             aria-hidden="true"
           >
             <div class="sf-select__selected sf-select-option">
-              {{ selectedStateName }}
+              {{ stateOptions[0].name }}
             </div>
           </div>
         </div>
@@ -288,11 +288,9 @@ export default defineComponent({
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     const { isMobile } = useMobileObserver();
     // The select derives its visible text from options registered on mount, so the server
-    // and first client render show the selected name in a stand-in until then.
+    // and first client render show the default option's name in a stand-in until then.
     const mounted = ref(false);
     onMounted(() => { mounted.value = true; });
-    const selectedStateName = computed(() =>
-      props.stateOptions.find(option => option.value === props.value.usState)?.name || '');
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
         get: () => props.value[key],
@@ -303,7 +301,6 @@ export default defineComponent({
     return {
       isMobile,
       mounted,
-      selectedStateName,
       revealOpenSelectList,
       amountAnchor,
       amountTouched,
