@@ -269,11 +269,4 @@ export default defineComponent({
     --gift-card-details-zone-display: inline;
   }
 }
-
-// Phones keep the delivery line short, whatever width the container has.
-@media (max-width: 767px) {
-  .m-gift-card-details > * {
-    --gift-card-details-zone-display: none !important;
-  }
-}
 </style>
