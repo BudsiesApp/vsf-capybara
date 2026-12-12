@@ -15,6 +15,7 @@ import CartItem from 'core/modules/cart/types/CartItem';
 import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function';
 import { Currency, GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 import { getCustomizationSystemThumbnail } from 'src/modules/customization-system';
+import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { PriceHelper } from 'src/modules/shared';
 
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
@@ -70,6 +71,7 @@ export default {
           specialPrice: formattedPrice.special,
           regularPrice: formattedPrice.regular,
           customOptions: getCartItemOptions(cartItem),
+          giftCardDetails: getCartItemGiftCardDetails(cartItem),
           estimatedShipment: cartItem.extension_attributes?.estimated_shipment
         }
       });

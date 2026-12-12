@@ -40,8 +40,15 @@
         />
       </div>
 
-      <div class="_configuration">
+      <div class="_configuration" :class="{ '-gift-card': giftCardDetails }">
         <div class="_sections">
+          <m-gift-card-details
+            v-if="giftCardDetails"
+            :details="giftCardDetails"
+            mode="cart"
+            class="_gift-card-details"
+          />
+
           <m-expandable-section
             v-show="selectionsCount > 0"
             :initially-expanded="false"
@@ -142,6 +149,8 @@ import { useCartItemRemovableOptions } from 'theme/helpers/use-cart-item-removab
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import MCartLineCouponOffer from 'theme/components/molecules/m-cart-line-coupon-offer.vue';
 import MExpandableSection from 'theme/components/molecules/m-expandable-section.vue';
+import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
+import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
 import { getCartItemTitle } from 'theme/helpers/get-cart-item-title.function';
 
@@ -209,6 +218,7 @@ export default defineComponent({
     CartItemShipmentPromise,
     MCartLineCouponOffer,
     MExpandableSection,
+    MGiftCardDetails,
     SfImage,
     SfPrice,
     SfButton
@@ -303,6 +313,8 @@ export default defineComponent({
     );
 
     const productOptions = computed(() => getCartItemOptions(props.product));
+
+    const giftCardDetails = computed(() => getCartItemGiftCardDetails(props.product));
 
     const selectionsCount = computed<number>(() =>
       hasCustomizableProperties.value ? customizationGroupsCount.value : productOptions.value.length
@@ -444,6 +456,7 @@ export default defineComponent({
       cartItem,
       customizationGroups,
       formattedPrice,
+      giftCardDetails,
       hasCustomizableProperties,
       isCartSyncing,
       plushieName,
@@ -665,6 +678,10 @@ export default defineComponent({
     ._configuration,
     ._coupon-offer {
       max-width: 26rem;
+    }
+
+    ._configuration.-gift-card {
+      max-width: none;
     }
 
     ._action-button {
