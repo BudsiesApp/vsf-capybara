@@ -250,4 +250,30 @@ describe('Gift card constructor page: routing and server rendering', () => {
     wrapper.destroy();
     expect(Object.keys(mockEvents)).toHaveLength(0);
   });
+
+  it('keeps a sender name the guest typed when the session starts afterwards', async () => {
+    const wrapper = await renderPage();
+    await wrapper.find('#constructor-sender').setValue('Grandma');
+    mockEvents['session-after-started']();
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Grandma');
+    wrapper.destroy();
+  });
+
+  it('keeps an edited sender name on later session and auth events', async () => {
+    mockGetters['user/isLoggedIn'] = true;
+    mockGetters['persistedCustomerData/firstName'] = 'Sam';
+    mockGetters['persistedCustomerData/lastName'] = 'Example';
+    const wrapper = await renderPage();
+    await wrapper.find('#constructor-sender').setValue('Grandma Sam');
+    mockGetters['persistedCustomerData/firstName'] = 'Alex';
+    mockEvents['user-after-loggedin']();
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Grandma Sam');
+    mockGetters['user/isLoggedIn'] = false;
+    mockEvents['user-after-logout']();
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Grandma Sam');
+    wrapper.destroy();
+  });
 });
