@@ -173,6 +173,7 @@ import { SfButton, SfHeading } from '@storefront-ui/vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { emitPageRenderedEvent } from 'src/modules/shared';
+import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
 import { usesCardFormat } from 'src/modules/gift-card/helpers/card-text-fit';
 import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
 import GiftCardsHowItWorks from 'theme/components/gift-card-constructor/GiftCardsHowItWorks.vue';
@@ -188,9 +189,9 @@ import { useConstructorCopy } from 'theme/components/gift-card-constructor/use-c
 import { loadConstructorProducts, useConstructor } from 'theme/components/gift-card-constructor/use-constructor';
 
 const plushSkus = {
-  budsie: { bundle: 'CustomBudsie1_bundle', shipping: 'simpleBudsie' },
-  selfie: { bundle: 'CustomSelfie_bundle', shipping: 'simpleSelfie' },
-  commission: { bundle: 'specialtyCommission_bundle', shipping: 'specialtyCommission' }
+  budsie: { bundle: constructorBundleSkus.budsie, shipping: 'simpleBudsie' },
+  selfie: { bundle: constructorBundleSkus.selfie, shipping: 'simpleSelfie' },
+  commission: { bundle: constructorBundleSkus.commission, shipping: 'specialtyCommission' }
 };
 
 export default defineComponent({

@@ -14,6 +14,7 @@ import {
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
+import { constructorUpgradeNames } from 'src/modules/gift-card/helpers/constructor-labels';
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
   ConstructorProduct,
@@ -39,12 +40,12 @@ const kitSku = 'CreativityKit_bundle';
 const amountPresets = [50, 100, 150];
 const giftUpgradeCopy: Record<string, Record<string, { name: string, description: string }>> = {
   budsie: {
-    faux_furs: { name: 'Faux Fur Fabrics', description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
-    sneak_peek: { name: 'Sneak Peek + Design Guarantee', description: 'A preview photo before it’s finished, plus a few rounds of changes.' }
+    faux_furs: { name: constructorUpgradeNames.budsie.faux_furs, description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
+    sneak_peek: { name: constructorUpgradeNames.budsie.sneak_peek, description: 'A preview photo before it’s finished, plus a few rounds of changes.' }
   },
   selfie: {
-    sneak_peek: { name: 'Sneak Peek', description: "A preview photo before it's finished." },
-    recordable_voice: { name: 'Voice Recorder + Sewn-in Pouch', description: 'A recorded message they can play from a pouch inside their Selfie.' }
+    sneak_peek: { name: constructorUpgradeNames.selfie.sneak_peek, description: "A preview photo before it's finished." },
+    recordable_voice: { name: constructorUpgradeNames.selfie.recordable_voice, description: 'A recorded message they can play from a pouch inside their Selfie.' }
   }
 };
 export type PlushSkus = Record<ConstructorProduct, { bundle: string; shipping: string }>;
