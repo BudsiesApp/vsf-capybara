@@ -11,12 +11,12 @@ import {
 } from './page-fixtures';
 import Vue from 'vue';
 import ServerError from 'src/modules/shared/types/server-error';
-import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { CARD_FORMAT } from 'src/modules/gift-card/helpers/card-text-fit';
 
-jest.mock('theme/components/gift-card-constructor/christmas-glyphs', () => ({
-  ...jest.requireActual('theme/components/gift-card-constructor/christmas-glyphs'),
-  loadChristmasFonts: () => Promise.resolve(),
-  measureChristmasGlyph: () => 500
+jest.mock('theme/components/gift-card-constructor/card-glyphs', () => ({
+  ...jest.requireActual('theme/components/gift-card-constructor/card-glyphs'),
+  loadCardFonts: () => Promise.resolve(),
+  measureCardGlyph: () => 500
 }));
 
 describe('Gift card constructor page: cart payload', () => {
@@ -57,8 +57,8 @@ describe('Gift card constructor page: cart payload', () => {
           image_path: '/card.png',
           width: 580,
           height: 387,
-          render_profile: CHRISTMAS_RENDER_PROFILE,
-          elements: [{ name: 'message', pos_x: 300, pos_y: 100, width: 205, height: 56 }]
+          card_format: CARD_FORMAT,
+          elements: [{ name: 'message', pos_x: 300, pos_y: 100, width: 205, height: 56, font_family: 'MontserratMediumItalic', font_size: 26, line_height: 38, color: '#535353' }]
         }]
       }
     };

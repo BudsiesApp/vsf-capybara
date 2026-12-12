@@ -9,10 +9,10 @@ jest.mock('@vue-storefront/core/helpers', () => ({
 jest.mock('@vue-storefront/core/application-services', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
 
 let mockFontsLoaded: () => void = () => {};
-jest.mock('./christmas-glyphs', () => ({
-  loadChristmasFonts: () => new Promise<void>(resolve => { mockFontsLoaded = resolve; }),
-  measureChristmasGlyph: (family: string, char: string) => (char === '\n' ? 0 : 500),
-  christmasTextParts: jest.requireActual('./christmas-glyphs').christmasTextParts
+jest.mock('./card-glyphs', () => ({
+  loadCardFonts: () => new Promise<void>(resolve => { mockFontsLoaded = resolve; }),
+  measureCardGlyph: (family: string, char: string) => (char === '\n' ? 0 : 500),
+  cardTextParts: jest.requireActual('./card-glyphs').cardTextParts
 }));
 
 (global as any).ResizeObserver = class {
@@ -134,19 +134,22 @@ describe('indexed gift card preview', () => {
     }
   });
 
+  const style = (font_family: string, font_size: number, line_height: number, color: string) =>
+    ({ font_family, font_size, line_height, color });
   const christmasTemplate = () => adaptGiftCardImage({
     id: 61,
     title: 'Christmas 2026: Layout A OG',
     image_path: '/christmas.png',
     width: 580,
     height: 387,
-    render_profile: 'budsies-christmas-2026',
+    card_format: 'budsies-3x2-v1',
     elements: [
-      { name: 'to', pos_x: 40, pos_y: 60, width: 250, height: 40, custom_css: 'color: #fff; font-size: 12px' },
-      { name: 'message', pos_x: 40, pos_y: 110, width: 250, height: 120 },
-      { name: 'from', pos_x: 40, pos_y: 240, width: 250, height: 30 },
-      { name: 'balance', pos_x: 400, pos_y: 300, width: 120, height: 20 },
-      { name: 'code', pos_x: 400, pos_y: 330, width: 150, height: 20 }
+      { name: 'to', pos_x: 40, pos_y: 60, width: 250, height: 40, custom_css: 'padding:9px;font-size:12px', ...style('MontserratExtraBold', 52, 62, '#fff') },
+      { name: 'message', pos_x: 40, pos_y: 110, width: 250, height: 120, ...style('MontserratMediumItalic', 26, 38, '#535353') },
+      { name: 'from', pos_x: 40, pos_y: 240, width: 250, height: 30, ...style('MontserratSemiBold', 27, 38, '#535353') },
+      { name: 'balance', pos_x: 400, pos_y: 300, width: 120, height: 20, ...style('MontserratExtraBold', 25, 26, '#4D546C') },
+      { name: 'code', pos_x: 400, pos_y: 330, width: 150, height: 20, ...style('MontserratBold', 22, 28, '#4D546C') },
+      { name: 'title', pos_x: 0, pos_y: 0, width: 100, height: 20, custom_css: 'color:red' }
     ]
   } as any);
   const fieldTexts = (wrapper: ReturnType<typeof mount>) => wrapper.findAll('._field').wrappers.map(field =>
@@ -167,6 +170,12 @@ describe('indexed gift card preview', () => {
     expect(to.style.color).toBe('rgb(255, 255, 255)');
     expect(to.style.fontFamily).toBe('MontserratExtraBold');
     expect(to.style.fontSize).not.toBe('12px');
+    // Padding and rotation are fixed by the format, whatever the saved CSS says.
+    expect(to.style.padding).toBe('0px');
+    expect(to.style.transform).toBe('rotate(-1.1deg)');
+    expect((wrapper.findAll('._field').at(3).element as HTMLElement).style.transform).toBe('');
+    // Other saved elements are not drawn at all.
+    expect(wrapper.findAll('._field')).toHaveLength(5);
     wrapper.destroy();
   });
 

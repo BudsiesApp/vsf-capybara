@@ -90,7 +90,7 @@
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
           :submitting="submitting"
-          :christmas-card="christmasCard"
+          :is-card-format="isCardFormat"
           @submit="submit"
           @show-preview="showPreview"
         >
@@ -174,7 +174,7 @@ import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
-import { CHRISTMAS_RENDER_PROFILE } from 'src/modules/gift-card/helpers/christmas-text-fit';
+import { usesCardFormat } from 'src/modules/gift-card/helpers/card-text-fit';
 import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
 import GiftCardsHowItWorks from 'theme/components/gift-card-constructor/GiftCardsHowItWorks.vue';
 import GiftCardsReviews from 'theme/components/gift-card-constructor/GiftCardsReviews.vue';
@@ -288,8 +288,8 @@ export default defineComponent({
       }
     });
     onMounted(() => emitPageRenderedEvent());
-    const christmasCard = computed(() => state.selectedDesign.value?.renderProfile === CHRISTMAS_RENDER_PROFILE);
-    return { ...state, ...useConstructorCopy(state), christmasCard, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
+    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
