@@ -1,4 +1,5 @@
 <template>
+  <!-- eslint-disable vue/singleline-html-element-content-newline, vue/multiline-html-element-content-newline -->
   <div class="m-gift-card-details">
     <dl class="_list">
       <div v-if="details.recipientName || details.recipientEmail" class="_row">
