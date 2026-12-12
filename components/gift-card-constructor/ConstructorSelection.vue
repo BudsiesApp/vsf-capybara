@@ -143,24 +143,35 @@
           {{ $t('Recipient’s state (optional)') }}
         </label>
 
-        <SfSelect
-          v-model="usState"
-          name="constructor-state"
-          label-id="constructor-state-label"
-          class="_country sf-select--underlined"
-          :should-lock-scroll-on-open="isMobile"
-          @click.native.capture="revealOpenSelectList"
-          @keydown.native.enter.capture="revealOpenSelectList"
-          @keydown.native.space.capture="revealOpenSelectList"
-        >
-          <SfSelectOption
-            v-for="option in stateOptions"
-            :key="option.value"
-            :value="option.value"
+        <div class="_state-field">
+          <SfSelect
+            v-model="usState"
+            name="constructor-state"
+            label-id="constructor-state-label"
+            class="_country sf-select--underlined"
+            :should-lock-scroll-on-open="isMobile"
+            @click.native.capture="revealOpenSelectList"
+            @keydown.native.enter.capture="revealOpenSelectList"
+            @keydown.native.space.capture="revealOpenSelectList"
           >
-            {{ option.name }}
-          </SfSelectOption>
-        </SfSelect>
+            <SfSelectOption
+              v-for="option in stateOptions"
+              :key="option.value"
+              :value="option.value"
+            >
+              {{ option.name }}
+            </SfSelectOption>
+          </SfSelect>
+          <div
+            v-if="!mounted"
+            class="sf-select _country sf-select--underlined _state-initial"
+            aria-hidden="true"
+          >
+            <div class="sf-select__selected sf-select-option">
+              {{ selectedStateName }}
+            </div>
+          </div>
+        </div>
       </template>
 
       <div class="_shipping">
@@ -186,7 +197,7 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, PropType, ref, watch } from 'vue';
+import { computed, defineComponent, onMounted, PropType, ref, watch } from 'vue';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
@@ -276,6 +287,12 @@ export default defineComponent({
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     const { isMobile } = useMobileObserver();
+    // The select derives its visible text from options registered on mount, so the server
+    // and first client render show the selected name in a stand-in until then.
+    const mounted = ref(false);
+    onMounted(() => { mounted.value = true; });
+    const selectedStateName = computed(() =>
+      props.stateOptions.find(option => option.value === props.value.usState)?.name || '');
     function field<K extends keyof GiftSelection> (key: K) {
       return computed({
         get: () => props.value[key],
@@ -285,6 +302,8 @@ export default defineComponent({
 
     return {
       isMobile,
+      mounted,
+      selectedStateName,
       revealOpenSelectList,
       amountAnchor,
       amountTouched,
@@ -562,6 +581,17 @@ $stepper-sign-weight: 2px;
     ::v-deep .sf-select__error-message {
       display: none;
     }
+  }
+
+  ._state-field {
+    position: relative;
+  }
+
+  ._state-initial {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-bottom: 0;
   }
 
   ._state-label {
