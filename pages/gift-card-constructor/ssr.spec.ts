@@ -276,4 +276,32 @@ describe('Gift card constructor page: routing and server rendering', () => {
     expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Grandma Sam');
     wrapper.destroy();
   });
+
+  it('keeps a typed name equal to the account name after login and logout', async () => {
+    mockGetters['persistedCustomerData/firstName'] = 'Sam';
+    mockGetters['persistedCustomerData/lastName'] = 'Example';
+    const wrapper = await renderPage();
+    await wrapper.find('#constructor-sender').setValue('Sam Example');
+    mockGetters['user/isLoggedIn'] = true;
+    mockEvents['user-after-loggedin']();
+    await Vue.nextTick();
+    mockGetters['user/isLoggedIn'] = false;
+    mockEvents['user-after-logout']();
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Sam Example');
+    wrapper.destroy();
+  });
+
+  it('fills a cleared sender field with the account name on the next login', async () => {
+    mockGetters['user/isLoggedIn'] = true;
+    mockGetters['persistedCustomerData/firstName'] = 'Sam';
+    mockGetters['persistedCustomerData/lastName'] = 'Example';
+    const wrapper = await renderPage();
+    await wrapper.find('#constructor-sender').setValue('');
+    mockGetters['persistedCustomerData/firstName'] = 'Alex';
+    mockEvents['user-after-loggedin']();
+    await Vue.nextTick();
+    expect((wrapper.find('#constructor-sender').element as HTMLInputElement).value).toBe('Alex Example');
+    wrapper.destroy();
+  });
 });
