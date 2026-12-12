@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { useConstructor } from './use-constructor';
+import { constructorPlushNames } from 'src/modules/gift-card/helpers/constructor-labels';
 import { countryPhrases } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
@@ -22,7 +23,8 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     if (state.plush.value === 'commission') {
       return t(quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', { quantity });
     }
-    const plush = state.plush.value === 'budsie' ? (quantity > 1 ? 'Budsies' : 'Budsie') : (quantity > 1 ? 'Selfies' : 'Selfie');
+    const names = constructorPlushNames[state.plush.value];
+    const plush = quantity > 1 ? names.many : names.one;
     return t(state.upgradesEnabled.value ? '{quantity} {plush} · popular upgrades' : '{quantity} {plush} · no upgrades', { quantity, plush });
   });
   const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: countryPhrase.value }));
