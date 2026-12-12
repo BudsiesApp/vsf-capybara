@@ -2,9 +2,7 @@
   <div class="m-gift-card-details">
     <dl class="_list">
       <div v-if="details.recipientName || details.recipientEmail" class="_row">
-        <dt class="_label">
-          {{ $t('To') }}
-        </dt>
+        <dt class="_label">{{ $t('To') }}</dt>
         <dd class="_value">
           {{ details.recipientName }}
           <span v-if="details.recipientEmail" class="_email">{{ details.recipientEmail }}</span>
@@ -12,27 +10,21 @@
       </div>
 
       <div v-if="isCart && details.senderName" class="_row">
-        <dt class="_label">
-          {{ $t('From') }}
-        </dt>
+        <dt class="_label">{{ $t('From') }}</dt>
         <dd class="_value">
           {{ details.senderName }}
         </dd>
       </div>
 
       <div class="_row">
-        <dt class="_label">
-          {{ $t('Delivery') }}
-        </dt>
+        <dt class="_label">{{ $t('Delivery') }}</dt>
         <dd class="_value">
-          {{ deliveryText }}<span v-if="zoneName" class="_zone"> · {{ zoneName }}</span>
+          {{ deliveryText }} <span v-if="zoneName" class="_zone">· {{ zoneName }}</span>
         </dd>
       </div>
 
       <div v-if="coverageText" class="_row">
-        <dt class="_label">
-          {{ $t('Covers') }}
-        </dt>
+        <dt class="_label">{{ $t('Covers') }}</dt>
         <dd class="_value">
           {{ coverageText }}
           <ul v-if="isCart && upgrades.length" class="_upgrades">
@@ -47,11 +39,9 @@
       </div>
 
       <div v-if="isCart && details.message" class="_row">
-        <dt class="_label">
-          {{ $t('Message') }}
-        </dt>
+        <dt class="_label">{{ $t('Message') }}</dt>
         <dd class="_value _message" :class="{ '-expanded': isExpanded }">
-          {{ messageText }}
+          <span class="_message-text">{{ messageText }}</span>
           <button
             v-if="messagePreview"
             type="button"
@@ -213,7 +203,7 @@ export default defineComponent({
     white-space: nowrap;
   }
 
-  ._message {
+  ._message-text {
     white-space: pre-line;
   }
 
@@ -273,8 +263,8 @@ export default defineComponent({
   }
 }
 
-// Room for the saved time zone after the date.
-@container gift-card-details (min-width: 22rem) {
+// Room for the saved time zone after the longest date on the same line.
+@container gift-card-details (min-width: 32rem) {
   .m-gift-card-details > * {
     --gift-card-details-zone-display: inline;
   }

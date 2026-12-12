@@ -40,7 +40,7 @@
         />
       </div>
 
-      <div class="_configuration">
+      <div class="_configuration" :class="{ '-gift-card': giftCardDetails }">
         <div class="_sections">
           <m-gift-card-details
             v-if="giftCardDetails"
@@ -678,6 +678,10 @@ export default defineComponent({
     ._configuration,
     ._coupon-offer {
       max-width: 26rem;
+    }
+
+    ._configuration.-gift-card {
+      max-width: none;
     }
 
     ._action-button {
