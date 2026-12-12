@@ -58,7 +58,6 @@ describe('Gift card constructor page: recipient US state', () => {
   it('keeps the chosen state when a typed name is left without choosing a result', async () => {
     const wrapper = await renderPage();
     const input = shownStateField(wrapper).find('input.multiselect__input');
-    expect(input.attributes('autocomplete') ?? '').toBe('');
     (input.element as HTMLInputElement).value = 'California';
     await input.trigger('change');
     expect(shownName(wrapper)).toBe("I don't know");

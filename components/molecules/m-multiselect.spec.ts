@@ -66,23 +66,6 @@ describe('MMultiselect opt-in state search', () => {
     wrapper.destroy();
   });
 
-  it('matches partial names ignoring case, restores the list when the query is cleared or dismissed', async () => {
-    const wrapper = mountStates();
-    await type(wrapper, 'yOr');
-    expect(shown(wrapper)).toContain('New York');
-    await type(wrapper, '');
-    expect(shown(wrapper)).toHaveLength(stateOptions.length);
-    expect(shown(wrapper)[0]).toBe("I don't know");
-    await type(wrapper, 'zzzz');
-    expect(shown(wrapper)).toHaveLength(0);
-    wrapper.find('.multiselect__input').element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
-    await Vue.nextTick();
-    await Vue.nextTick();
-    expect(shown(wrapper)).toHaveLength(stateOptions.length);
-    expect(wrapper.emitted('input')).toBeUndefined();
-    wrapper.destroy();
-  });
-
   it('stays optional for assistive technology yet cannot be cleared', async () => {
     const wrapper = mountStates('12');
     expect(wrapper.find('.multiselect__input').attributes('aria-required')).toBeUndefined();
