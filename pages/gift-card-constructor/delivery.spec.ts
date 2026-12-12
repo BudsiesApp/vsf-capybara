@@ -255,11 +255,13 @@ describe('Gift card constructor page: delivery and personalization', () => {
   });
 
   it('keeps date delivery available outside the Christmas window', async () => {
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({ ...mockSettings, deliveryTime: '13:30' });
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2027-01-02T12:00:00Z'));
     const wrapper = await renderPage();
     try {
       await wrapper.find('[data-next]').trigger('click');
       expect(wrapper.find('input[name=delivery][value=christmas]').exists()).toBe(false);
+      expect(wrapper.find('.constructor-delivery').text()).toContain('Pick a date (sends at 1:30pm)');
       expect((wrapper.find('input[name=delivery][value=now]').element as HTMLInputElement).checked).toBe(true);
       await chooseRadio(wrapper, 'delivery', 'date');
       await selectValue(wrapper, 'constructor-timezone', 'America/New_York');
@@ -291,7 +293,7 @@ describe('Gift card constructor page: delivery and personalization', () => {
     ).toEqual(mockSettings.timezones.map(zone => [zone.value, zone.label]));
     const delivery = wrapper.find('.constructor-delivery');
     expect(delivery.findAll('._option ._name').wrappers.map(name => name.text())).toEqual([
-      'Right after checkout', 'Christmas morning (Dec 25, 7am)', 'Pick a date'
+      'Right after checkout', 'Christmas morning (Dec 25, 7am)', 'Pick a date (sends at 7am)'
     ]);
     expect(delivery.text()).toContain('When should they get it?');
     expect(delivery.text()).toContain('Their time zone');
@@ -306,7 +308,28 @@ describe('Gift card constructor page: delivery and personalization', () => {
     wrapper.destroy();
   });
 
-  it('marks the detected browser zone and labels the mobile actions', async () => {
+  it('shows readable cities while keeping the original scheduling identifiers', async () => {
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
+      ...mockSettings,
+      timezones: [
+        { value: 'America/New_York', label: 'Eastern Standard Time (America/New_York)' },
+        { value: 'America/Argentina/Buenos_Aires', label: 'Argentina Standard Time (America/Argentina/Buenos_Aires)' },
+        { value: 'UTC', label: 'Coordinated Universal Time (UTC)' }
+      ]
+    });
+    const wrapper = await renderPage();
+    await wrapper.find('[data-next]').trigger('click');
+    await chooseRadio(wrapper, 'delivery', 'date');
+    const options = selectField(wrapper, 'constructor-timezone')?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
+    expect(options.map(option => [option.props('value'), option.text()])).toEqual([
+      ['America/New_York', 'Eastern Time (New York)'],
+      ['America/Argentina/Buenos_Aires', 'Argentina Time (Buenos Aires)'],
+      ['UTC', 'Coordinated Universal Time (UTC)']
+    ]);
+    wrapper.destroy();
+  });
+
+  it('keeps custom time zone labels and labels the mobile actions', async () => {
     const browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
       ...mockSettings,
@@ -320,7 +343,7 @@ describe('Gift card constructor page: delivery and personalization', () => {
     expect(wrapper.find('._mobile-bar button').text()).toBe('Add to Cart');
     await chooseRadio(wrapper, 'delivery', 'christmas');
     const options = selectField(wrapper, 'constructor-timezone')?.findAllComponents({ name: 'SfSelectOption' }).wrappers || [];
-    expect(options.map(option => option.text())).toEqual(['India time', 'Eastern time', 'Browser time · detected']);
+    expect(options.map(option => option.text())).toEqual(['India time', 'Eastern time', 'Browser time']);
     wrapper.destroy();
   });
 

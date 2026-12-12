@@ -50,6 +50,15 @@ const giftUpgradeCopy: Record<string, Record<string, { name: string, description
 };
 export type PlushSkus = Record<ConstructorProduct, { bundle: string; shipping: string }>;
 
+function displayTimezone ({ value, label }: ConstructorTimezoneOption): ConstructorTimezoneOption {
+  const suffix = ` (${value})`;
+  if (!label.endsWith(suffix)) return { value, label };
+
+  const name = label.slice(0, -suffix.length).replace(/ Standard Time$/, ' Time');
+  const city = value.slice(value.lastIndexOf('/') + 1).replace(/_/g, ' ');
+  return { value, label: `${name} (${city})` };
+}
+
 export async function loadConstructorProducts (store: any, plushSkus: PlushSkus): Promise<void> {
   const skus = [
     ...new Set([giftCardSku, kitSku, ...Object.values(plushSkus).map(skus => skus.bundle), ...Object.values(constructorUpgradeSkus).flat()])
@@ -83,7 +92,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const constructorTimezoneOptions = computed(() => {
     const settings = giftCardSettings.value;
     if (!settings || !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.deliveryTime || '')) return [];
-    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value));
+    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value)).map(displayTimezone);
   });
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
@@ -94,7 +103,6 @@ export function useConstructor (plushSkus: PlushSkus) {
   const kitAvailable = ref(false);
   watch(delivery, () => { christmasError.value = false; });
   const timezone = ref('');
-  const detectedTimezone = ref('');
   const deliveryTime = computed(() =>
     constructorTimezoneOptions.value.length ? formatConstructorDeliveryTime(giftCardSettings.value.deliveryTime) : '');
   const submitting = ref(false);
@@ -228,7 +236,6 @@ export function useConstructor (plushSkus: PlushSkus) {
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
     );
-    detectedTimezone.value = timezone.value;
     kitAvailable.value = creativityKitInSeason(new Date());
   });
   onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
@@ -325,7 +332,6 @@ export function useConstructor (plushSkus: PlushSkus) {
     kitAvailable,
     kitImage,
     timezone,
-    detectedTimezone,
     submitting,
     item,
     cardProduct,

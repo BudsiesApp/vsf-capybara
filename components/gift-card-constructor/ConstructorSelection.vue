@@ -9,12 +9,7 @@
       />
 
       <p class="_help">
-        <span class="desktop-only">
-          {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the gift card value, and it works on anything at budsies.com.') }}
-        </span>
-        <span class="mobile-only">
-          {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the value, and it works on anything at budsies.com.') }}
-        </span>
+        {{ $t('No drawing needed yet — that’s the fun part for later. We’ll work out the gift card value, and it works on anything at budsies.com.') }}
       </p>
 
       <div

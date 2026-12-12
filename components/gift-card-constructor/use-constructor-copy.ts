@@ -39,26 +39,22 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   });
   const name = computed(() => state.recipient.value.trim());
   const recipientCopy = computed(() => {
-    const value = state.formattedAmount.value;
     if (!name.value) {
       return {
         deliveryHeading: t('When should they get it?'),
         timezoneLabel: t('Their time zone'),
         timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if they live somewhere else.'),
-        balance: t('They get the full balance — any leftover can be spent on anything at budsies.com.'),
-        balanceWithValue: t('They get the full {value} balance — any leftover can be spent on anything at budsies.com.', { value })
+        balance: t('They get the full balance — any leftover can be spent on anything at budsies.com.')
       };
     }
-    const values = { name: name.value, value };
+    const values = { name: name.value };
     return {
       deliveryHeading: t('When should {name} get it?', values),
       timezoneLabel: t('{name}\'s time zone', values),
       timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if {name} lives somewhere else.', values),
-      balance: t('{name} gets the full balance — any leftover can be spent on anything at budsies.com.', values),
-      balanceWithValue: t('{name} gets the full {value} balance — any leftover can be spent on anything at budsies.com.', values)
+      balance: t('{name} gets the full balance — any leftover can be spent on anything at budsies.com.', values)
     };
   });
-  const deliveryLabel = computed(() => t('Christmas morning (Dec 25, {time})', { time: state.deliveryTime.value }));
   return {
     stepTitle,
     countryName,
@@ -66,7 +62,6 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     shippingLabel,
     valueExplanation,
     messagePlaceholder,
-    recipientCopy,
-    deliveryLabel
+    recipientCopy
   };
 }

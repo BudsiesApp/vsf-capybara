@@ -52,15 +52,16 @@ export default defineComponent({
 $review-star: #f5b301;
 
 .gift-cards-reviews {
-  max-width: $constructor-max-width;
-  margin: 0 auto;
-  padding: 5rem var(--spacer-base) 1.5rem;
+  padding: 5rem 0 1.5rem;
 
   ._header {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     gap: var(--spacer-sm);
+    max-width: $constructor-max-width;
+    margin: 0 auto;
+    padding: 0 var(--spacer-base);
   }
 
   ._title {
@@ -114,6 +115,20 @@ $review-star: #f5b301;
     ._rating,
     ._all-reviews {
       font-size: 0.9375rem;
+    }
+  }
+
+  // Fera shows one review below 576px. Only that review should size the row.
+  @media (max-width: 575px) {
+    padding-bottom: 0;
+
+    ._carousel {
+      margin-top: 0;
+
+      ::v-deep .fera-slider-slides:has(.glide__slide--active) > .fera-slider-slide:not(.glide__slide--active) {
+        contain: size;
+        align-self: stretch;
+      }
     }
   }
 }

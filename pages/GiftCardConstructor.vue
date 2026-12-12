@@ -10,21 +10,18 @@
               <svg v-if="step === 2" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
               <template v-else>1</template>
             </span>
-            <span class="desktop-only">{{ $t('Build your gift') }}</span>
-            <span class="mobile-only">{{ $t('Build') }}</span>
+            <span class="_step-label">{{ $t('Build your gift') }}</span>
           </li>
           <li class="_step-line" aria-hidden="true" />
           <li class="_step" :class="{ '-active': step === 2 }" :aria-current="step === 2 ? 'step' : undefined">
             <span class="_step-circle" aria-hidden="true">2</span>
-            <span class="desktop-only">{{ $t('Personalize & send') }}</span>
-            <span class="mobile-only">{{ $t('Personalize') }}</span>
+            <span class="_step-label">{{ $t('Personalize & send') }}</span>
           </li>
         </ol>
 
         <div class="_title-row">
           <button v-if="step === 2" type="button" class="_back" @click="step = 1">
-            <span class="desktop-only">{{ $t('← Back to step 1') }}</span>
-            <span class="mobile-only">{{ $t('← Back') }}</span>
+            {{ $t('← Back to step 1') }}
           </button>
           <SfHeading
             class="_step-title sf-heading--no-underline"
@@ -82,10 +79,9 @@
           v-model="personalization"
           class="_fields"
           :timezone-options="constructorTimezoneOptions"
-          :detected-timezone="detectedTimezone"
           :christmas-available="christmasAvailable"
           :christmas-error="christmasError"
-          :delivery-label="deliveryLabel"
+          :delivery-time="deliveryTime"
           :recipient-copy="recipientCopy"
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
@@ -100,7 +96,6 @@
               :recap="giftRecap"
               :amount="formattedAmount"
               :balance="recipientCopy.balance"
-              :balance-with-value="recipientCopy.balanceWithValue"
               @edit="step = 1"
             />
           </template>
@@ -136,11 +131,8 @@
           <h2 class="_kit-title">
             {{ $t('Want something to unwrap under the tree?') }}
           </h2>
-          <p class="_kit-text desktop-only">
+          <p class="_kit-text">
             {{ $t('Our Creativity Kit gift box comes with crayons, a sketchpad, a storybook and a Budsie voucher — and still ships in time for Christmas (US).') }}
-          </p>
-          <p class="_kit-text mobile-only">
-            {{ $t('Creativity Kit gift box: crayons, sketchpad, storybook + a Budsie voucher. Ships in time for Christmas (US).') }}
           </p>
           <router-link class="_kit-link" :to="localizedRoute('/gift-box/')">
             {{ $t('Shop the Creativity Kit →') }}
@@ -508,10 +500,6 @@ $mobile-bar-height: 5rem;
     // The fixed bar's clearance follows all page content, so sections keep their own spacing.
     padding-bottom: $mobile-bar-height;
 
-    &.-step2 ._section {
-      display: none;
-    }
-
     ._constructor {
       gap: var(--spacer-lg);
       padding: var(--spacer-lg) var(--spacer-base);
@@ -532,7 +520,12 @@ $mobile-bar-height: 5rem;
       font-size: 0.875rem;
     }
 
+    ._step-label {
+      max-width: 5.25rem;
+    }
+
     ._step-circle {
+      flex: none;
       width: $step-circle-mobile-size;
       height: $step-circle-mobile-size;
       font-size: 0.875rem;
@@ -574,7 +567,6 @@ $mobile-bar-height: 5rem;
     }
 
     ._kit {
-      align-items: flex-start;
       gap: 0.875rem;
       padding: 0.875rem;
     }

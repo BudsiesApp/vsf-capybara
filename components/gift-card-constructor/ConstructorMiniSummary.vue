@@ -16,14 +16,13 @@
       </button>
     </p>
 
-    <div class="_value desktop-only">
+    <div class="_value">
       <span>{{ $t('Gift card value') }}</span>
       <strong class="_value-amount">{{ amount }}</strong>
     </div>
 
     <p class="_balance">
-      <span class="desktop-only">{{ balance }}</span>
-      <span class="mobile-only">{{ balanceWithValue }}</span>
+      {{ balance }}
     </p>
   </div>
 </template>
@@ -43,10 +42,6 @@ export default defineComponent({
       required: true
     },
     balance: {
-      type: String,
-      required: true
-    },
-    balanceWithValue: {
       type: String,
       required: true
     }
@@ -117,6 +112,14 @@ export default defineComponent({
     gap: var(--spacer-base);
     padding-top: 0;
     border-top: 0;
+
+    ._value {
+      font-size: 0.875rem;
+    }
+
+    ._value-amount {
+      font-size: 1.375rem;
+    }
   }
 }
 </style>
