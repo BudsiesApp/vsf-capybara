@@ -201,13 +201,18 @@ export function useConstructor (plushSkus: PlushSkus) {
   const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
+  // A name the buyer typed or edited is theirs; only an empty field or an untouched prefill follows the session.
+  let prefilledSender = '';
   const updateSender = () => {
+    const current = sender.value.trim();
+    if (current && current !== prefilledSender) return;
     sender.value = store.getters['user/isLoggedIn']
       ? [store.getters[PERSISTED_CUSTOMER_FIRST_NAME], store.getters[PERSISTED_CUSTOMER_LAST_NAME]]
           .filter(Boolean)
           .join(' ')
           .trim()
       : '';
+    prefilledSender = sender.value;
   };
   const events = ['session-after-started', 'user-after-loggedin', 'user-after-logout'];
   onMounted(() => {
