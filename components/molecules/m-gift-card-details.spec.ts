@@ -95,7 +95,7 @@ describe('gift card details', () => {
     translations = {
       To: 'Para', From: 'De', Delivery: 'Entrega', Covers: 'Cubre', Message: 'Mensaje', Budsies: 'Budsies ES',
       '{quantity} {plush}': '{quantity} {plush}', 'shipping to {country}': 'envío a {country}',
-      'Right after checkout': 'Justo después de pagar', 'Faux Fur Fabrics': 'Telas de pelo sintético', Canada: 'Canadá',
+      'Right after checkout': 'Justo después de pagar', 'Faux Fur Fabrics': 'Telas de pelo sintético', Canada: 'Canadá', 'the United States': 'los Estados Unidos',
       Emma: 'TRANSLATED'
     };
     const wrapper = render({}, 'cart', budsies);
@@ -104,6 +104,8 @@ describe('gift card details', () => {
       .forEach(label => expect(text).toContain(label));
     expect(text).toContain('Emma');
     expect(text).not.toContain('TRANSLATED');
+    expect(render({}, 'checkout', makeBuilderChoices(constructorBundleSkus.selfie, 1, [], 'US')).text())
+      .toContain('1 Selfie · envío a los Estados Unidos');
   });
 
   describe('long message', () => {
