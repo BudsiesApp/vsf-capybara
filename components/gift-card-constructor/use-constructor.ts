@@ -14,6 +14,7 @@ import {
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
+import { constructorUpgradeNames } from 'src/modules/gift-card/helpers/constructor-labels';
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
   ConstructorProduct,
@@ -34,20 +35,31 @@ import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardSt
 import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
+const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
+const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const kitSku = 'CreativityKit_bundle';
 const amountPresets = [50, 100, 150];
 const giftUpgradeCopy: Record<string, Record<string, { name: string, description: string }>> = {
   budsie: {
-    faux_furs: { name: 'Faux Fur Fabrics', description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
-    sneak_peek: { name: 'Sneak Peek + Design Guarantee', description: 'A preview photo before it’s finished, plus a few rounds of changes.' }
+    faux_furs: { name: constructorUpgradeNames.budsie.faux_furs, description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
+    sneak_peek: { name: constructorUpgradeNames.budsie.sneak_peek, description: 'A preview photo before it’s finished, plus a few rounds of changes.' }
   },
   selfie: {
-    sneak_peek: { name: 'Sneak Peek', description: "A preview photo before it's finished." },
-    recordable_voice: { name: 'Voice Recorder + Sewn-in Pouch', description: 'A recorded message they can play from a pouch inside their Selfie.' }
+    sneak_peek: { name: constructorUpgradeNames.selfie.sneak_peek, description: "A preview photo before it's finished." },
+    recordable_voice: { name: constructorUpgradeNames.selfie.recordable_voice, description: 'A recorded message they can play from a pouch inside their Selfie.' }
   }
 };
 export type PlushSkus = Record<ConstructorProduct, { bundle: string; shipping: string }>;
+
+function displayTimezone ({ value, label }: ConstructorTimezoneOption): ConstructorTimezoneOption {
+  const suffix = ` (${value})`;
+  if (!label.endsWith(suffix)) return { value, label };
+
+  const name = label.slice(0, -suffix.length).replace(/ Standard Time$/, ' Time');
+  const city = value.slice(value.lastIndexOf('/') + 1).replace(/_/g, ' ');
+  return { value, label: `${name} (${city})` };
+}
 
 export async function loadConstructorProducts (store: any, plushSkus: PlushSkus): Promise<void> {
   const skus = [
@@ -66,6 +78,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const plush = ref<ConstructorProduct>('budsie');
   const quantity = ref(1);
   const country = ref('US');
+  const usState = ref(unknownUsState);
   const upgradesEnabled = ref(false);
   const amountChoice = ref('');
   const customAmount = ref('');
@@ -82,7 +95,7 @@ export function useConstructor (plushSkus: PlushSkus) {
   const constructorTimezoneOptions = computed(() => {
     const settings = giftCardSettings.value;
     if (!settings || !/^([01]\d|2[0-3]):[0-5]\d$/.test(settings.deliveryTime || '')) return [];
-    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value));
+    return (settings.timezones || []).filter(zone => canonicalTimezone(zone.value)).map(displayTimezone);
   });
   const delivery = ref<'now' | 'christmas' | 'date'>('now');
   const deliveryDate = ref('');
@@ -93,7 +106,6 @@ export function useConstructor (plushSkus: PlushSkus) {
   const kitAvailable = ref(false);
   watch(delivery, () => { christmasError.value = false; });
   const timezone = ref('');
-  const detectedTimezone = ref('');
   const deliveryTime = computed(() =>
     constructorTimezoneOptions.value.length ? formatConstructorDeliveryTime(giftCardSettings.value.deliveryTime) : '');
   const submitting = ref(false);
@@ -111,6 +123,12 @@ export function useConstructor (plushSkus: PlushSkus) {
     adaptConstructorProduct(kind, products.value[plushSkus[kind].bundle], products.value, prices.value);
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
+  const productionWeeks = computed(() => {
+    const budsie = products.value[plushSkus.budsie.bundle]?.turnaround_time;
+    const selfie = products.value[plushSkus.selfie.bundle]?.turnaround_time;
+    if (!budsie || !selfie) return null;
+    return { budsie: Math.ceil(budsie / 7), selfie: Math.ceil(selfie / 7) };
+  });
   // The kit bundle has no base image; its product page shows the first gallery image.
   const kitImage = computed(() => {
     const kit = products.value[kitSku];
@@ -148,13 +166,24 @@ export function useConstructor (plushSkus: PlushSkus) {
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
+  const showUsState = computed(() => !amountChoice.value && country.value === 'US');
+  const stateOptions: { value: string; name: string; code?: string }[] = [
+    { value: unknownUsState, name: translate('I don\'t know') },
+    ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
+  ];
+  const selectedStateName = computed(() =>
+    showUsState.value && usState.value !== unknownUsState
+      ? stateOptions.find(option => option.value === usState.value)?.name || ''
+      : '');
   const valuation = computed(() => {
     const entry = ratesEntry.value;
     if (!item.value || !entry || entry.status !== 'loaded') return undefined;
     const shipping = entry.rates.prices[quantity.value];
     if (shipping === null) return undefined;
+    const regionRates = selectedStateName.value ? entry.rates.regionTaxRates[Number(usState.value)] : undefined;
+    const taxRates = regionRates || entry.rates;
     return constructorValuation(item.value, quantity.value, upgradesEnabled.value, shipping,
-      entry.rates.goodsTaxRate, entry.rates.shippingTaxRate);
+      taxRates.goodsTaxRate, taxRates.shippingTaxRate);
   });
   const amount = computed(() => amountChoice.value
     ? (amountError.value ? undefined : selectedAmount.value * 100)
@@ -179,10 +208,11 @@ export function useConstructor (plushSkus: PlushSkus) {
       return {
         id,
         name: id === 'budsie' ? 'Budsie' : id === 'selfie' ? 'Selfie' : translate('Specialty Commission'),
-        caption: id === 'commission' ? '' : translate(id === 'budsie' ? 'from a drawing' : 'from a photo'),
+        caption: id === 'commission'
+          ? translate('For original characters, detailed illustrations, and complex designs.')
+          : translate(id === 'budsie' ? 'A custom plushie from a drawing' : 'A custom plushie from a photo'),
         image: catalogItem?.product.image ? plushThumbnail(catalogItem.product.image) : undefined,
-        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined,
-        wholePrice: catalogItem ? formatWhole(finalPrice(catalogItem.price)) : undefined
+        price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
       };
     })
   );
@@ -198,7 +228,7 @@ export function useConstructor (plushSkus: PlushSkus) {
       };
     })
   );
-  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, upgradesEnabled,
+  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, plush, country, selectedStateName, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
   // A name the buyer typed or edited is theirs; only an empty field or an untouched prefill follows the session.
@@ -232,7 +262,6 @@ export function useConstructor (plushSkus: PlushSkus) {
       constructorTimezoneOptions.value,
       Intl.DateTimeFormat().resolvedOptions().timeZone
     );
-    detectedTimezone.value = timezone.value;
     kitAvailable.value = creativityKitInSeason(new Date());
   });
   onBeforeUnmount(() => events.forEach(event => EventBus.$off(event, updateSender)));
@@ -305,11 +334,16 @@ export function useConstructor (plushSkus: PlushSkus) {
 
   return {
     step,
+    productionWeeks,
     seasonYear,
     christmasError,
     plush,
     quantity,
     country,
+    usState,
+    showUsState,
+    stateOptions,
+    selectedStateName,
     upgradesEnabled,
     amountChoice,
     customAmount,
@@ -329,7 +363,6 @@ export function useConstructor (plushSkus: PlushSkus) {
     kitAvailable,
     kitImage,
     timezone,
-    detectedTimezone,
     submitting,
     item,
     cardProduct,

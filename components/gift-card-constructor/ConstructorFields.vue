@@ -96,8 +96,7 @@
 
     <label class="_checkbox">
       <input v-model="emailToMe" type="checkbox">
-      <span class="desktop-only">{{ $t("Email it to me instead — I'll give it in person") }}</span>
-      <span class="mobile-only">{{ $t("Email it to me — I'll give it in person") }}</span>
+      <span>{{ $t('Email it to me instead — I’ll give it in person') }}</span>
     </label>
 
     <validation-provider
@@ -173,11 +172,10 @@
       <constructor-delivery
         :value="value"
         :timezone-options="timezoneOptions"
-        :detected-timezone="detectedTimezone"
         :christmas-available="christmasAvailable"
         :date-error="dateError"
         :christmas-error="christmasError"
-        :delivery-label="deliveryLabel"
+        :delivery-time="deliveryTime"
         :heading="recipientCopy.deliveryHeading"
         :timezone-label="recipientCopy.timezoneLabel"
         :timezone-help="recipientCopy.timezoneHelp"
@@ -246,11 +244,10 @@ export default defineComponent({
       default: true
     },
     christmasError: { type: Boolean, default: false },
-    deliveryLabel: {
+    deliveryTime: {
       type: String,
       required: true
     },
-    detectedTimezone: { type: String, default: '' },
     recipientCopy: {
       type: Object as PropType<{ deliveryHeading: string, timezoneLabel: string, timezoneHelp: string }>,
       required: true

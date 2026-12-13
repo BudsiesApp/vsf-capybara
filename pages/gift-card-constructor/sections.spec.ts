@@ -25,7 +25,7 @@ describe('Gift card constructor page: marketing sections', () => {
     wrapper.destroy();
   });
 
-  it('answers the six gift card questions in an accordion, ending with a Contact Us link', async () => {
+  it('shows product turnaround in weeks and the gift card terms before the Contact Us link', async () => {
     const wrapper = await renderPage();
     const questions = wrapper.findAll('.gift-cards-faq .m-expandable-section');
     expect(questions.wrappers.map(question => question.find('h3').text())).toEqual([
@@ -34,15 +34,17 @@ describe('Gift card constructor page: marketing sections', () => {
       'What if prices change before it’s used?',
       'What happens to any leftover balance?',
       'Is there a fee? What’s the fine print?',
+      'How long does it take to make a Budsie or Selfie after the artwork is submitted?',
       'Have additional questions?'
     ]);
     expect(questions.at(0).text()).toContain('By email, right after checkout, on Christmas morning, or on a date you pick.');
-    expect(questions.at(4).text()).toContain('No fees, and the card doesn\'t expire.');
+    expect(questions.at(4).text()).toContain('Gift cards remain valid for 5 years after the purchase date.');
+    expect(questions.at(5).text()).toContain('about 8 weeks to make a Budsie and 10 weeks to make a Selfie');
     const trigger = questions.at(0).find('button');
     expect(trigger.attributes('aria-expanded')).toBe('false');
     await trigger.trigger('click');
     expect(trigger.attributes('aria-expanded')).toBe('true');
-    const contact = questions.at(5).find('a');
+    const contact = questions.at(6).find('a');
     expect(contact.text()).toBe('Contact Us');
     expect(contact.attributes()).toMatchObject({ href: 'https://support.budsies.com/support/home', target: '_blank', rel: 'noopener' });
     wrapper.destroy();

@@ -15,6 +15,18 @@
       <p>{{ $t(item.answer) }}</p>
     </MExpandableSection>
     <MExpandableSection
+      v-if="productionWeeks"
+      class="_question"
+      title-tag="h3"
+      :title="$t('How long does it take to make a Budsie or Selfie after the artwork is submitted?').toString()"
+    >
+      <p>
+        {{ productionWeeks.budsie === productionWeeks.selfie
+          ? $t('Once we receive the drawing or photo, it takes about {weeks} weeks to make a Budsie or Selfie. Shipping time is extra.', { weeks: productionWeeks.budsie })
+          : $t('Once we receive the drawing or photo, it takes about {budsie} weeks to make a Budsie and {selfie} weeks to make a Selfie. Shipping time is extra.', productionWeeks) }}
+      </p>
+    </MExpandableSection>
+    <MExpandableSection
       class="_question"
       title-tag="h3"
       :title="$t('Have additional questions?').toString()"
@@ -27,7 +39,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent } from 'vue';
+import { defineComponent, PropType } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 import MExpandableSection from 'theme/components/molecules/m-expandable-section.vue';
 
@@ -50,7 +62,7 @@ const questions = [
   },
   {
     question: 'Is there a fee? What’s the fine print?',
-    answer: 'No fees, and the card doesn\'t expire.'
+    answer: 'There is never a fee for purchasing gift cards. Gift cards remain valid for 5 years after the purchase date.'
   }
 ];
 
@@ -59,6 +71,12 @@ export default defineComponent({
   components: {
     SfHeading,
     MExpandableSection
+  },
+  props: {
+    productionWeeks: {
+      type: Object as PropType<{ budsie: number; selfie: number }>,
+      default: null
+    }
   },
   setup () {
     return { questions };

@@ -31,10 +31,12 @@ const mockValues = (skus: string[]) => [
 export const mockProducts: any = {
   CustomBudsie1_bundle: {
     ...mockProduct(1, 'CustomBudsie1_bundle', 169, 139),
+    turnaround_time: 50,
     customizations: mockValues(['faux_furs', 'sneak_peek'])
   },
   CustomSelfie_bundle: {
     ...mockProduct(2, 'CustomSelfie_bundle', 159.95, 129.95),
+    turnaround_time: 70,
     customizations: mockValues(['sneak_peek', 'recordable_voice'])
   },
   faux_furs: mockProduct(3, 'faux_furs', 15),
@@ -87,6 +89,12 @@ jest.mock('@storefront-ui/vue', () => {
       props: ['title', 'level'],
       render (h: any) {
         return h('div', [h(`h${this.level}`, { class: 'sf-heading__title' }, this.title)]);
+      }
+    },
+    SfChevron: {
+      name: 'SfChevron',
+      render (h: any) {
+        return h('span', { class: 'sf-chevron' });
       }
     },
     SfPrice: {
@@ -240,6 +248,7 @@ jest.mock('theme/components/storyblok/Reviews.vue', () => ({
     return h('div', { attrs: { 'data-fera-widget': this.item.widget } });
   }
 }));
+jest.mock('src/modules/error-logging', () => ({ logAutocompleteOptionNotFound: jest.fn() }));
 jest.mock('theme/helpers/use-product-form-layout', () => ({ LayoutType: {} }));
 
 Vue.component('SfSelectOption', {
@@ -259,12 +268,28 @@ HTMLElement.prototype.scrollIntoView = jest.fn();
   public disconnect () {}
 };
 
+const destinationFields = ['constructor-country', 'constructor-state'];
+
+export function destinationField (wrapper: ReturnType<typeof mount>, name: string) {
+  return wrapper.findAllComponents({ name: 'MMultiselect' }).wrappers.find(field => field.vm.$attrs.name === name);
+}
+
 export function selectField (wrapper: ReturnType<typeof mount>, name: string) {
+  if (destinationFields.includes(name)) {
+    return destinationField(wrapper, name);
+  }
   return wrapper.findAllComponents({ name: 'SfSelect' }).wrappers.find(field => field.attributes('name') === name);
 }
 
 export async function selectValue (wrapper: ReturnType<typeof mount>, name: string, value: string) {
   const field = selectField(wrapper, name);
+  if (destinationFields.includes(name)) {
+    const idField = field?.props('idField');
+    const index = (field?.props('options') as any[]).findIndex(option => option[idField] === value);
+    await field?.findAll('.multiselect__element .multiselect__option').at(index).trigger('click');
+    await Vue.nextTick();
+    return;
+  }
   const option = field
     ?.findAllComponents({ name: 'SfSelectOption' })
     .wrappers.find(option => option.props('value') === value);
@@ -273,10 +298,6 @@ export async function selectValue (wrapper: ReturnType<typeof mount>, name: stri
 }
 
 export async function chooseRadio (wrapper: ReturnType<typeof mount>, name: string, value: string) {
-  if (name === 'plush' && value === 'commission') {
-    await wrapper.find('[data-commission]').trigger('click');
-    return;
-  }
   const radio = wrapper
     .findAllComponents({ name: 'SfRadio' })
     .wrappers.find(field => field.props('name') === name && field.props('value') === value);
@@ -297,7 +318,7 @@ export async function renderPage () {
 
 export function resetPageState () {
   const makeEntry = (prices: number[]) => ({
-    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0,
+    status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {},
       prices: Object.fromEntries(prices.map((price, index) => [index + 1, price])) }
   });
   Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {
@@ -316,4 +337,26 @@ export function resetPageState () {
   mockGetters['persistedCustomerData/firstName'] = '';
   mockGetters['persistedCustomerData/lastName'] = '';
   mockGetters['product/getProductBySkuDictionary'] = mockProducts;
+}
+
+export async function searchDestination (wrapper: ReturnType<typeof mount>, name: string, text: string) {
+  const input = destinationField(wrapper, name)?.find('.multiselect__input');
+  if (!input) throw new Error(`Missing ${name}`);
+  await input.trigger('focus');
+  (input.element as HTMLInputElement).value = text;
+  await input.trigger('input');
+  await Vue.nextTick();
+  await Vue.nextTick();
+}
+
+export function destinationMatches (wrapper: ReturnType<typeof mount>, name: string) {
+  return (destinationField(wrapper, name)?.findAll('.multiselect__element .multiselect__option').wrappers || [])
+    .map(option => option.text());
+}
+
+export async function dismissDestination (wrapper: ReturnType<typeof mount>, name: string) {
+  destinationField(wrapper, name)?.find('.multiselect__input').element
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+  await Vue.nextTick();
+  await Vue.nextTick();
 }

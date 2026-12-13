@@ -33,13 +33,13 @@
         @input="delivery = $event"
       >
         <template #label>
-          <span class="_name">{{ deliveryLabel }}</span>
+          <span class="_name">{{ $t('Christmas morning (Dec 25, {time})', { time: deliveryTime }) }}</span>
         </template>
       </SfRadio>
 
       <SfRadio v-if="timezoneOptions.length" :selected="delivery" value="date" name="delivery" class="_option" @input="delivery = $event">
         <template #label>
-          <span class="_name">{{ $t('Pick a date') }}</span>
+          <span class="_name">{{ $t('Pick a date (sends at {time})', { time: deliveryTime }) }}</span>
         </template>
       </SfRadio>
     </div>
@@ -89,7 +89,7 @@
             :key="zone.value"
             :value="zone.value"
           >
-            {{ zone.label }}<span v-if="zone.value === detectedTimezone" class="mobile-only">{{ $t(' · detected') }}</span>
+            {{ zone.label }}
           </SfSelectOption>
         </SfSelect>
 
@@ -122,14 +122,13 @@ export default defineComponent({
       type: Array as PropType<ConstructorTimezoneOption[]>,
       required: true
     },
-    detectedTimezone: { type: String, default: '' },
     christmasAvailable: {
       type: Boolean,
       default: true
     },
     dateError: { type: Boolean, default: false },
     christmasError: { type: Boolean, default: false },
-    deliveryLabel: {
+    deliveryTime: {
       type: String,
       required: true
     },
@@ -225,7 +224,6 @@ $detail-indent: 2.125rem;
 
     --select-width: 100%;
 
-    // Magento's full label and "· detected" wrap as one text, clear of the dropdown arrow.
     ::v-deep .sf-select__selected {
       display: block;
       padding-right: 1.75rem;

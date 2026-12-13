@@ -7,11 +7,8 @@
           :level="1"
           :title="$t('Give the gift of imagination!')"
         />
-        <p class="_sub desktop-only">
+        <p class="_sub">
           {{ $t('Turn any drawing or photo into a one-of-a-kind, huggable plushie.') }}
-        </p>
-        <p class="_sub mobile-only">
-          {{ $t("Turn your little artist's drawing into a huggable plushie.") }}
         </p>
         <p class="_delivery desktop-only">
           {{ $t('Last-minute gift? It arrives by email in minutes, or right on Christmas morning. Your little artist creates whenever inspiration strikes, and every plushie is made by hand after that.') }}
@@ -99,7 +96,7 @@ $hero-star: #faeb63;
 
   @include for-mobile {
     min-height: 0;
-    padding: 4rem var(--spacer-base) 0.25rem;
+    padding: 4rem var(--spacer-base) var(--spacer-lg);
     background-image: url('../../assets/giftcards/christmas/hero-deco-mobile.avif');
     background-position: left top;
     background-size: 100% auto;
@@ -111,6 +108,8 @@ $hero-star: #faeb63;
 
     ._title {
       --heading-title-font-size: 1.75rem;
+
+      text-wrap: balance;
     }
 
     p {
@@ -125,12 +124,27 @@ $hero-star: #faeb63;
       color: $hero-star;
       font-size: 0.875rem;
       font-weight: var(--font-bold);
+      text-wrap: balance;
     }
 
     ._photo {
       justify-self: start;
       width: 10.125rem;
       max-width: none;
+    }
+  }
+
+  @media (max-width: 575px) {
+    padding-right: 0;
+
+    ._layout {
+      // Reserve enough room for “imagination!” and the gap beside it.
+      grid-template-columns: minmax(0, 1fr) min(12rem, 100% - 11.5rem);
+      column-gap: 0.25rem;
+    }
+
+    ._photo {
+      width: 100%;
     }
   }
 }

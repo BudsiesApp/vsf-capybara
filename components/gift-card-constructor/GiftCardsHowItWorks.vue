@@ -9,31 +9,22 @@
       <li class="_step">
         <span class="_icon -envelope" aria-hidden="true" />
         <SfHeading class="_step-title sf-heading--no-underline" :level="3" :title="$t('You send the surprise')" />
-        <p class="_step-text desktop-only">
-          {{ $t("Pick a gift card design, add your note, and we'll deliver it by email — right away or on Christmas morning.") }}
-        </p>
-        <p class="_step-text mobile-only">
-          {{ $t('By email — right away or on Christmas morning.') }}
+        <p class="_step-text">
+          {{ $t('Pick a gift card design, add your note, and we’ll deliver it by email — right away or on Christmas morning.') }}
         </p>
       </li>
       <li class="_step">
         <span class="_icon -drawing" aria-hidden="true" />
         <SfHeading class="_step-title sf-heading--no-underline" :level="3" :title="$t('Your artist creates')" />
-        <p class="_step-text desktop-only">
+        <p class="_step-text">
           {{ $t('They can either draw something new, or pick a favorite photo. Then use the gift card to turn it into a plushie.') }}
-        </p>
-        <p class="_step-text mobile-only">
-          {{ $t('They can either draw something new, or pick a favorite photo. Then use the gift card to turn it into a plush.') }}
         </p>
       </li>
       <li class="_step">
         <span class="_icon -plush" aria-hidden="true" />
         <SfHeading class="_step-title sf-heading--no-underline" :level="3" :title="$t('Voilà! Plushie magic!')" />
-        <p class="_step-text desktop-only">
+        <p class="_step-text">
           {{ $t('Budsies designers sew each plushie by hand and ship it right to the door — their very own idea, made huggable.') }}
-        </p>
-        <p class="_step-text mobile-only">
-          {{ $t('Sewn by hand by Budsies designers and shipped to the door — made huggable.') }}
         </p>
       </li>
     </ol>
@@ -125,7 +116,7 @@ $card-radius: 16px;
   }
 
   @include for-mobile {
-    padding: 2.5rem var(--spacer-base) 1.5rem;
+    padding: 2.5rem var(--spacer-base);
     background-image: url('../../assets/giftcards/christmas/how-deco-mobile.avif');
     background-position: left top;
     background-size: 100% auto;
@@ -144,7 +135,6 @@ $card-radius: 16px;
     ._step {
       display: grid;
       grid-template-columns: 5rem minmax(0, 1fr);
-      grid-template-rows: auto 1fr;
       column-gap: 1.25rem;
       align-items: center;
       padding: 0.625rem 1.25rem;
@@ -152,7 +142,7 @@ $card-radius: 16px;
     }
 
     ._icon {
-      grid-row: 1 / span 3;
+      grid-row: 1 / span 2;
       width: 5rem;
     }
 
