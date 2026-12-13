@@ -11,6 +11,7 @@ import {
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
+import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { createLocalVue, mount } from '@vue/test-utils';
 import { createRenderer } from 'vue-server-renderer';
 import routes from 'theme/router';
@@ -18,6 +19,30 @@ import GiftCardConstructor from '../GiftCardConstructor.vue';
 
 describe('Gift card constructor page: routing and server rendering', () => {
   beforeEach(resetPageState);
+
+  it('reports the gift card product once, even when the buyer moves between steps', async () => {
+    const emit = jest.mocked(EventBus.$emit).mockClear();
+    const wrapper = await renderPage();
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('._back').trigger('click');
+    expect(emit.mock.calls.filter(([event]) => event === 'product-page-show')).toEqual([
+      ['product-page-show', mockProducts.am_gift_card]
+    ]);
+    wrapper.destroy();
+  });
+
+  it('waits for a late product and does not report it again on a catalog refresh', async () => {
+    const emit = jest.mocked(EventBus.$emit).mockClear();
+    mockGetters['product/getProductBySkuDictionary'] = {};
+    const wrapper = await renderPage();
+    expect(emit).not.toHaveBeenCalled();
+    mockGetters['product/getProductBySkuDictionary'] = mockProducts;
+    await Vue.nextTick();
+    mockGetters['product/getProductBySkuDictionary'] = { ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card } };
+    await Vue.nextTick();
+    expect(emit.mock.calls).toEqual([['product-page-show', mockProducts.am_gift_card]]);
+    wrapper.destroy();
+  });
 
   it('serves the constructor at the gift cards route', async () => {
     const route = routes.find(item => item.name === 'gift-cards');

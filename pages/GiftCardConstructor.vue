@@ -162,11 +162,12 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent, nextTick, onMounted, ref, watch } from 'vue';
 import { SfButton, SfHeading } from '@storefront-ui/vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
-import { emitPageRenderedEvent } from 'src/modules/shared';
+import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
+import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
 import { usesCardFormat } from 'src/modules/gift-card/helpers/card-text-fit';
 import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
@@ -231,10 +232,12 @@ export default defineComponent({
     const previewAnchor = ref<HTMLElement | null>(null);
     const summaryAnchor = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
-    const fields = ref<{ onSubmit: () => Promise<void> } | null>(null);
+    const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
     const next = () => {
-      if (state.canContinue.value) state.step.value = 2;
-      else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
+      if (state.canContinue.value) {
+        state.step.value = 2;
+        nextTick(() => fields.value?.focusRecipient());
+      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
       else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -283,7 +286,18 @@ export default defineComponent({
         state.timezone.value = value.timezone;
       }
     });
-    onMounted(() => emitPageRenderedEvent());
+    onMounted(() => {
+      emitPageRenderedEvent();
+      if (state.cardProduct.value) {
+        EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, state.cardProduct.value);
+        return;
+      }
+      const stop = watch(state.cardProduct, product => {
+        if (!product) return;
+        stop();
+        EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, product);
+      });
+    });
     const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
     return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }

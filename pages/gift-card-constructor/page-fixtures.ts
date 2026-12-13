@@ -207,6 +207,7 @@ jest.mock('vee-validate/dist/rules', () => ({
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
   __esModule: true,
   default: {
+    $emit: jest.fn(),
     $on: (name: string, fn: Function) => {
       mockEvents[name] = fn;
     },
@@ -238,6 +239,7 @@ jest.mock('src/modules/persisted-customer-data', () => ({
   PERSISTED_CUSTOMER_LAST_NAME: 'persistedCustomerData/lastName'
 }));
 jest.mock('src/modules/shared', () => ({
+  ProductEvent: { PRODUCT_PAGE_SHOW: 'product-page-show' },
   emitPageRenderedEvent: jest.fn(),
   useMobileObserver: () => ({ isMobile: require('vue').computed(() => false) })
 }));
@@ -316,7 +318,11 @@ export async function renderPage () {
   return wrapper;
 }
 
+afterEach(() => { jest.useRealTimers(); });
+
 export function resetPageState () {
+  jest.useFakeTimers({ doNotFake: ['setTimeout', 'clearTimeout', 'nextTick', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+    .setSystemTime(new Date('2026-12-10T12:00:00Z'));
   const makeEntry = (prices: number[]) => ({
     status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {},
       prices: Object.fromEntries(prices.map((price, index) => [index + 1, price])) }

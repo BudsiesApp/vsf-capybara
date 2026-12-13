@@ -340,7 +340,13 @@ export default defineComponent({
       }
     }
 
+    function focusRecipient () {
+      const input = recipientAnchor.value?.querySelector('input');
+      input?.focus({ preventScroll: true });
+      input?.scrollIntoView({ block: 'center' });
+    }
     return {
+      focusRecipient,
       messageLimit: MESSAGE_LIMIT,
       recipient: field('recipient'),
       email: field('email'),
