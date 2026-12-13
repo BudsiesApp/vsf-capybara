@@ -31,10 +31,12 @@ const mockValues = (skus: string[]) => [
 export const mockProducts: any = {
   CustomBudsie1_bundle: {
     ...mockProduct(1, 'CustomBudsie1_bundle', 169, 139),
+    turnaround_time: 50,
     customizations: mockValues(['faux_furs', 'sneak_peek'])
   },
   CustomSelfie_bundle: {
     ...mockProduct(2, 'CustomSelfie_bundle', 159.95, 129.95),
+    turnaround_time: 70,
     customizations: mockValues(['sneak_peek', 'recordable_voice'])
   },
   faux_furs: mockProduct(3, 'faux_furs', 15),

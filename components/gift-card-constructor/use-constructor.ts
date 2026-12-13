@@ -123,6 +123,12 @@ export function useConstructor (plushSkus: PlushSkus) {
     adaptConstructorProduct(kind, products.value[plushSkus[kind].bundle], products.value, prices.value);
   const item = computed(() => itemFor(plush.value));
   const cardProduct = computed(() => products.value[giftCardSku]);
+  const productionWeeks = computed(() => {
+    const budsie = products.value[plushSkus.budsie.bundle]?.turnaround_time;
+    const selfie = products.value[plushSkus.selfie.bundle]?.turnaround_time;
+    if (!budsie || !selfie) return null;
+    return { budsie: Math.ceil(budsie / 7), selfie: Math.ceil(selfie / 7) };
+  });
   // The kit bundle has no base image; its product page shows the first gallery image.
   const kitImage = computed(() => {
     const kit = products.value[kitSku];
@@ -323,6 +329,7 @@ export function useConstructor (plushSkus: PlushSkus) {
 
   return {
     step,
+    productionWeeks,
     seasonYear,
     christmasError,
     plush,

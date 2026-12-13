@@ -157,7 +157,7 @@
 
     <gift-cards-how-it-works class="_section" />
     <gift-cards-reviews class="_section" />
-    <gift-cards-faq class="_section" />
+    <gift-cards-faq class="_section" :production-weeks="productionWeeks" />
   </main>
 </template>
 
