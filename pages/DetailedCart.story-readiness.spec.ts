@@ -80,12 +80,17 @@ jest.mock('theme/components/molecules/m-block-story.vue', () => ({
 }));
 jest.mock('theme/components/molecules/m-dropdown.vue', () => ({ __esModule: true, default: {} }));
 
-it.each([true, false])(
-  'combines loaded cart and conditional shipping story (nonempty: %s)',
-  async nonempty => {
+it.each([
+  { skus: [], showEstimate: false },
+  { skus: ['budsieDigitalGiftVoucher'], showEstimate: false },
+  { skus: ['physical'], showEstimate: true },
+  { skus: ['budsieDigitalGiftVoucher', 'physical'], showEstimate: true }
+])(
+  'waits for the shipping story only when shown for $skus',
+  async ({ skus, showEstimate }) => {
     const state = Vue.observable({
       cart: { cartIsLoaded: false, platformTotals: [] },
-      items: nonempty ? [{ qty: 1 }] : []
+      items: skus.map(sku => ({ sku, qty: 1 }))
     });
     const store = {
       state,
@@ -110,7 +115,7 @@ it.each([true, false])(
     state.cart.cartIsLoaded = true;
     await flushRenderQueue();
 
-    if (nonempty) {
+    if (showEstimate) {
       expect(emitPageRenderedEvent).not.toHaveBeenCalled();
 
       const story = wrapper.findComponent({ name: 'MBlockStory' });

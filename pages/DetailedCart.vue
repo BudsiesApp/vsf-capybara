@@ -134,7 +134,7 @@
       <div v-if="totalItems" class="detailed-cart__aside">
         <OrderSummary />
 
-        <div class="_shipping-handling-block">
+        <div v-if="showShippingEstimate" class="_shipping-handling-block">
           <MBlockStory story-slug="cart_shipping_handling" @story-rendered="onStoryRendered" />
         </div>
       </div>
@@ -165,6 +165,7 @@ import ProductionSpotCountdown from 'src/modules/promotion-platform/components/P
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { ORDER_ERROR_EVENT, useRedirectedSectionHashRemoval } from '@vue-storefront/core/modules/checkout';
 import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
+import { VOUCHER_SKU } from 'theme/helpers/gift-voucher';
 import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
 import { ModalList } from 'theme/store/ui/modals';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
@@ -320,7 +321,8 @@ export default {
       (items, product) => items + parseInt(product.qty, 10), 0
       );
     });
-    const storyDependencies = computed(() => totalItems.value
+    const showShippingEstimate = computed(() => store.getters['cart/getCartItems'].some(product => product.sku !== VOUCHER_SKU));
+    const storyDependencies = computed(() => showShippingEstimate.value
       ? ['blocks/cart_shipping_handling'] : []);
     const { onStoryRendered } = useStoryblokReadinessTracker(trackingKey, storyDependencies, emitPageRenderedEvent);
     const emptyCartHeading = ref(null);
@@ -350,6 +352,7 @@ export default {
     return {
       isMounted,
       totalItems,
+      showShippingEstimate,
       onStoryRendered,
       cartLineItems,
       emptyCartHeading,
