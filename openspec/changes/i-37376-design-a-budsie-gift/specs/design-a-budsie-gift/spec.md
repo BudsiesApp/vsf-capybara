@@ -77,26 +77,38 @@ The page SHALL offer United States, United Kingdom, Australia and Other Internat
 
 ### Requirement: Gift email delivery in the recipient's time zone
 
-The buyer SHALL be able to choose right after checkout, Christmas morning while available, or another date. Dated choices SHALL default to the browser's time zone, allow search by standard IANA time zone name and require a valid zone and a calendar date no earlier than today in that zone.
+The form SHALL offer Christmas morning while available and “Pick another date”. It SHALL NOT offer immediate delivery. Both choices SHALL require a valid recipient time zone, default to the browser's zone and allow search by standard IANA name. The earliest selectable date SHALL be the later of December 25, 2026 and the first day whose 7:00 AM is still ahead in the selected zone. The form SHALL check eligibility on load, on zone change and at Add to Cart.
 
 #### Scenario: Christmas morning is available
-- **WHEN** a buyer starts a gift before 7:00 AM on December 25 of the campaign year in the browser's zone
-- **THEN** Christmas morning is preselected for December 25 in that zone
+- **WHEN** a buyer starts a gift before 7:00 AM on December 25, 2026 in the browser's zone
+- **THEN** Christmas morning is preselected for December 25 in that zone and “Right after checkout” is absent
+- **AND** the date picker allows December 25 and later dates but earlier dates cannot be selected or submitted
 
 #### Scenario: Christmas cutoff
-- **WHEN** the page loads, the buyer changes the time zone or the buyer submits the form at or after 7:00 AM on December 25 of the campaign year in the selected zone
-- **THEN** Christmas morning is hidden and right after checkout becomes the default in place of Christmas
-- **AND** if the submitted choice has expired, the form identifies the change for the buyer to review before adding the gift
-- **AND** another date remains available and the Christmas page content stays in place
+- **GIVEN** it is at or after 7:00 AM on December 25, 2026 in the recipient's zone
+- **WHEN** the page loads in that zone or the buyer switches to it with Christmas morning selected
+- **THEN** Christmas morning is hidden and “Pick another date” is selected with an empty required date
+- **AND** the buyer must choose an eligible date before adding the gift
 
-#### Scenario: Recipient's day differs from the buyer's
-- **WHEN** the buyer searches for and selects `America/New_York` for another date
-- **THEN** today in New York and later dates are valid even if the browser is on a different day
-- **AND** a date earlier than today in New York cannot be selected or submitted, including a previously selected date that became invalid after the zone change
+#### Scenario: Same-day delivery after Christmas
+- **WHEN** the buyer searches for and selects `America/New_York` at 6:59 AM there on December 26
+- **THEN** December 26 is the earliest choice even if the browser is already past 7:00 AM
+- **AND** at 7:00 AM in New York the earliest choice on the next eligibility check is December 27
 
-#### Scenario: Immediate delivery
-- **WHEN** the buyer switches from a dated choice to right after checkout
-- **THEN** the gift can be added without a date or time zone and carries no previous schedule
+#### Scenario: A selected send time has expired
+- **WHEN** a zone change or either Add to Cart action finds that the selected date's 7:00 AM has arrived or passed, for Christmas morning or a manually chosen date
+- **THEN** the form adds nothing, marks the delivery field and asks the buyer to choose a later date
+- **AND** an expired Christmas preset is hidden and replaced by “Pick another date” with no date filled in
+- **AND** no later date is chosen on the buyer's behalf
+
+#### Scenario: Seasonal copy and delivery instructions
+- **WHEN** the buyer chooses another date or Christmas morning is no longer available
+- **THEN** the hero, price strip and four “The gift” sections retain their Christmas copy
+- **AND** the form subheading and delivery instructions refer to Christmas morning only when the preset is selected
+
+#### Scenario: New gifts always carry a schedule
+- **WHEN** the buyer adds a valid gift using either delivery choice
+- **THEN** the storefront sends the scheduled delivery mode, the chosen calendar date and the recipient's time zone to Magento
 
 ### Requirement: Mobile purchase action
 
@@ -128,9 +140,9 @@ A valid submission SHALL add one voucher line to the regular cart with the numbe
 
 The detailed cart and checkout summaries SHALL display each gift's child names, recipient name and email, destination, delivery timing, quantity and line price as readable gift details. The cart SHALL allow removal but no quantity or option edits for a voucher.
 
-#### Scenario: Review delivery before purchase
-- **WHEN** the buyer reviews a scheduled and an immediate gift in the cart, checkout summary or final review on desktop or mobile
-- **THEN** each shows its own details, with the selected calendar date and time zone for scheduled delivery and right after checkout for immediate delivery
+#### Scenario: Review a new gift alongside a previously saved immediate gift
+- **WHEN** the buyer reviews a scheduled gift and an immediate gift saved before the restriction in the cart, checkout summary or final review on desktop or mobile
+- **THEN** each shows its own details, with the selected calendar date and time zone for scheduled delivery and “Right after checkout” for the saved immediate gift
 - **AND** the voucher has no quantity selector or editable options and ordinary items retain their existing controls
 
 ### Requirement: Order retains gift instructions

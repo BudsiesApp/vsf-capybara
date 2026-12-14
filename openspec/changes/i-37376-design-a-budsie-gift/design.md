@@ -38,14 +38,18 @@ Match `custom_options` and their `values` by SKU, not editable titles, positions
 | `destination` | `us`, `gb`, `au` or `other` choice ID |
 | `recipient-name`, `recipient-email`, `sender-name` | Parent or guardian's name and email, and buyer's name |
 | `message` | Optional message if supplied |
-| `delivery-mode` | `now` for immediate or `scheduled` for either dated choice |
-| `delivery-date`, `timezone` | Dated choices only: `YYYY-MM-DD` and the IANA identifier |
+| `delivery-mode` | `scheduled` choice ID for every new gift |
+| `delivery-date`, `timezone` | Required for both choices: `2026-12-25` for the Christmas preset or the selected `YYYY-MM-DD`, plus the recipient's IANA identifier |
 
 ### Evaluate dates in one recipient zone
 
-Initialize browser-specific state after mount so cached server HTML and hydration agree. Use `Intl.supportedValuesOf('timeZone')` with UTC and the browser's resolved zone to supply searchable names. The gift card settings restrict zones to a separately configured list; they do not govern vouchers. Reuse `constructorToday` and `validConstructorDate` from `src/modules/gift-card/helpers/constructor-timezones.ts` for calendar dates. Keep dates as strings without a UTC conversion.
+Restrict new purchases in the Budsies voucher form only. In `helpers/gift-voucher.ts`, narrow `GiftForm.delivery` to `christmas` and `date` and always build the three scheduled options above. Remove the immediate radio and its instructions in `pages/DesignABudsieGift.vue`. Both choices need the existing searchable zone field. Preserve browser detection after mount, named-zone validation (including aliases and UTC) and rejection of numeric offsets.
 
-Call `christmasDeliveryAvailable([{ value: zone, label: zone }], '07:00', now, 2026)` on initialization, zone change and submission. Passing just the selected zone gives the recipient's cutoff; the helper's October 25 opening precedes the December launch. Hide the expired preset and default to immediate delivery in its place. If submission discovers that the selected preset expired, use the existing field validation to explain the change before the buyer submits again. Preserve an explicit custom date and revalidate it against the local day. Keep the Christmas content in place.
+In `pages/design-a-budsie-gift/use-gift.ts`, derive one minimum date per `updateSchedule` call from the same instant and recipient zone. Use `constructorToday` for the local calendar day and `Intl.DateTimeFormat` with a 00–23 hour cycle for the local hour. Before 07:00 use that day; at or after 07:00 advance one calendar day. Take the later of that result and `christmasDate` (`2026-12-25`). Advance the calendar date, not the instant by 24 hours, and keep the submitted day as a date string.
+
+Use the minimum for the date input, validation alongside `validConstructorDate`, and delivery instructions. The preset is available exactly when the minimum is `christmasDate`. This replaces the Christmas-only check: the same cutoff now applies every day and to both choices. Refresh on mount, date or zone edits and both submit paths through the existing shared handler. Do not rely on the browser's date picker to reject typed or stale values.
+
+Default to Christmas morning while available. Otherwise, on load or when replacing an expired preset, select “Pick another date” and clear the date, including any previously hidden selection. Keep a buyer's explicit custom date when still valid. If a zone change or submission invalidates a selected send time, mark the date field, ask for a later date and stop submission. Use the existing invalid-field focus behavior for both purchase actions. The form subheading and recipient instructions follow the selected choice; the hero, price strip and four story sections keep their Christmas copy.
 
 ### Use the normal cart with a fresh option list per submission
 
@@ -59,13 +63,14 @@ Use a theme adapter at the existing `getCartItemGiftCardDetails` call sites in `
 
 Reuse `OrderContentItem.giftCardDetails` and `m-gift-card-details.vue` in cart and checkout modes. Extend `GiftCardDetails` locally in the theme with optional ordered child names. The app helper models Amasty cards and receives only `product_option`; changing that shared contract for one brand would require a second repository and still need the voucher's catalog metadata. The existing component already handles recipient, sender, message, delivery wording, `formatGiftCardDay` and `formatGiftCardZone`.
 
-- Map `now` to `immediate`; for `scheduled`, keep the saved calendar day and zone, using `christmas` for December 25 and `scheduled` otherwise. Both modes show child names when present.
+- Keep the existing read path for saved gifts: an immediate gift without a date still displays “Right after checkout”. For scheduled gifts keep the saved calendar day and zone, using `christmas` for December 25 and `scheduled` otherwise. Both modes show child names when present. Do not apply the new form minimum when reading a cart item.
 - Map coverage to `budsie`, the line quantity, no upgrades and the selected country code. Use `US`, `GB` and `AU` with the existing country helper. Translate `Other International` directly for `other` because it has no country code.
 - In `pages/DetailedCart/cart-line-item.vue`, omit generic option disclosure and the quantity selector for vouchers. Keep the normal quantity, line price and Remove action. The existing sidebar, desktop review and mobile review already render the shared details.
 
 ## Risks / Trade-offs
 
 - **Campaign wording and artwork can change** → Theme changes require a storefront release. Keep the supplied notice pending Scott or Frankie's wording confirmation before release; replace provisional illustrations by swapping files.
-- **The email time is a campaign assumption** → The preset uses 07:00 in the recipient's zone to match the voucher invitation schedule. A schedule change requires coordinating that cutoff; the gift card setting is unrelated.
-- **An idle page can display the preset past 07:00** → Accept this until the zone changes or the buyer submits. No background timer is needed.
+- **The email time is a campaign assumption** → Both choices use 07:00 in the recipient's zone to match the voucher invitation schedule. A schedule change requires coordinating that cutoff; the gift card setting is unrelated.
+- **A page can stay open past 07:00** → Recheck when the buyer edits the schedule or submits. No background timer is needed.
+- **The restriction ends at Add to Cart** → Magento still accepts both modes and does not enforce the Christmas minimum. A same-day gift added before 07:00 but purchased after 07:00 can send immediately after checkout. This is accepted; no new checkout validation or cart migration is required.
 - **A configured gift cannot be edited** → Buyers remove it and add a replacement. Magento remains authoritative for availability, duplicate detection, date validity at checkout and order pricing.
