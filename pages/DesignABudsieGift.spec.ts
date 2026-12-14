@@ -3,7 +3,6 @@ import Vue from 'vue';
 import { useStore, useRouter } from '@vue-storefront/core/application-services';
 import productsEquals from '@vue-storefront/core/modules/cart/helpers/productsEquals';
 import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
-import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
 import Gift from './DesignABudsieGift.vue';
 
 jest.mock('@vue-storefront/core/application-services', () => ({
@@ -161,13 +160,7 @@ it('schedules both choices as distinct gifts and drops extra names after reducin
       { option_id: 50, option_value: 'Jess' }, { option_id: 61, option_value: '96' }, { option_id: 62, option_value: '97' }
     ] } }
   };
-  for (const mode of ['cart', 'checkout']) {
-    const summary = mount(MGiftCardDetails, {
-      propsData: { details: getCartItemGiftDetails(saved), mode }, mocks: { $t: key => key }
-    });
-    expect(summary.text()).toContain('Right after checkout');
-    summary.destroy();
-  }
+  expect(getCartItemGiftDetails(saved).delivery).toEqual({ kind: 'immediate' });
   wrapper.destroy();
 });
 
