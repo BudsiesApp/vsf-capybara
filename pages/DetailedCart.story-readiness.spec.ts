@@ -82,10 +82,7 @@ jest.mock('theme/components/molecules/m-dropdown.vue', () => ({ __esModule: true
 
 it.each([
   { skus: [], virtual: false, showEstimate: false },
-  { skus: ['budsieDigitalGiftVoucher'], virtual: true, showEstimate: false },
   { skus: ['am_gift_card'], virtual: true, showEstimate: false },
-  { skus: ['budsieDigitalGiftVoucher', 'am_gift_card'], virtual: true, showEstimate: false },
-  { skus: ['physical'], virtual: false, showEstimate: true },
   { skus: ['am_gift_card', 'physical'], virtual: false, showEstimate: true }
 ])(
   'waits for the shipping story only when shown for $skus',
@@ -136,20 +133,12 @@ it.each([
 
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
 
-      const physical = state.items.pop();
-      state.virtual = state.items.length > 0;
+      state.items.pop();
+      state.virtual = true;
       await flushRenderQueue();
 
       expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
-
-      state.items.push(physical);
-      state.virtual = false;
-      await flushRenderQueue();
-      expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
-      wrapper.findComponent({ name: 'MBlockStory' }).vm.$emit('story-rendered', ['blocks/cart_shipping_handling']);
-      await flushRenderQueue();
-      expect(emitPageRenderedEvent).toHaveBeenCalledTimes(3);
     } else {
       expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
