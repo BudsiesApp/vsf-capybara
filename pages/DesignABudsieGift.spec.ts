@@ -3,6 +3,7 @@ import Vue from 'vue';
 import { useStore, useRouter } from '@vue-storefront/core/application-services';
 import productsEquals from '@vue-storefront/core/modules/cart/helpers/productsEquals';
 import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
+import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
 import Gift from './DesignABudsieGift.vue';
 
 jest.mock('@vue-storefront/core/application-services', () => ({
@@ -131,14 +132,14 @@ it('keeps the form busy until the added gift is included in the cart total', asy
   wrapper.destroy();
 });
 
-it('keeps restored lines distinct and drops extra names and scheduling when switching to immediate', async () => {
+it('schedules both choices as distinct gifts and drops extra names after reducing quantity', async () => {
   const { wrapper, vm, form, complete, submitted } = setup();
   await complete();
   form.quantity = 2;
   form.destination = 'gb';
   await Vue.nextTick();
   await vm.submit();
-  Object.assign(form, { quantity: 1, recipient: 'Jess', delivery: 'now', destination: 'other' });
+  Object.assign(form, { quantity: 1, recipient: 'Jess', delivery: 'date', date: '2027-01-02', zone: 'Europe/Paris', destination: 'other' });
   await Vue.nextTick();
   await vm.submit();
   const [first, second] = submitted();
@@ -147,10 +148,26 @@ it('keeps restored lines distinct and drops extra names and scheduling when swit
     { option_id: 59, option_value: '2026-12-25' }, { option_id: 60, option_value: 'America/New_York' },
     { option_id: 61, option_value: '95' }, { option_id: 62, option_value: '95' }
   ]));
-  expect(second.product_option.extension_attributes.custom_options.map(value => value.option_value)).toEqual(['Mia', 'Jess', 'sam@example.com', 'Jo', '96', '97']);
+  expect(second.qty).toBe(1);
+  expect(second.product_option.extension_attributes.custom_options.map(value => value.option_value)).toEqual([
+    'Mia', 'Jess', 'sam@example.com', 'Jo', '2027-01-02', 'Europe/Paris', '95', '97'
+  ]);
   expect(productsEquals(first, second)).toBe(false);
   expect(getCartItemGiftDetails(first)).toMatchObject({ childNames: ['Mia', 'Leo'], recipientName: 'Sam', coverage: { countryCode: 'GB' }, delivery: { kind: 'christmas' } });
-  expect(getCartItemGiftDetails(second)).toMatchObject({ childNames: ['Mia'], recipientName: 'Jess', coverage: { countryCode: 'OTHER' }, delivery: { kind: 'immediate' } });
+  expect(getCartItemGiftDetails(second)).toMatchObject({ childNames: ['Mia'], recipientName: 'Jess', coverage: { countryCode: 'OTHER' }, delivery: { kind: 'scheduled' } });
+  const saved = {
+    ...second,
+    product_option: { extension_attributes: { custom_options: [
+      { option_id: 50, option_value: 'Jess' }, { option_id: 61, option_value: '96' }, { option_id: 62, option_value: '97' }
+    ] } }
+  };
+  for (const mode of ['cart', 'checkout']) {
+    const summary = mount(MGiftCardDetails, {
+      propsData: { details: getCartItemGiftDetails(saved), mode }, mocks: { $t: key => key }
+    });
+    expect(summary.text()).toContain('Right after checkout');
+    summary.destroy();
+  }
   wrapper.destroy();
 });
 
@@ -203,8 +220,7 @@ it('uses a typed time zone alias for local dates, Christmas cutoff and saved del
   form.zone = 'Asia/Kolkata';
   await Vue.nextTick();
   expect(vm.christmas).toBe(false);
-  expect(form.delivery).toBe('now');
-  form.delivery = 'date';
+  expect(form.delivery).toBe('date');
   form.date = '2026-12-26';
   form.zone = 'Asia/Unknown';
   await Vue.nextTick();
@@ -213,39 +229,83 @@ it('uses a typed time zone alias for local dates, Christmas cutoff and saved del
   expect(wrapper.find('[list]').attributes('aria-invalid')).toBe('true');
   form.zone = 'Asia/Kolkata';
   await Vue.nextTick();
-  expect(wrapper.find('input[type=date]').attributes('min')).toBe('2026-12-25');
+  expect(wrapper.find('input[type=date]').attributes('min')).toBe('2026-12-26');
   await vm.submit();
   const zone = getCartItemGiftDetails(submitted()[0]).delivery.timezone;
   expect(['Asia/Calcutta', 'Asia/Kolkata']).toContain(zone);
   wrapper.destroy();
 });
 
-it('checks the recipient cutoff on zone change and submit, and rejects yesterday in that zone', async () => {
-  const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T11:59Z');
+it('defaults to Christmas in the browser zone and blocks even a future day before Christmas', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup();
+  expect(form.zone).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+  expect(form.delivery).toBe('christmas');
+  expect(wrapper.text()).not.toContain('Right after checkout');
+  expect(wrapper.find('.subtitle').text()).toContain('Christmas morning');
+  expect(wrapper.find('.instructions').text()).toContain('December 25');
   await complete();
-  form.zone = 'America/Los_Angeles';
-  form.delivery = 'christmas';
-  await Vue.nextTick();
-  expect(vm.christmas).toBe(true);
-  form.zone = 'Europe/Paris';
-  await Vue.nextTick();
-  expect(form.delivery).toBe('now');
-  form.zone = 'America/New_York';
-  form.delivery = 'christmas';
-  await Vue.nextTick();
-  jest.setSystemTime(new Date('2026-12-25T12:00Z'));
-  await vm.submit();
-  expect(wrapper.find('[value=christmas]').exists()).toBe(false);
-  expect(wrapper.text()).toContain('Christmas delivery is no longer available');
-  expect(wrapper.text()).toContain('A Christmas morning surprise!');
   form.delivery = 'date';
   form.date = '2026-12-24';
   await Vue.nextTick();
+  expect(wrapper.find('input[type=date]').attributes('min')).toBe('2026-12-25');
+  expect(wrapper.find('.subtitle').text()).not.toContain('Christmas');
+  expect(wrapper.find('.instructions').text()).toBe('');
   await vm.submit();
   expect(submitted()).toHaveLength(0);
-  form.date = '2026-12-25';
+  expect(wrapper.find('.schedule [role=alert]').text()).toContain('Dec 25, 2026');
+  wrapper.destroy();
+});
+
+it('starts with an empty required date after Christmas and uses the recipient’s next 7am', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup('2026-12-26T11:59Z');
+  await complete();
+  expect(form.delivery).toBe('date');
+  const date = wrapper.find('input[type=date]');
+  expect(date.attributes('min')).toBe('2026-12-26');
+  expect(form.date).toBe('');
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  await date.setValue('2026-12-26');
+  expect(wrapper.find('.instructions').text()).toContain('Dec 26, 2026');
+  jest.setSystemTime(new Date('2026-12-26T12:00Z'));
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  expect(date.attributes('min')).toBe('2026-12-27');
+  expect(date.attributes('aria-invalid')).toBe('true');
+  expect(wrapper.find('.schedule [role=alert]').text()).toContain('Dec 27, 2026 or a later date');
+  expect(wrapper.find('.instructions').text()).toBe('');
+  form.zone = 'America/Los_Angeles';
   await Vue.nextTick();
   await vm.submit();
-  expect(submitted()[0].product_option.extension_attributes.custom_options).toContainEqual({ option_id: 59, option_value: '2026-12-25' });
+  expect(getCartItemGiftDetails(submitted()[0]).delivery.date).toBe('2026-12-26');
+  wrapper.destroy();
+});
+
+it.each(['zone change', 'submission'])('clears an expired Christmas preset on %s without restoring a hidden date', async trigger => {
+  const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T11:59Z');
+  await complete();
+  form.delivery = 'date';
+  form.date = '2027-01-02';
+  await Vue.nextTick();
+  form.delivery = 'christmas';
+  await Vue.nextTick();
+  expect(vm.christmas).toBe(true);
+  if (trigger === 'zone change') {
+    form.zone = 'Europe/Paris';
+    await Vue.nextTick();
+    expect(wrapper.find('input[type=date]').attributes('aria-invalid')).toBe('true');
+  } else {
+    jest.setSystemTime(new Date('2026-12-25T12:00Z'));
+  }
+  await vm.submit();
+  expect(wrapper.find('[value=christmas]').exists()).toBe(false);
+  expect(form.delivery).toBe('date');
+  expect(form.date).toBe('');
+  expect(document.activeElement).toBe(wrapper.find('input[type=date]').element);
+  expect(wrapper.find('.schedule [role=alert]').text()).toContain('Dec 26, 2026 or a later date');
+  expect(wrapper.find('.subtitle').text()).not.toContain('Christmas');
+  expect(wrapper.find('.instructions').text()).toBe('');
+  expect(wrapper.text()).toContain('A Christmas morning surprise!');
+  expect(submitted()).toHaveLength(0);
   wrapper.destroy();
 });

@@ -47,15 +47,13 @@
               <p>{{ names && form.sender ? $t('We’ll add “{names},” at the top and “— {sender}” at the bottom.', { names, sender: form.sender }) : $t('We’ll add the child’s name at the top and yours at the bottom.') }}</p>
               <p class="count">{{ messageLength }} / 240</p>
               <h3>{{ $t('When should we email the link?') }}</h3>
-              <label class="radio"><input v-model="form.delivery" type="radio" name="delivery" value="now" :aria-invalid="expired" @change="expired = false">{{ $t('Right after checkout') }}</label>
               <label v-if="christmas" class="radio"><input v-model="form.delivery" type="radio" name="delivery" value="christmas">{{ $t('Christmas morning (Dec 25)') }}</label>
-              <label class="radio"><input v-model="form.delivery" type="radio" name="delivery" value="date" @change="expired = false">{{ $t('Pick another date') }}</label>
-              <span v-if="expired" role="alert">{{ $t('Christmas delivery is no longer available. Please choose another delivery option.') }}</span>
-              <div v-if="form.delivery !== 'now'" class="schedule">
+              <label class="radio"><input v-model="form.delivery" type="radio" name="delivery" value="date">{{ $t('Pick another date') }}</label>
+              <div class="schedule">
                 <ValidationProvider v-if="form.delivery === 'date'" v-slot="{ errors }" slim rules="required" :name="$t('Email date')">
                   <label>{{ $t('Email date') }} *
-                    <input v-model="form.date" type="date" :min="today" required :aria-invalid="!!errors.length || dateError">
-                    <span v-if="errors.length || dateError" role="alert">{{ $t('Choose a valid date from today onward.') }}</span>
+                    <input v-model="form.date" type="date" :min="minimumDate" required :aria-invalid="!!errors.length || dateError">
+                    <span v-if="errors.length || dateError" role="alert">{{ $t('Choose {date} or a later date.', { date: formatGiftCardDay(minimumDate) }) }}</span>
                   </label>
                 </ValidationProvider>
                 <label>{{ form.recipient ? $t('{recipient}’s time zone', { recipient: form.recipient }) : $t('Recipient’s time zone') }}
@@ -138,12 +136,12 @@ export default defineComponent({
     onMounted(() => emit('ready'));
     return {
       ...gift,
+      formatGiftCardDay,
       selectZone: (event: FocusEvent) => (event.target as HTMLInputElement).select(),
       reviews: { widget: ProductReviewsWidget.PRODUCT_REVIEWS, product_id: '11' },
       messageLength: computed(() => Array.from(form.message).length),
       instructions: computed(() => {
         const recipient = form.recipient || i18n.t('the parent or guardian').toString();
-        if (form.delivery === 'now') return i18n.t('Right after checkout, we’ll email {recipient} the gift link.', { recipient });
         if (form.delivery === 'christmas' && !form.recipient) return i18n.t('We’ll email the gift link on December 25.');
         const date = form.delivery === 'christmas' ? i18n.t('Dec 25') : gift.validDate.value && formatGiftCardDay(gift.validDate.value);
         return date ? i18n.t('{date}: We’ll email {recipient} the gift link.', { date, recipient }) : '';

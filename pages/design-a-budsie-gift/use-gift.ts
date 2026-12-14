@@ -7,8 +7,18 @@ import type Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
 import { PriceHelper } from 'src/modules/shared';
 import ServerError from 'src/modules/shared/types/server-error';
-import { canonicalTimezone, christmasDeliveryAvailable, constructorToday, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
-import { GiftForm, voucherChoice, voucherOptions } from 'theme/helpers/gift-voucher';
+import { canonicalTimezone, constructorToday, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
+import { christmasDate, GiftForm, voucherChoice, voucherOptions } from 'theme/helpers/gift-voucher';
+
+function firstDeliveryDate (timeZone: string, now: Date): string {
+  const day = constructorToday(timeZone, now);
+  if (day < christmasDate) return christmasDate;
+  const hour = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now);
+  if (Number(hour) < 7) return day;
+  const tomorrow = new Date(`${day}T00:00:00Z`);
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+  return tomorrow.toISOString().slice(0, 10);
+}
 
 export interface GiftStock {
   isLoading: boolean,
@@ -43,30 +53,33 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     // Intl also resolves numeric offsets, but Magento requires a named zone.
     return zone && !/^[+-]/.test(zone) ? zone : '';
   });
-  const today = ref('');
-  const christmas = ref(true);
-  const expired = ref(false);
+  const minimumDate = ref(christmasDate);
+  const christmas = computed(() => minimumDate.value === christmasDate);
+  const expiredPreset = ref(false);
   const zoneError = ref(false);
   const validDate = ref('');
-  const dateError = computed(() => form.delivery === 'date' && !!recipientZone.value && !!form.date && !validDate.value);
-  function updateSchedule (submitting = false) {
+  const dateError = computed(() => form.delivery === 'date' && !!recipientZone.value && (expiredPreset.value || (!!form.date && !validDate.value)));
+  function updateSchedule (initial = false) {
     const now = new Date();
     const zone = recipientZone.value;
-    zoneError.value = !zone && form.delivery !== 'now' && submitting;
-    today.value = constructorToday(zone, now);
-    validDate.value = validConstructorDate(form.date, zone, now) ? form.date : '';
+    validDate.value = '';
     if (!zone) return;
-    christmas.value = christmasDeliveryAvailable([{ value: zone, label: zone }], '07:00', now, 2026);
+    minimumDate.value = firstDeliveryDate(zone, now);
+    if (form.date || form.delivery === 'christmas') expiredPreset.value = false;
     if (!christmas.value && form.delivery === 'christmas') {
-      form.delivery = 'now';
-      expired.value = submitting;
+      form.delivery = 'date';
+      form.date = '';
+      expiredPreset.value = !initial;
+    } else if (form.date >= minimumDate.value && validConstructorDate(form.date, zone, now)) {
+      validDate.value = form.date;
     }
   }
   onMounted(() => {
     form.zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     zones.value = Array.from(new Set([form.zone, 'UTC', ...Intl.supportedValuesOf('timeZone')]));
-    updateSchedule();
+    updateSchedule(true);
   });
+  watch(() => form.zone, () => { zoneError.value = false; });
   watch(() => [form.zone, form.date, form.delivery], () => updateSchedule());
 
   const observer = ref<InstanceType<typeof ValidationObserver>>();
@@ -78,10 +91,11 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     if (disabled.value) return;
     busy.value = true;
     try {
-      expired.value = false;
-      updateSchedule(true);
+      updateSchedule();
+      zoneError.value = !recipientZone.value;
+      await nextTick();
       const valid = await observer.value.validate();
-      if (!valid || expired.value || dateError.value || zoneError.value) {
+      if (!valid || dateError.value || zoneError.value) {
         await nextTick();
         const field = element.value.querySelector<HTMLElement>('[aria-invalid="true"]');
         field?.focus({ preventScroll: true });
@@ -113,5 +127,5 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
       busy.value = false;
     }
   }
-  return { form, names, total, zones, today, christmas, expired, zoneError, validDate, dateError, observer, element, unavailable, disabled, submit };
+  return { form, names, total, zones, minimumDate, christmas, zoneError, validDate, dateError, observer, element, unavailable, disabled, submit };
 }

@@ -13,7 +13,7 @@ export interface GiftForm {
   email: string,
   sender: string,
   message: string,
-  delivery: 'now' | 'christmas' | 'date',
+  delivery: 'christmas' | 'date',
   date: string,
   zone: string
 }
@@ -24,19 +24,16 @@ export function voucherChoice (product: Product, key: string, value: string) {
 }
 
 export function voucherOptions (product: Product, form: GiftForm): SelectedCustomOption[] {
-  const scheduled = form.delivery !== 'now';
   const values: Record<string, string> = {
     destination: String(voucherChoice(product, 'destination', form.destination).option_type_id),
-    'delivery-mode': String(voucherChoice(product, 'delivery-mode', scheduled ? 'scheduled' : 'now').option_type_id),
+    'delivery-mode': String(voucherChoice(product, 'delivery-mode', 'scheduled').option_type_id),
+    'delivery-date': form.delivery === 'christmas' ? christmasDate : form.date,
+    timezone: form.zone,
     'sender-name': form.sender.trim(),
     'recipient-name': form.recipient.trim(),
     'recipient-email': form.email.trim()
   };
   if (form.message.trim()) values.message = form.message;
-  if (scheduled) {
-    values['delivery-date'] = form.delivery === 'christmas' ? christmasDate : form.date;
-    values.timezone = form.zone;
-  }
   form.children.slice(0, form.quantity).forEach((name, index) => {
     values[`child-name-${index + 1}`] = name.trim();
   });
