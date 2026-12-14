@@ -94,7 +94,7 @@ export default defineComponent({
     const requestServices = useRequestServices();
     const { existingPlushieId, sku } = toRefs(props);
 
-    const { currentProduct, isDataLoaded } = useProductPage(sku);
+    const { currentProduct, isDataLoaded, restoreProduct: restoreLoadedProduct } = useProductPage(sku);
     const canUsePersistedCustomizationState = ref<boolean>(false);
 
     const showForm = computed<boolean>(() => {
@@ -125,6 +125,16 @@ export default defineComponent({
 
     const isFormMounted = ref(isServer);
     const isLeavePage = ref(false);
+
+    async function restoreProduct () {
+      if (currentProduct.value) {
+        return;
+      }
+
+      isFormMounted.value = false;
+      isLeavePage.value = false;
+      await restoreLoadedProduct();
+    }
 
     function onFormMounted () {
       isFormMounted.value = true;
@@ -173,6 +183,7 @@ export default defineComponent({
       formPlaceholderComponent,
       isLeavePage,
       onFormMounted,
+      restoreProduct,
       onFormReady,
       requestServices,
       showForm,
@@ -183,6 +194,10 @@ export default defineComponent({
     next((vm) => {
       (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
     });
+  },
+  beforeRouteUpdate (to, from, next) {
+    next();
+    this.restoreProduct();
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);

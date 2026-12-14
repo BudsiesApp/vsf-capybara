@@ -2,6 +2,8 @@ import Vue from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import { useStore } from '@vue-storefront/core/application-services';
 import { emitPageRenderedEvent } from 'src/modules/shared';
+import store from '@vue-storefront/core/store';
+import { mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
 
 import Page from './Category.vue';
 
@@ -60,7 +62,7 @@ jest.mock('theme/helpers', () => ({
   prepareCategoryMenuItem: jest.fn(() => ({})),
   prepareCategoryProduct: jest.fn(() => ({}))
 }));
-jest.mock('query-string', () => ({ __esModule: true, default: {} }));
+jest.mock('query-string', () => ({ __esModule: true, default: jest.requireActual('query-string') }));
 jest.mock('@vue-storefront/core/store', () => ({ __esModule: true, default: {} }));
 jest.mock('@storefront-ui/vue/src/utilities/mobile-observer', () => ({
   __esModule: true,
@@ -77,6 +79,9 @@ jest.mock('src/modules/url-rewrite', () => ({
   __esModule: true,
   default: {},
   mappingFallbackForUrlRewrite: jest.fn(() => ({}))
+}));
+jest.mock('src/modules/url-rewrite/helpers/build-url-rewrite-destination', () => ({
+  buildUrlRewriteDestination: (target, query) => `/${target.replace(/^\/+|\/+$/g, '')}/${query ? `?${query}` : ''}`
 }));
 jest.mock('theme/helpers/get-current-theme-class', () => ({ __esModule: true, default: () => '' }));
 jest.mock('theme/helpers/use-infinity-scroll', () => ({
@@ -95,6 +100,35 @@ jest.mock('src/modules/currency', () => ({
   default: {},
   GET_ACTIVE_CURRENCY: jest.fn(() => ({}))
 }));
+
+it('forwards a category rewrite query when entering from another page', async () => {
+  (store as any).getters = { 'category-next/getCategoryByParams': () => ({}), 'category-next/getCategoryFrom': () => null };
+  (store as any).dispatch = jest.fn();
+  (mappingFallbackForUrlRewrite as jest.Mock).mockResolvedValue({ params: { targetPath: 'c/photo-pillows-designs' } });
+  const next = jest.fn();
+  await (Page as any).beforeRouteEnter(
+    { path: '/c/custom-photo-pillows-80/', params: { slug: 'alias' }, query: { note: 'review' } },
+    { name: 'other' },
+    next
+  );
+  expect(next).toHaveBeenCalledWith('/c/photo-pillows-designs/?note=review');
+});
+
+it('restores the current category before following an alias back to it', async () => {
+  (store as any).getters = { 'category-next/getCategoryByParams': () => ({}) };
+  (store as any).dispatch = jest.fn();
+  (mappingFallbackForUrlRewrite as jest.Mock).mockResolvedValue({ params: { targetPath: 'c/photo-pillows-designs' } });
+  const from = { path: '/c/photo-pillows-designs/', params: { slug: 'original' }, query: {} };
+  const to = { path: '/c/custom-photo-pillows-80/', params: { slug: 'alias' }, query: { note: 'review' } };
+  const onCategoryChangedHandler = jest.fn();
+  const next = jest.fn();
+  await (Page as any).beforeRouteUpdate.call({
+    onCategoryChangedHandler,
+    $router: { resolve: () => ({ route: { path: from.path } }) }
+  }, to, from, next);
+  expect(onCategoryChangedHandler.mock.calls).toEqual([[to], [from]]);
+  expect(next).toHaveBeenCalledWith('/c/photo-pillows-designs/?note=review');
+});
 
 it('uses the category record and normalized description while products are still loading, including missing/failed reports', async () => {
   const category = Vue.observable({ value: { id: 1, url_path: 'a/b/c' } as any });

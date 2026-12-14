@@ -264,6 +264,7 @@ import { useRequestServices } from '@vue-storefront/core/request-services';
 
 import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
 import { mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
+import { buildUrlRewriteDestination } from 'src/modules/url-rewrite/helpers/build-url-rewrite-destination';
 
 import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
 import isObjectEmpty from 'theme/helpers/is-object-empty.function';
@@ -562,11 +563,12 @@ export default {
     const rewriteRouteData = await checkForRewriteRoute(to);
 
     if (rewriteRouteData) {
-      if (rewriteRouteData.params.targetPath === from.path) {
+      const destination = buildUrlRewriteDestination(rewriteRouteData.params.targetPath, queryString.stringify(to.query));
+      if (this.$router.resolve(destination).route.path === from.path) {
         await this.onCategoryChangedHandler(from);
       }
 
-      return next(rewriteRouteData);
+      return next(destination);
     }
 
     next();
@@ -591,7 +593,7 @@ export default {
       const rewriteRouteData = await checkForRewriteRoute(to);
 
       if (rewriteRouteData) {
-        return next(rewriteRouteData);
+        return next(buildUrlRewriteDestination(rewriteRouteData.params.targetPath, queryString.stringify(to.query)));
       }
 
       if (page !== 1) {

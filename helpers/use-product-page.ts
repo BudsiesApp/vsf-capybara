@@ -58,6 +58,20 @@ export function useProductPage (
     isDataLoaded.value = true;
   }
 
+  async function restoreProduct (): Promise<void> {
+    if (currentProduct.value) {
+      return;
+    }
+
+    await loadData();
+
+    if (!currentProduct.value) {
+      return;
+    }
+
+    EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
+  }
+
   onServerPrefetch(async () => {
     await loadData();
   });
@@ -88,6 +102,7 @@ export function useProductPage (
 
   return {
     currentProduct,
-    isDataLoaded
+    isDataLoaded,
+    restoreProduct
   }
 }
