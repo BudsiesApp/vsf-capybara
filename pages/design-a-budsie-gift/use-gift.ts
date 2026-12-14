@@ -7,7 +7,7 @@ import type Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
 import { PriceHelper } from 'src/modules/shared';
 import ServerError from 'src/modules/shared/types/server-error';
-import { christmasDeliveryAvailable, constructorToday, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
+import { canonicalTimezone, christmasDeliveryAvailable, constructorToday, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftForm, voucherChoice, voucherOptions } from 'theme/helpers/gift-voucher';
 
 export interface GiftStock {
@@ -38,19 +38,23 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   });
   const zones = ref<string[]>([]);
+  const recipientZone = computed(() => {
+    const zone = canonicalTimezone(form.zone.trim());
+    return zone && zones.value.includes(zone) ? zone : '';
+  });
   const today = ref('');
   const christmas = ref(true);
   const expired = ref(false);
   const zoneError = ref(false);
-  const dateError = ref(false);
+  const validDate = ref('');
+  const dateError = computed(() => form.delivery === 'date' && !!recipientZone.value && !!form.date && !validDate.value);
   function updateSchedule (submitting = false) {
     const now = new Date();
-    const zone = form.zone;
-    const validZone = zones.value.includes(zone);
-    zoneError.value = !validZone && form.delivery !== 'now' && submitting;
-    today.value = validZone ? constructorToday(zone, now) : '';
-    dateError.value = form.delivery === 'date' && validZone && !!form.date && !validConstructorDate(form.date, zone, now);
-    if (!validZone) return;
+    const zone = recipientZone.value;
+    zoneError.value = !zone && form.delivery !== 'now' && submitting;
+    today.value = constructorToday(zone, now);
+    validDate.value = validConstructorDate(form.date, zone, now) ? form.date : '';
+    if (!zone) return;
     christmas.value = christmasDeliveryAvailable([{ value: zone, label: zone }], '07:00', now, 2026);
     if (!christmas.value && form.delivery === 'christmas') {
       form.delivery = 'now';
@@ -86,7 +90,7 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
       const productToAdd = {
         ...props.product,
         qty: form.quantity,
-        product_option: { extension_attributes: { custom_options: voucherOptions(props.product, form) } }
+        product_option: { extension_attributes: { custom_options: voucherOptions(props.product, { ...form, zone: recipientZone.value }) } }
       };
       await store.dispatch('cart/waitForStartup');
       await store.dispatch('cart/waitForIdle');
@@ -106,5 +110,5 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
       busy.value = false;
     }
   }
-  return { form, names, total, zones, today, christmas, expired, zoneError, dateError, observer, element, unavailable, disabled, submit };
+  return { form, names, total, zones, today, christmas, expired, zoneError, validDate, dateError, observer, element, unavailable, disabled, submit };
 }

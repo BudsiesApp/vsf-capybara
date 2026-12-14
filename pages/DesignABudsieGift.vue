@@ -145,7 +145,7 @@ export default defineComponent({
         const recipient = form.recipient || i18n.t('the parent or guardian').toString();
         if (form.delivery === 'now') return i18n.t('Right after checkout, we’ll email {recipient} the gift link.', { recipient });
         if (form.delivery === 'christmas' && !form.recipient) return i18n.t('We’ll email the gift link on December 25.');
-        const date = form.delivery === 'christmas' ? i18n.t('Dec 25') : form.date && formatGiftCardDay(form.date);
+        const date = form.delivery === 'christmas' ? i18n.t('Dec 25') : gift.validDate.value && formatGiftCardDay(gift.validDate.value);
         return date ? i18n.t('{date}: We’ll email {recipient} the gift link.', { date, recipient }) : '';
       })
     };

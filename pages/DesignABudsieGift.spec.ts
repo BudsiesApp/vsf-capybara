@@ -131,6 +131,53 @@ it('keeps restored lines distinct and drops extra names and scheduling when swit
   wrapper.destroy();
 });
 
+it('keeps totals live through a mistyped year and submits the corrected date and destination', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup();
+  await complete();
+  form.delivery = 'date';
+  form.date = '2026-12-30';
+  await Vue.nextTick();
+  expect(wrapper.find('.instructions').text()).toContain('Dec 30, 2026');
+  form.date = '20266-12-30';
+  await Vue.nextTick();
+  await wrapper.find('select').setValue('gb');
+  expect(wrapper.find('.sticky').text()).toContain('$203.00');
+  expect(wrapper.find('.instructions').text()).toBe('');
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  expect(wrapper.find('input[type=date]').attributes('aria-invalid')).toBe('true');
+  form.date = '2027-01-02';
+  await Vue.nextTick();
+  expect(wrapper.find('.instructions').text()).toContain('Jan 2, 2027');
+  await vm.submit();
+  expect(getCartItemGiftDetails(submitted()[0])).toMatchObject({ coverage: { countryCode: 'GB' }, delivery: { date: '2027-01-02' } });
+  wrapper.destroy();
+});
+
+it('uses a typed time zone alias for local dates, Christmas cutoff and saved delivery', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T01:30Z');
+  await complete();
+  form.zone = 'Asia/Kolkata';
+  await Vue.nextTick();
+  expect(vm.christmas).toBe(false);
+  expect(form.delivery).toBe('now');
+  form.delivery = 'date';
+  form.date = '2026-12-26';
+  form.zone = 'Asia/Unknown';
+  await Vue.nextTick();
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  expect(wrapper.find('[list]').attributes('aria-invalid')).toBe('true');
+  form.zone = 'Asia/Kolkata';
+  await Vue.nextTick();
+  expect(wrapper.find('input[type=date]').attributes('min')).toBe('2026-12-25');
+  await vm.submit();
+  const zone = getCartItemGiftDetails(submitted()[0]).delivery.timezone;
+  expect(['Asia/Calcutta', 'Asia/Kolkata']).toContain(zone);
+  expect(Intl.supportedValuesOf('timeZone')).toContain(zone);
+  wrapper.destroy();
+});
+
 it('checks the recipient cutoff on zone change and submit, and rejects yesterday in that zone', async () => {
   const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T11:59Z');
   await complete();
