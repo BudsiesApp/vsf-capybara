@@ -6,7 +6,7 @@ See the [proposal](proposal.md) and [purchase behavior](specs/design-a-budsie-gi
 
 ## Goals / Non-Goals
 
-**Goals:** Use one product load, one local gift form and one mapping between catalog options and saved gift details. Keep ordinary product and cart paths intact.
+**Goals:** Use one product load, one local gift form and one mapping between catalog options and saved gift details. Keep ordinary product and cart line behavior intact. Align the cart's shipping estimate with checkout for every Budsies cart.
 
 **Non-Goals:** A layout registry, a second product loader, a separate gift store or checkout, changes to shared cart identity, or a new CMS content model.
 
@@ -51,6 +51,8 @@ Use the minimum for the date input, validation alongside `validConstructorDate`,
 
 Default to Christmas morning while available. Otherwise, on load or when replacing an expired preset, select “Pick another date” and clear the date, including any previously hidden selection. Keep a buyer's explicit custom date when still valid. If a zone change or submission invalidates a selected send time, mark the date field, ask for a later date and stop submission. Use the existing invalid-field focus behavior for both purchase actions. The form subheading and recipient instructions follow the selected choice; the hero, price strip and four story sections keep their Christmas copy.
 
+Restoring immediate delivery requires a separate storefront change and release when requested. There is no date-based switch or configuration setting to restore it.
+
 ### Use the normal cart with a fresh option list per submission
 
 Build a new product copy with `qty` and `product_option.extension_attributes.custom_options` entries (`option_id`, `option_value`), using string values and consistent option order. This is the native shape produced by `product/setCustomOptions` without writing personal data into the shared current product or carrying removed fields into the next gift. Dispatch `cart/addItem` once, handle stock notifications and server rejections as in `use-constructor.ts`, and navigate to `detailed-cart` only on success.
@@ -66,6 +68,12 @@ Reuse `OrderContentItem.giftCardDetails` and `m-gift-card-details.vue` in cart a
 - Keep the existing read path for saved gifts: an immediate gift without a date still displays “Right after checkout”. For scheduled gifts keep the saved calendar day and zone, using `christmas` for December 25 and `scheduled` otherwise. Both modes show child names when present. Do not apply the new form minimum when reading a cart item.
 - Map coverage to `budsie`, the line quantity, no upgrades and the selected country code. Use `US`, `GB` and `AU` with the existing country helper. Translate `Other International` directly for `other` because it has no country code.
 - In `pages/DetailedCart/cart-line-item.vue`, omit generic option disclosure and the quantity selector for vouchers. Keep the normal quantity, line price and Remove action. The existing sidebar, desktop review and mobile review already render the shared details.
+
+### Use checkout's shipping decision for the cart estimate
+
+`pages/Checkout.vue` omits Shipping when `cart/isVirtualCart` is true. In `pages/DetailedCart.vue`, replace the voucher SKU comparison with `totalItems.value > 0 && !store.getters['cart/isVirtualCart']` in the existing `showShippingEstimate` computation. The getter is false for an empty cart, so the count matters even though the template already hides the empty cart's sidebar. A SKU comparison would incorrectly show the estimate for an e-gift card.
+
+Keep that single reactive condition for both the block and the `blocks/cart_shipping_handling` readiness dependency. The existing tracker handles the dependency appearing or disappearing as the cart changes. This only controls the estimate's visibility and readiness; checkout steps, rates and totals keep their existing behavior.
 
 ## Risks / Trade-offs
 

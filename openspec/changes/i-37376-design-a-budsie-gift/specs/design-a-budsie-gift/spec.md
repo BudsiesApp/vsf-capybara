@@ -89,6 +89,7 @@ The form SHALL offer Christmas morning while available and “Pick another date�
 - **WHEN** the page loads in that zone or the buyer switches to it with Christmas morning selected
 - **THEN** Christmas morning is hidden and “Pick another date” is selected with an empty required date
 - **AND** the buyer must choose an eligible date before adding the gift
+- **AND** “Right after checkout” stays unavailable after Christmas and does not return automatically
 
 #### Scenario: Same-day delivery after Christmas
 - **WHEN** the buyer searches for and selects `America/New_York` at 6:59 AM there on December 26
@@ -144,6 +145,19 @@ The detailed cart and checkout summaries SHALL display each gift's child names, 
 - **WHEN** the buyer reviews a scheduled gift and an immediate gift saved before the restriction in the cart, checkout summary or final review on desktop or mobile
 - **THEN** each shows its own details, with the selected calendar date and time zone for scheduled delivery and “Right after checkout” for the saved immediate gift
 - **AND** the voucher has no quantity selector or editable options and ordinary items retain their existing controls
+
+### Requirement: Cart shipping estimate follows checkout
+
+The Budsies detailed cart SHALL show “Estimated Shipping & Handling” exactly when the cart is nonempty and checkout requires a shipping address and method. The page-rendered signal SHALL wait for the estimate only when the block is displayed.
+
+#### Scenario: Empty or virtual-only cart
+- **WHEN** the cart is empty or contains only virtual items, such as Design-a-Budsie Gifts, e-gift cards or a combination of the two
+- **THEN** the estimate is absent and the loaded cart can signal readiness without waiting for it
+
+#### Scenario: Physical or mixed cart
+- **WHEN** the cart contains at least one physical item, with or without virtual items
+- **THEN** the cart displays the estimate and waits for the block to finish rendering before signaling readiness
+- **AND** removing the last physical item hides the estimate and removes that wait without a reload
 
 ### Requirement: Order retains gift instructions
 
