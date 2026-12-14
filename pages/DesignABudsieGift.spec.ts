@@ -177,6 +177,26 @@ it('keeps totals live through a mistyped year and submits the corrected date and
   wrapper.destroy();
 });
 
+it('focuses the time zone for numeric offsets and accepts UTC after correction', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup();
+  await complete();
+  form.delivery = 'date';
+  form.date = '2027-01-02';
+  const zone = wrapper.find('[list]');
+  for (const offset of ['+05:30', '-04:00']) {
+    await zone.setValue(offset);
+    expect(wrapper.find('.instructions').text()).toBe('');
+    await vm.submit();
+    expect(zone.attributes('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(zone.element);
+    expect(submitted()).toHaveLength(0);
+  }
+  await zone.setValue('UTC');
+  await vm.submit();
+  expect(getCartItemGiftDetails(submitted()[0]).delivery.timezone).toBe('UTC');
+  wrapper.destroy();
+});
+
 it('uses a typed time zone alias for local dates, Christmas cutoff and saved delivery', async () => {
   const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T01:30Z');
   await complete();

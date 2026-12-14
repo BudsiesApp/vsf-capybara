@@ -38,7 +38,11 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   });
   const zones = ref<string[]>([]);
-  const recipientZone = computed(() => canonicalTimezone(form.zone.trim()) || '');
+  const recipientZone = computed(() => {
+    const zone = canonicalTimezone(form.zone.trim());
+    // Intl also resolves numeric offsets, but Magento requires a named zone.
+    return zone && !/^[+-]/.test(zone) ? zone : '';
+  });
   const today = ref('');
   const christmas = ref(true);
   const expired = ref(false);
