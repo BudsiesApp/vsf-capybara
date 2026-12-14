@@ -84,8 +84,9 @@ The buyer SHALL be able to choose right after checkout, Christmas morning while 
 - **THEN** Christmas morning is preselected for December 25 in that zone
 
 #### Scenario: Christmas cutoff
-- **WHEN** the selected time zone reaches or has passed 7:00 AM on December 25, including on initial load or a zone change
+- **WHEN** the page loads, the buyer changes the time zone or the buyer submits the form at or after 7:00 AM on December 25 of the campaign year in the selected zone
 - **THEN** Christmas morning is hidden and right after checkout becomes the default in place of Christmas
+- **AND** if the submitted choice has expired, the form identifies the change for the buyer to review before adding the gift
 - **AND** another date remains available and the Christmas page content stays in place
 
 #### Scenario: Recipient's day differs from the buyer's
@@ -111,7 +112,7 @@ The mobile page SHALL keep the current total and Add to Cart action available in
 
 ### Requirement: One regular cart line per distinct gift
 
-A valid submission SHALL add one voucher line to the regular cart with the number of Budsies as its quantity and the gift details as Magento custom options. Different configurations SHALL remain separate through cart reload and checkout. An identical submission MUST NOT increase an existing gift's quantity.
+A valid submission SHALL add one voucher line to the regular cart with the number of Budsies as its quantity and the gift details as Magento custom options. Different configurations SHALL remain separate through cart reload and checkout. After synchronization an identical submission MUST NOT increase an existing gift's quantity.
 
 #### Scenario: Multiple gifts for different families
 - **WHEN** the buyer adds two gifts for different recipients and reloads the cart
@@ -120,7 +121,8 @@ A valid submission SHALL add one voucher line to the regular cart with the numbe
 
 #### Scenario: Same gift added again
 - **WHEN** a buyer submits the same voucher options as an existing gift
-- **THEN** the buyer is told that the gift is already in the cart and the existing line is unchanged
+- **THEN** the buyer sees Magento's message that the gift is already in the cart or must be removed and added again to change it
+- **AND** after synchronization only the original gift remains with its original quantity and options
 
 ### Requirement: Read-only gift summary
 
