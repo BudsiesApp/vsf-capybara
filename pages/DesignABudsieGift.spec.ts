@@ -108,6 +108,29 @@ it('validates names, email, message and stock before opening the cart only on su
   wrapper.destroy();
 });
 
+it('keeps the form busy until the added gift is included in the cart total', async () => {
+  const { wrapper, vm, complete, dispatch, submitted, push } = setup();
+  await complete();
+  const refreshing = Promise.withResolvers<void>();
+  const totals = Promise.withResolvers<void>();
+  dispatch.mockImplementation(action => {
+    if (action === 'cart/waitForIdle' && submitted().length) {
+      refreshing.resolve();
+      return totals.promise;
+    }
+    return Promise.resolve({});
+  });
+  const submission = vm.submit();
+  await Promise.race([refreshing.promise, submission]);
+  expect(push).not.toHaveBeenCalled();
+  expect(vm.disabled).toBe(true);
+  totals.resolve();
+  await submission;
+  expect(submitted()).toHaveLength(1);
+  expect(push).toHaveBeenCalledWith({ name: 'detailed-cart' });
+  wrapper.destroy();
+});
+
 it('keeps restored lines distinct and drops extra names and scheduling when switching to immediate', async () => {
   const { wrapper, vm, form, complete, submitted } = setup();
   await complete();

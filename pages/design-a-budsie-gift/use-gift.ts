@@ -97,6 +97,8 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
         await Promise.all(errors.map(error => store.dispatch('notification/spawnNotification', error)));
         return;
       }
+      // addItem can resolve while Magento is still refreshing the previous cart total.
+      await store.dispatch('cart/waitForIdle');
       await router.push(localizedRoute({ name: 'detailed-cart' }));
     } catch (error) {
       if (error instanceof ServerError) return;
