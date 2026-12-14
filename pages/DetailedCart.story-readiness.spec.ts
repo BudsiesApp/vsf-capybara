@@ -81,22 +81,28 @@ jest.mock('theme/components/molecules/m-block-story.vue', () => ({
 jest.mock('theme/components/molecules/m-dropdown.vue', () => ({ __esModule: true, default: {} }));
 
 it.each([
-  { skus: [], showEstimate: false },
-  { skus: ['budsieDigitalGiftVoucher'], showEstimate: false },
-  { skus: ['physical'], showEstimate: true },
-  { skus: ['budsieDigitalGiftVoucher', 'physical'], showEstimate: true }
+  { skus: [], virtual: false, showEstimate: false },
+  { skus: ['budsieDigitalGiftVoucher'], virtual: true, showEstimate: false },
+  { skus: ['am_gift_card'], virtual: true, showEstimate: false },
+  { skus: ['budsieDigitalGiftVoucher', 'am_gift_card'], virtual: true, showEstimate: false },
+  { skus: ['physical'], virtual: false, showEstimate: true },
+  { skus: ['am_gift_card', 'physical'], virtual: false, showEstimate: true }
 ])(
   'waits for the shipping story only when shown for $skus',
-  async ({ skus, showEstimate }) => {
+  async ({ skus, virtual, showEstimate }) => {
     const state = Vue.observable({
       cart: { cartIsLoaded: false, platformTotals: [] },
-      items: skus.map(sku => ({ sku, qty: 1 }))
+      items: skus.map(sku => ({ sku, qty: 1 })),
+      virtual
     });
     const store = {
       state,
       getters: {
         get 'cart/getCartItems'() {
           return state.items;
+        },
+        get 'cart/isVirtualCart'() {
+          return state.virtual;
         }
       }
     };
@@ -130,10 +136,20 @@ it.each([
 
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
 
-      state.items = [];
+      const physical = state.items.pop();
+      state.virtual = state.items.length > 0;
       await flushRenderQueue();
 
+      expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
+
+      state.items.push(physical);
+      state.virtual = false;
+      await flushRenderQueue();
+      expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
+      wrapper.findComponent({ name: 'MBlockStory' }).vm.$emit('story-rendered', ['blocks/cart_shipping_handling']);
+      await flushRenderQueue();
+      expect(emitPageRenderedEvent).toHaveBeenCalledTimes(3);
     } else {
       expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);

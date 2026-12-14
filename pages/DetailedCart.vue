@@ -165,7 +165,6 @@ import ProductionSpotCountdown from 'src/modules/promotion-platform/components/P
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { ORDER_ERROR_EVENT, useRedirectedSectionHashRemoval } from '@vue-storefront/core/modules/checkout';
 import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
-import { VOUCHER_SKU } from 'theme/helpers/gift-voucher';
 import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
 import { ModalList } from 'theme/store/ui/modals';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
@@ -321,7 +320,7 @@ export default {
       (items, product) => items + parseInt(product.qty, 10), 0
       );
     });
-    const showShippingEstimate = computed(() => store.getters['cart/getCartItems'].some(product => product.sku !== VOUCHER_SKU));
+    const showShippingEstimate = computed(() => totalItems.value > 0 && !store.getters['cart/isVirtualCart']);
     const storyDependencies = computed(() => showShippingEstimate.value
       ? ['blocks/cart_shipping_handling'] : []);
     const { onStoryRendered } = useStoryblokReadinessTracker(trackingKey, storyDependencies, emitPageRenderedEvent);
