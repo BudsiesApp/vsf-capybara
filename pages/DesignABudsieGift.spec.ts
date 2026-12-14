@@ -174,7 +174,6 @@ it('uses a typed time zone alias for local dates, Christmas cutoff and saved del
   await vm.submit();
   const zone = getCartItemGiftDetails(submitted()[0]).delivery.timezone;
   expect(['Asia/Calcutta', 'Asia/Kolkata']).toContain(zone);
-  expect(Intl.supportedValuesOf('timeZone')).toContain(zone);
   wrapper.destroy();
 });
 

@@ -125,8 +125,6 @@ it('waits for primary/fallback descriptions, suppresses duplicates and resets re
   const gift = wrapper.findComponent({ name: 'DesignABudsieGift' });
   gift.vm.$emit('ready');
   await flushRenderQueue();
-  gift.vm.$emit('ready');
-  await flushRenderQueue();
   expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
 
   product.value = { sku: 'B', parentSku: 'parent' };

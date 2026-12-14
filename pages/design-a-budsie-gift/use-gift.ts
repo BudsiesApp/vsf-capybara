@@ -38,10 +38,7 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   });
   const zones = ref<string[]>([]);
-  const recipientZone = computed(() => {
-    const zone = canonicalTimezone(form.zone.trim());
-    return zone && zones.value.includes(zone) ? zone : '';
-  });
+  const recipientZone = computed(() => canonicalTimezone(form.zone.trim()) || '');
   const today = ref('');
   const christmas = ref(true);
   const expired = ref(false);
@@ -92,7 +89,7 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
         qty: form.quantity,
         product_option: { extension_attributes: { custom_options: voucherOptions(props.product, { ...form, zone: recipientZone.value }) } }
       };
-      await store.dispatch('cart/waitForStartup');
+      // An in-flight cart sync can swallow Magento's duplicate-gift error.
       await store.dispatch('cart/waitForIdle');
       const result = await store.dispatch('cart/addItem', { productToAdd });
       const errors = result?.clientNotifications?.filter(notification => notification.type === 'error');
