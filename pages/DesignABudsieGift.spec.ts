@@ -1,0 +1,162 @@
+import { mount } from '@vue/test-utils';
+import Vue from 'vue';
+import { useStore, useRouter } from '@vue-storefront/core/application-services';
+import productsEquals from '@vue-storefront/core/modules/cart/helpers/productsEquals';
+import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
+import Gift from './DesignABudsieGift.vue';
+
+jest.mock('@vue-storefront/core/application-services', () => ({
+  useStore: jest.fn(), useRouter: jest.fn(), useI18n: () => ({ t: (key: string, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]) })
+}));
+jest.mock('@vue-storefront/core/modules/catalog', () => ({ PRODUCT_PRICE_DICTIONARY: 'prices' }));
+jest.mock('@vue-storefront/core/lib/multistore', () => ({ localizedRoute: route => route }));
+jest.mock('src/modules/currency', () => ({ GET_ACTIVE_CURRENCY: 'currency', GET_CURRENCY_EXCHANGE_RATE: 'rate' }));
+jest.mock('src/modules/shared', () => ({ PriceHelper: { getFinalPrice: ({ special, regular }) => special ?? regular } }));
+jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false }));
+jest.mock('vee-validate/dist/rules', () => require('vee-validate/dist/rules.umd.js'));
+jest.mock('theme/helpers/get-current-theme-class', () => () => 'budsies');
+jest.mock('theme/components/storyblok/ProductReviews.vue', () => ({ props: ['item'], render: h => h('div') }));
+
+function setup (timestamp = '2026-12-14T12:00Z') {
+  jest.useFakeTimers({ now: Date.parse(timestamp) });
+  const dispatch = jest.fn().mockResolvedValue({});
+  const push = jest.fn();
+  (useStore as jest.Mock).mockReturnValue({
+    dispatch, getters: { prices: { 43: { regular: 190, special: 140 } }, currency: { symbol: '$' }, rate: 1 }
+  });
+  (useRouter as jest.Mock).mockReturnValue({ push });
+  const options = ['child-name-1', 'child-name-2', 'child-name-3', 'child-name-4', 'child-name-5', 'recipient-name',
+    'recipient-email', 'sender-name', 'message', 'delivery-date', 'timezone', 'delivery-mode', 'destination'];
+  const product = {
+    id: 43, sku: 'budsieDigitalGiftVoucher', custom_options: options.map((key, index) => ({
+      sku: `gift-voucher-${key}`, option_id: 50 + index, title: 'Renamed',
+      values: (key === 'destination' ? ['gb', 'au', 'other', 'us'] : ['scheduled', 'now']).map((sku, i) => ({
+        sku: `gift-voucher-${sku}`, option_type_id: 95 + i, price: [63, 45, 28, 36][i]
+      }))
+    }))
+  };
+  const stock = Vue.observable({ isLoaded: true, isLoading: false, isInStock: true, manageQuantity: true, max: 5 });
+  const wrapper = mount(Gift, {
+    propsData: { product, stock }, attachTo: document.body,
+    mocks: { $t: (key: string, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]) }
+  });
+  const vm = wrapper.vm as any;
+  const form = vm.form;
+  async function complete () {
+    Object.assign(form, { children: ['Mia', 'Leo', 'A', 'B', 'C'], sender: 'Jo', recipient: 'Sam', email: 'sam@example.com', zone: 'America/New_York' });
+    await Vue.nextTick();
+  }
+  const submitted = () => dispatch.mock.calls.filter(([action]) => action === 'cart/addItem').map(([, payload]) => payload.productToAdd);
+  return { wrapper, vm, form, stock, dispatch, push, complete, submitted };
+}
+
+beforeEach(() => { HTMLElement.prototype.scrollIntoView = jest.fn(); });
+afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
+
+it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
+  const { wrapper, form, complete } = setup();
+  await complete();
+  for (const [destination, total] of Object.entries({ us: '176', gb: '203', au: '185', other: '168' })) {
+    form.destination = destination;
+    await Vue.nextTick();
+    expect(wrapper.text().split(`$${total}.00`)).toHaveLength(5);
+    expect(wrapper.find('.fields').text().includes('VAT')).toBe(destination !== 'us');
+  }
+  form.quantity = 5;
+  await Vue.nextTick();
+  expect(wrapper.findAll('.pair input')).toHaveLength(8);
+  form.quantity = 2;
+  form.destination = 'gb';
+  form.message = 'One\nTwo';
+  await Vue.nextTick();
+  expect(wrapper.findAll('input[type=email]')).toHaveLength(1);
+  expect(wrapper.find('.preview').text()).toContain('Mia & Leo');
+  expect(wrapper.find('.preview').text()).not.toContain('$');
+  expect(wrapper.find('.message').element.textContent).toBe('One\nTwo');
+  expect(wrapper.find('.instructions').text()).toContain('Sam');
+  expect(wrapper.text().split('$406.00')).toHaveLength(5);
+  form.message = '';
+  await Vue.nextTick();
+  expect(wrapper.find('.message').exists()).toBe(false);
+  wrapper.destroy();
+});
+
+it('validates names, email, message and stock before opening the cart only on success', async () => {
+  const { wrapper, form, stock, vm, complete, submitted, push, dispatch } = setup();
+  await complete();
+  form.quantity = 2;
+  form.children.splice(1, 1, '   ');
+  form.email = 'invalid';
+  form.message = 'x'.repeat(241);
+  await Vue.nextTick();
+  await vm.submit();
+  expect(wrapper.findAll('[aria-invalid=true]')).toHaveLength(3);
+  expect(document.activeElement).toBe(wrapper.findAll('.pair input').at(1).element);
+  await complete();
+  form.message = '🎁'.repeat(240);
+  stock.max = 1;
+  await Vue.nextTick();
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  stock.max = 5;
+  dispatch.mockImplementation(action => Promise.resolve(action === 'cart/addItem' ? { clientNotifications: [{ type: 'error' }] } : {}));
+  await vm.submit();
+  expect(push).not.toHaveBeenCalled();
+  dispatch.mockResolvedValue({});
+  await vm.submit();
+  expect(push).toHaveBeenCalledWith({ name: 'detailed-cart' });
+  wrapper.destroy();
+});
+
+it('keeps restored lines distinct and drops extra names and scheduling when switching to immediate', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup();
+  await complete();
+  form.quantity = 2;
+  form.destination = 'gb';
+  await Vue.nextTick();
+  await vm.submit();
+  Object.assign(form, { quantity: 1, recipient: 'Jess', delivery: 'now', destination: 'other' });
+  await Vue.nextTick();
+  await vm.submit();
+  const [first, second] = submitted();
+  expect(first.qty).toBe(2);
+  expect(first.product_option.extension_attributes.custom_options).toEqual(expect.arrayContaining([
+    { option_id: 59, option_value: '2026-12-25' }, { option_id: 60, option_value: 'America/New_York' },
+    { option_id: 61, option_value: '95' }, { option_id: 62, option_value: '95' }
+  ]));
+  expect(second.product_option.extension_attributes.custom_options.map(value => value.option_value)).toEqual(['Mia', 'Jess', 'sam@example.com', 'Jo', '96', '97']);
+  expect(productsEquals(first, second)).toBe(false);
+  expect(getCartItemGiftDetails(first)).toMatchObject({ childNames: ['Mia', 'Leo'], recipientName: 'Sam', coverage: { countryCode: 'GB' }, delivery: { kind: 'christmas' } });
+  expect(getCartItemGiftDetails(second)).toMatchObject({ childNames: ['Mia'], recipientName: 'Jess', coverage: { countryCode: 'OTHER' }, delivery: { kind: 'immediate' } });
+  wrapper.destroy();
+});
+
+it('checks the recipient cutoff on zone change and submit, and rejects yesterday in that zone', async () => {
+  const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T11:59Z');
+  await complete();
+  form.zone = 'America/Los_Angeles';
+  form.delivery = 'christmas';
+  await Vue.nextTick();
+  expect(vm.christmas).toBe(true);
+  form.zone = 'Europe/Paris';
+  await Vue.nextTick();
+  expect(form.delivery).toBe('now');
+  form.zone = 'America/New_York';
+  form.delivery = 'christmas';
+  await Vue.nextTick();
+  jest.setSystemTime(new Date('2026-12-25T12:00Z'));
+  await vm.submit();
+  expect(wrapper.find('[value=christmas]').exists()).toBe(false);
+  expect(wrapper.text()).toContain('Christmas delivery is no longer available');
+  expect(wrapper.text()).toContain('A Christmas morning surprise!');
+  form.delivery = 'date';
+  form.date = '2026-12-24';
+  await Vue.nextTick();
+  await vm.submit();
+  expect(submitted()).toHaveLength(0);
+  form.date = '2026-12-25';
+  await Vue.nextTick();
+  await vm.submit();
+  expect(submitted()[0].product_option.extension_attributes.custom_options).toContainEqual({ option_id: 59, option_value: '2026-12-25' });
+  wrapper.destroy();
+});

@@ -150,7 +150,8 @@ import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quan
 import MCartLineCouponOffer from 'theme/components/molecules/m-cart-line-coupon-offer.vue';
 import MExpandableSection from 'theme/components/molecules/m-expandable-section.vue';
 import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
-import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
+import { VOUCHER_SKU } from 'theme/helpers/gift-voucher';
+import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
 import { getCartItemTitle } from 'theme/helpers/get-cart-item-title.function';
 
@@ -319,7 +320,7 @@ export default defineComponent({
     });
 
     const showQuantitySelector = computed<boolean>(() => {
-      if (props.product?.is_alteration_product) {
+      if (props.product.sku === VOUCHER_SKU || props.product?.is_alteration_product) {
         return false;
       }
 
@@ -330,9 +331,9 @@ export default defineComponent({
       editableProductsSkus.includes(props.product.sku)
     );
 
-    const productOptions = computed(() => getCartItemOptions(props.product));
+    const productOptions = computed(() => props.product.sku === VOUCHER_SKU ? [] : getCartItemOptions(props.product));
 
-    const giftCardDetails = computed(() => getCartItemGiftCardDetails(props.product));
+    const giftCardDetails = computed(() => getCartItemGiftDetails(props.product));
 
     const selectionsCount = computed<number>(() =>
       hasCustomizableProperties.value ? customizationGroupsCount.value : productOptions.value.length

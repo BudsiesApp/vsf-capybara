@@ -89,6 +89,7 @@ it('waits for primary/fallback descriptions, suppresses duplicates and resets re
   const wrapper = shallowMount(
     { ...Page, mounted: undefined, beforeMount: undefined, created: undefined, watch: {} } as any,
     {
+      stubs: { DesignABudsieGift: { name: 'DesignABudsieGift', render: h => h('section') } },
       mocks: { $store: store, $t: value => value },
       computed: {
         getCustomAttributes: () => [],
@@ -117,15 +118,26 @@ it('waits for primary/fallback descriptions, suppresses duplicates and resets re
 
   expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
 
+  product.value = { sku: 'budsieDigitalGiftVoucher', parentSku: '' };
+  await flushRenderQueue();
+  expect(description().exists()).toBe(false);
+  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
+  const gift = wrapper.findComponent({ name: 'DesignABudsieGift' });
+  gift.vm.$emit('ready');
+  await flushRenderQueue();
+  gift.vm.$emit('ready');
+  await flushRenderQueue();
+  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
+
   product.value = { sku: 'B', parentSku: 'parent' };
   await flushRenderQueue();
 
-  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
+  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
 
   description().vm.$emit('story-rendered', ['product-descriptions/B']);
   await flushRenderQueue();
 
-  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
+  expect(emitPageRenderedEvent).toHaveBeenCalledTimes(3);
 
   wrapper.destroy();
 });
