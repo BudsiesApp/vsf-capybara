@@ -89,12 +89,13 @@ export default defineComponent({
 }
 .story {
   border-bottom: 1px solid #ddd;
-  section { display: flex; justify-content: space-between; align-items: center; gap: 44px; margin: 40px 0; }
+  section { display: flex; justify-content: space-between; align-items: center; gap: 44px; margin: 32px 0; }
   h3 { font: bold 24px/1.2 var(--font-family-primary); color: inherit; margin: 0; }
   p { margin: 12px 0 0; }
   b { font-weight: bold; }
-  img, .gift-video { max-width: 46%; }
+  img, .gift-video { max-width: min(46%, 360px); }
   .creator { background: #e9f7fc; border-radius: 22px; padding: 36px; }
+  .creator img { max-width: min(46%, 340px); }
   .hug { background: #10733e; color: white; border-radius: 22px; padding: 28px; gap: 54px; }
   .hug img { width: 280px; border-radius: 17px; }
 }
@@ -118,11 +119,12 @@ export default defineComponent({
   }
   .story-heading { font-size: 28px; }
   .story {
-    section, .hug { flex-direction: column; gap: 16px; font-size: 15px; margin: 28px 0; }
+    section, .hug { flex-direction: column; gap: 16px; font-size: 15px; margin: 24px 0; }
     .workshop, .hug { text-align: center; }
     h3 { font-size: 20px; }
     .creator, .hug { padding: 16px; }
-    img, .gift-video { max-width: 100%; }
+    img { max-width: 100%; }
+    .gift-video, .creator img { max-width: 90%; }
     .hug img { width: 220px; }
   }
 }
