@@ -159,7 +159,6 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import './form';
 
-$radio-size: 1.5rem;
 $detail-indent: 2.125rem;
 
 .constructor-delivery {
@@ -176,30 +175,11 @@ $detail-indent: 2.125rem;
   }
 
   ._option {
-    --radio-container-padding: 0;
-    --radio-container-align-items: center;
-    --radio-content-margin: 0 0 0 0.625rem;
-    --radio-checkmark-size: #{$radio-size};
-    --radio-background: transparent;
-
-    ::v-deep .sf-radio__checkmark {
-      --radio-checkmark-border-color: #{$constructor-control-border};
-      --radio-checkmark-border-width: 1px;
-
-      background: var(--c-white);
-    }
-
-    &.sf-radio--is-active ::v-deep .sf-radio__checkmark {
-      --radio-checkmark-border-color: var(--gift-card-green);
-      --radio-checkmark-border-width: 7px;
-    }
+    @include constructor-radio;
   }
 
   ._name {
-    color: $constructor-text;
-    font-size: 1rem;
-    font-weight: var(--font-light);
-    line-height: 1.35;
+    @include constructor-radio-label;
   }
 
   ._detail {
@@ -210,13 +190,7 @@ $detail-indent: 2.125rem;
   }
 
   ._date {
-    padding: 0.375rem 0;
-    border: 0;
-    border-bottom: $constructor-border-width solid var(--gift-card-underline);
-    color: $constructor-text;
-    font: inherit;
-    font-weight: var(--font-light);
-    background: transparent;
+    @include constructor-date;
   }
 
   ._timezone {

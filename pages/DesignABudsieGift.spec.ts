@@ -14,10 +14,56 @@ jest.mock('@vue-storefront/core/application-services', () => ({
 jest.mock('@vue-storefront/core/modules/catalog', () => ({ PRODUCT_PRICE_DICTIONARY: 'prices' }));
 jest.mock('@vue-storefront/core/lib/multistore', () => ({ localizedRoute: route => route }));
 jest.mock('src/modules/currency', () => ({ GET_ACTIVE_CURRENCY: 'currency', GET_CURRENCY_EXCHANGE_RATE: 'rate' }));
-jest.mock('src/modules/shared', () => ({ PriceHelper: { getFinalPrice: ({ special, regular }) => special ?? regular } }));
+jest.mock('src/modules/shared', () => ({
+  MimeTypeValue: {},
+  PriceHelper: { getFinalPrice: ({ special, regular }) => special ?? regular }
+}));
+jest.mock('uuid', () => ({ v1: () => 'id' }));
+jest.mock('src/modules/budsies', () => ({
+  BaseImage: require('src/modules/budsies/components/BaseImage.vue').default
+}));
 jest.mock('src/modules/customization-system', () => ({ isEmailCustomization: () => false, isFileUploadValue: () => false }));
 jest.mock('vee-validate/dist/rules', () => require('vee-validate/dist/rules.umd.js'));
 jest.mock('theme/helpers/get-current-theme-class', () => () => 'budsies');
+jest.mock('src/modules/error-logging', () => ({ logAutocompleteOptionNotFound: jest.fn() }));
+jest.mock('@storefront-ui/vue/src/utilities/mobile-observer', () => ({
+  mapMobileObserver: () => ({ isMobile: () => false }), unMapMobileObserver: jest.fn()
+}));
+jest.mock('@storefront-ui/vue', () => ({
+  SfHeading: { props: ['title', 'level'], render (h) { return h('header', [h(`h${this.level}`, this.title)]); } },
+  SfChevron: { render: h => h('span') },
+  SfButton: {
+    props: ['disabled'],
+    render (h) { return h('button', { attrs: { disabled: this.disabled } }, this.$slots.default); }
+  },
+  SfInput: {
+    inheritAttrs: false,
+    props: ['value', 'name', 'type', 'valid', 'errorMessage', 'required'],
+    render (h) {
+      return h('div', { class: 'sf-input' }, [
+        h('input', {
+          attrs: { id: this.name, name: this.name, type: this.type, 'aria-invalid': String(!this.valid) },
+          domProps: { value: this.value },
+          on: { input: event => this.$emit('input', event.target.value) }
+        }),
+        !this.valid && h('div', this.errorMessage)
+      ]);
+    }
+  },
+  SfRadio: {
+    props: ['selected', 'value', 'name', 'label'],
+    render (h) {
+      return h('label', [
+        h('input', {
+          attrs: { type: 'radio', name: this.name, value: this.value },
+          domProps: { checked: this.selected === this.value },
+          on: { input: () => this.$emit('input', this.value) }
+        }),
+        this.label
+      ]);
+    }
+  }
+}));
 jest.mock('theme/components/storyblok/ProductReviews.vue', () => ({ props: ['item'], render: h => h('div') }));
 
 function setup (timestamp = '2026-12-14T12:00Z') {
@@ -53,6 +99,22 @@ function setup (timestamp = '2026-12-14T12:00Z') {
   return { wrapper, vm, form, stock, dispatch, push, complete, submitted };
 }
 
+const dropdown = (wrapper, label: string) => wrapper.findAllComponents({ name: 'MMultiselect' }).wrappers
+  .find(field => field.props('labelledBy') === label);
+
+async function choose (wrapper, label: string, name: string) {
+  const option = dropdown(wrapper, label).findAll('.multiselect__option').wrappers.find(item => item.text() === name);
+  await option.trigger('click');
+}
+
+async function typeZone (wrapper, text: string) {
+  const search = dropdown(wrapper, 'gift-zone-label').find('.multiselect__input');
+  await search.trigger('focus');
+  await search.setValue(text);
+  await search.trigger('focusout');
+  return search;
+}
+
 beforeEach(() => { HTMLElement.prototype.scrollIntoView = jest.fn(); });
 afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
 
@@ -64,6 +126,18 @@ it('serves the gift video through the asset CDN and preserves unrelated video UR
   const external = 'https://example.org/preview.mp4';
   const other = mount(GiftVideo, { propsData: { src: external }, mocks: { $t: key => key } });
   expect(other.find('video').attributes('src')).toBe(external);
+});
+
+it('reserves space for every illustration before it loads', async () => {
+  const { wrapper, complete } = setup();
+  await complete();
+  const images = wrapper.findAll('.base-image');
+  expect(images).toHaveLength(wrapper.findAll('img').length);
+  expect(images.length).toBeGreaterThan(0);
+  for (const image of images.wrappers) {
+    expect(image.classes()).toContain('-with-placeholder');
+  }
+  wrapper.destroy();
 });
 
 it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
@@ -83,7 +157,7 @@ it('uses one catalog total across all actions, limits names and keeps the previe
   }
   form.quantity = 5;
   await Vue.nextTick();
-  expect(wrapper.findAll('.pair input')).toHaveLength(8);
+  expect(wrapper.findAll('.pair .sf-input')).toHaveLength(8);
   form.quantity = 2;
   form.destination = 'gb';
   form.message = 'One\nTwo';
@@ -110,7 +184,7 @@ it('validates names, email, message and stock before opening the cart only on su
   await Vue.nextTick();
   await vm.submit();
   expect(wrapper.findAll('[aria-invalid=true]')).toHaveLength(3);
-  expect(document.activeElement).toBe(wrapper.findAll('.pair input').at(1).element);
+  expect(document.activeElement).toBe(wrapper.find('#gift-child-2').element);
   await complete();
   form.message = '🎁'.repeat(240);
   stock.max = 1;
@@ -192,7 +266,7 @@ it('keeps totals live through a mistyped year and submits the corrected date and
   expect(wrapper.find('.instructions').text()).toContain('Dec 30, 2026');
   form.date = '20266-12-30';
   await Vue.nextTick();
-  await wrapper.find('select').setValue('gb');
+  await choose(wrapper, 'gift-country-label', 'United Kingdom');
   expect(wrapper.find('.sticky').text()).toContain('$203.00');
   expect(wrapper.find('.instructions').text()).toBe('');
   await vm.submit();
@@ -211,16 +285,16 @@ it('focuses the time zone for numeric offsets and accepts UTC after correction',
   await complete();
   form.delivery = 'date';
   form.date = '2027-01-02';
-  const zone = wrapper.find('[list]');
   for (const offset of ['+05:30', '-04:00']) {
-    await zone.setValue(offset);
+    const zone = await typeZone(wrapper, offset);
     expect(wrapper.find('.instructions').text()).toBe('');
     await vm.submit();
     expect(zone.attributes('aria-invalid')).toBe('true');
     expect(document.activeElement).toBe(zone.element);
     expect(submitted()).toHaveLength(0);
   }
-  await zone.setValue('UTC');
+  await typeZone(wrapper, 'utc');
+  await choose(wrapper, 'gift-zone-label', 'UTC');
   await vm.submit();
   expect(getCartItemGiftDetails(submitted()[0]).delivery.timezone).toBe('UTC');
   wrapper.destroy();
@@ -229,22 +303,20 @@ it('focuses the time zone for numeric offsets and accepts UTC after correction',
 it('uses a typed time zone alias for local dates, Christmas cutoff and saved delivery', async () => {
   const { wrapper, vm, form, complete, submitted } = setup('2026-12-25T01:30Z');
   await complete();
-  form.zone = 'Asia/Kolkata';
-  await Vue.nextTick();
+  await typeZone(wrapper, 'Asia/Kolkata');
+  expect(form.zone).toBe('Asia/Kolkata');
   expect(vm.christmas).toBe(false);
   expect(form.delivery).toBe('date');
   form.date = '2026-12-26';
-  form.zone = 'Asia/Unknown';
-  await Vue.nextTick();
+  const zone = await typeZone(wrapper, 'Asia/Unknown');
   await vm.submit();
   expect(submitted()).toHaveLength(0);
-  expect(wrapper.find('[list]').attributes('aria-invalid')).toBe('true');
+  expect(zone.attributes('aria-invalid')).toBe('true');
   form.zone = 'Asia/Kolkata';
   await Vue.nextTick();
   expect(wrapper.find('input[type=date]').attributes('min')).toBe('2026-12-26');
   await vm.submit();
-  const zone = getCartItemGiftDetails(submitted()[0]).delivery.timezone;
-  expect(['Asia/Calcutta', 'Asia/Kolkata']).toContain(zone);
+  expect(['Asia/Calcutta', 'Asia/Kolkata']).toContain(getCartItemGiftDetails(submitted()[0]).delivery.timezone);
   wrapper.destroy();
 });
 

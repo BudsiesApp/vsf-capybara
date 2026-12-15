@@ -384,27 +384,7 @@ $checkbox-size: 1.5rem;
   gap: var(--spacer-xs);
 
   ._form-field .sf-input {
-    @include constructor-underline;
-
-    --input-width: 100%;
-    --input-padding: 0.375rem 0;
-    --input-font-weight: var(--font-light);
-    --input-font-size: 1rem;
-
-    margin-top: 0.25rem;
-
-    ::v-deep .sf-input__wrapper {
-      margin-bottom: 0;
-    }
-
-    // A line is kept for the error, so a one-line error moves nothing; a wrapped one pushes
-    // the content below rather than covering it.
-    ::v-deep .sf-input__error-message {
-      box-sizing: border-box;
-      height: auto;
-      min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
-      padding-top: 0.25rem;
-    }
+    @include constructor-input;
   }
 
   // A field never shows the note and its required error at once, so the note takes the error's line.
@@ -432,27 +412,12 @@ $checkbox-size: 1.5rem;
   }
 
   ._custom-message {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    margin-top: 0.25rem;
-    padding: 0.75rem 1rem;
-    border: $constructor-border-width solid var(--gift-card-underline);
-    border-radius: 0;
-    color: $constructor-text;
-    font-family: var(--font-family-primary);
-    font-size: 1rem;
-    font-weight: var(--font-light);
-    line-height: 1.35;
     resize: none;
     // The box is sized to its text, but scrollHeight is a whole number of pixels, so text whose
     // height ends in a fraction would overflow by less than a pixel and show a scrollbar.
     overflow-y: hidden;
 
-    &:focus {
-      outline: 2px solid var(--gift-card-green);
-      outline-offset: 0;
-    }
+    @include constructor-textarea;
   }
 
   ._unprintable {

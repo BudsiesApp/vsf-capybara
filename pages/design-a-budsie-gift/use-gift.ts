@@ -7,7 +7,11 @@ import type Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
 import { PriceHelper } from 'src/modules/shared';
 import ServerError from 'src/modules/shared/types/server-error';
-import { canonicalTimezone, constructorToday, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
+import {
+  canonicalTimezone,
+  constructorToday,
+  validConstructorDate
+} from 'src/modules/gift-card/helpers/constructor-timezones';
 import { christmasDate, GiftForm, voucherChoice, voucherOptions } from 'theme/helpers/gift-voucher';
 
 function firstDeliveryDate (timeZone: string, now: Date): string {
@@ -45,7 +49,10 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     const surcharge = voucherChoice(props.product, 'destination', form.destination).price;
     const usd = (PriceHelper.getFinalPrice(price) + Number(surcharge)) * form.quantity;
     const amount = usd * store.getters[GET_CURRENCY_EXCHANGE_RATE];
-    return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
   });
   const zones = ref<string[]>([]);
   const recipientZone = computed(() => {
@@ -58,7 +65,11 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
   const expiredPreset = ref(false);
   const zoneError = ref(false);
   const validDate = ref('');
-  const dateError = computed(() => form.delivery === 'date' && !!recipientZone.value && (expiredPreset.value || (!!form.date && !validDate.value)));
+  const dateError = computed(() =>
+    form.delivery === 'date' &&
+    !!recipientZone.value &&
+    (expiredPreset.value || (!!form.date && !validDate.value))
+  );
   function updateSchedule (initial = false) {
     const now = new Date();
     const zone = recipientZone.value;
@@ -85,7 +96,9 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
   const observer = ref<InstanceType<typeof ValidationObserver>>();
   const element = ref<HTMLFormElement>();
   const busy = ref(false);
-  const unavailable = computed(() => props.stock.manageQuantity && (!props.stock.isInStock || props.stock.max < form.quantity));
+  const unavailable = computed(() =>
+    props.stock.manageQuantity && (!props.stock.isInStock || props.stock.max < form.quantity)
+  );
   const disabled = computed(() => busy.value || !props.stock.isLoaded || props.stock.isLoading || unavailable.value);
   async function submit () {
     if (disabled.value) return;
@@ -105,7 +118,11 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
       const productToAdd = {
         ...props.product,
         qty: form.quantity,
-        product_option: { extension_attributes: { custom_options: voucherOptions(props.product, { ...form, zone: recipientZone.value }) } }
+        product_option: {
+          extension_attributes: {
+            custom_options: voucherOptions(props.product, { ...form, zone: recipientZone.value })
+          }
+        }
       };
       // An in-flight cart sync can swallow Magento's duplicate-gift error.
       await store.dispatch('cart/waitForIdle');
@@ -127,5 +144,20 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
       busy.value = false;
     }
   }
-  return { form, names, total, zones, minimumDate, christmas, zoneError, validDate, dateError, observer, element, unavailable, disabled, submit };
+  return {
+    form,
+    names,
+    total,
+    zones,
+    minimumDate,
+    christmas,
+    zoneError,
+    validDate,
+    dateError,
+    observer,
+    element,
+    unavailable,
+    disabled,
+    submit
+  };
 }
