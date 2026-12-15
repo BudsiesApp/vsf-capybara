@@ -7,14 +7,14 @@
         <div>
           <p>{{ $t('Your kiddo gets to dream up a character, draw it, and watch it come to life as a one-of-a-kind stuffed animal with the Budsies Character Creator Experience!') }}</p>
           <p>{{ $t('The surprise arrives by email on Christmas morning. A grown-up opens the link with your little artist. Once they create their masterpiece, we’ll make it and ship it out!') }}</p>
-          <strong class="desktop">★★★★★ {{ $t('4.7 average rating · 200,000+ one-of-a-kind plushies made') }}</strong>
+          <strong class="desktop"><span aria-hidden="true">★★★★★</span> {{ $t('4.7 average rating · 200,000+ one-of-a-kind plushies made') }}</strong>
           <strong class="mobile">★★★★★ {{ $t('4.7 · 200,000+ plushies') }}</strong>
         </div>
         <img src="/assets/design-a-budsie-gift/artist.png" alt="">
       </div>
     </section>
     <slot />
-    <h2 class="story-heading">{{ $t('HOW IT WORKS') }}</h2>
+    <h2 class="story-heading">{{ $t('How it works') }}</h2>
     <div class="wrap story">
       <section>
         <div>
@@ -65,16 +65,17 @@ export default defineComponent({
 <style lang="scss" scoped>
 .wrap { max-width: 960px; margin: auto; width: calc(100% - 32px); }
 .hero {
-  background: url('/assets/design-a-budsie-gift/decorations.png') center top / 1440px auto no-repeat,
-    #10733e url('/assets/design-a-budsie-gift/background.png') center / cover;
+  background: #10743c url('../../assets/giftcards/christmas/hero-deco-desktop.avif') center top / min(100%, 90rem) auto no-repeat;
   color: white;
   overflow: hidden;
-  .wrap { display: grid; grid-template-columns: 1fr min(30%, 250px); align-content: center; min-height: 300px; padding: 38px 25px 20px 0; column-gap: 30px; }
+  .wrap { display: grid; grid-template-columns: 1fr min(33%, 270px); align-content: center; width: 66%; padding: 64px 0 28px; column-gap: 24px; }
   img { grid-area: 1 / 2 / 3; align-self: center; width: 100%; }
-  h1 { margin: 0; font: bold 42px/1.35 Nunito, var(--font-family-primary); color: inherit; }
-  p { margin: 8px 0; }
-  p:first-of-type { font-size: 21px; }
-  strong { color: #faeb63; }
+  font-size: 15px;
+  h1 { margin: 0; font: bold clamp(28px, 2.75vw, 40px)/1 var(--font-family-primary); color: inherit; text-wrap: balance; }
+  p { margin: 10px 0; }
+  p:first-of-type { font-size: 20px; }
+  strong { font-weight: bold; text-wrap: balance; }
+  .desktop span, .mobile { color: #faeb63; }
   .mobile { display: none; }
 }
 .story-heading {
@@ -82,42 +83,44 @@ export default defineComponent({
   margin-bottom: 0;
   padding: clamp(18px, 2vw, 28px) 16px;
   text-align: center;
-  font: bold clamp(26px, 4vw, 42px)/1.35 Nunito, var(--font-family-primary);
+  font: bold 40px/1 var(--font-family-primary);
   color: white;
   background: #10733e;
 }
 .story {
   border-bottom: 1px solid #ddd;
-  section { display: flex; justify-content: space-between; align-items: center; gap: 44px; margin: 40px 0; font-size: 18px; }
-  h3 { font: bold 30px/1.35 Nunito, var(--font-family-primary); color: inherit; margin: 0; }
+  section { display: flex; justify-content: space-between; align-items: center; gap: 44px; margin: 40px 0; }
+  h3 { font: bold 24px/1.2 var(--font-family-primary); color: inherit; margin: 0; }
   p { margin: 12px 0 0; }
+  b { font-weight: bold; }
   img, .gift-video { max-width: 46%; }
   .creator { background: #e9f7fc; border-radius: 22px; padding: 36px; }
-  .hug { background: #10733e; color: white; border-radius: 22px; padding: 28px; gap: 54px; font-size: 20px; }
-  .hug h3 { font-size: 36px; }
+  .hug { background: #10733e; color: white; border-radius: 22px; padding: 28px; gap: 54px; }
   .hug img { width: 280px; border-radius: 17px; }
 }
-@media (max-width: 1280px) {
-  .hero { background-size: 124% auto, cover; }
-  .hero .wrap { width: 68%; }
-  .hero h1 { font-size: 32px; }
+@media (max-width: 1199px) {
+  .hero {
+    background-image: url('../../assets/giftcards/christmas/hero-deco-mobile.avif');
+    background-size: 50% auto;
+    background-repeat: repeat-x;
+    background-position: left top;
+    .wrap { width: calc(100% - 64px); }
+  }
 }
 @media (max-width: 767px) {
   .hero {
-    background-image: url('/assets/design-a-budsie-gift/mobile.png'), url('/assets/design-a-budsie-gift/background.png');
-    background-size: 100% auto, cover;
+    background-size: 100% auto;
     .desktop { display: none; }
-    .mobile { display: block; }
-    .wrap { width: calc(100% - 32px); grid-template-columns: 1fr; gap: 0; padding: 39px 0 24px; text-align: center; }
-    h1 { font-size: 21px; }
-    p, p:first-of-type { font-size: 14px; }
-    strong { font-size: 13px; }
+    .mobile { display: block; font-size: 14px; }
+    .wrap { width: calc(100% - 32px); grid-template-columns: 1fr; gap: 0; padding: max(64px, 13vw) 0 24px; text-align: center; }
+    p:first-of-type { font-size: 15px; }
     img { grid-area: 2 / 1; justify-self: center; width: min(72%, 270px); margin-top: 12px; }
   }
+  .story-heading { font-size: 28px; }
   .story {
-    section, .hug { flex-direction: column; gap: 16px; font-size: 16px; margin: 28px 0; }
+    section, .hug { flex-direction: column; gap: 16px; font-size: 15px; margin: 28px 0; }
     .workshop, .hug { text-align: center; }
-    h3, .hug h3 { font-size: 22px; }
+    h3 { font-size: 20px; }
     .creator, .hug { padding: 16px; }
     img, .gift-video { max-width: 100%; }
     .hug img { width: 220px; }

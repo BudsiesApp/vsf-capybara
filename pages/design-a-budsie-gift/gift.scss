@@ -1,8 +1,10 @@
-.gift { color: #232631; font: 16px/1.35 Nunito, var(--font-family-primary); }
+.gift { color: #232631; font: 300 16px/1.35 var(--font-family-primary); }
+strong, b { font-weight: bold; }
 .wrap { max-width: 960px; width: calc(100% - 32px); margin: auto; }
 #personalize { padding-top: 40px; scroll-margin-top: 130px; }
-h2, h3 { margin: 0; font: bold clamp(26px, 4vw, 42px)/1.35 Nunito, var(--font-family-primary); }
-h3 { font-size: 22px; margin: 24px 0 12px; }
+h2, h3 { margin: 0; font: bold 40px/1 var(--font-family-primary); }
+h3, .fields > .row { font-size: 20px; line-height: 1.2; }
+h3 { margin: 24px 0 12px; }
 #personalize h2, .subtitle, .instructions { text-align: center; }
 .subtitle, .instructions { color: #10733e; font-weight: bold; }
 .subtitle { margin: 6px 0 40px; font-size: 18px; }
@@ -13,7 +15,7 @@ form p { font-size: 14px; margin: 12px 0; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
 .wide { grid-column: 1 / -1; }
 label { font-weight: bold; display: block; margin-bottom: 14px; }
-input, select, textarea { box-sizing: border-box; font: 400 16px/1.35 Nunito, var(--font-family-primary); color: inherit; background: white; width: 100%; min-width: 0; padding: 10px 0; border: 0; border-bottom: 1px solid #93988b; border-radius: 0; display: block; }
+input, select, textarea { box-sizing: border-box; font: 400 16px/1.35 var(--font-family-primary); color: inherit; background: white; width: 100%; min-width: 0; padding: 10px 0; border: 0; border-bottom: 1px solid #93988b; border-radius: 0; display: block; }
 textarea { border: 1px solid #93988b; padding: 12px; margin-top: 6px; resize: vertical; }
 .radio { display: flex; gap: 10px; align-items: center; font-weight: normal; cursor: pointer; }
 input[type=radio] { accent-color: #10733e; width: 24px; height: 24px; margin: 0; }
@@ -25,22 +27,24 @@ input[type=radio] { accent-color: #10733e; width: 24px; height: 24px; margin: 0;
 .summary { margin-top: 20px; border: 1px solid #e4e5e0; border-radius: 16px; padding: 20px 16px 0; }
 .summary .row { margin-top: 14px; }
 b { color: #10733e; font-size: 30px; display: block; }
-button { width: 100%; background: #10733e; color: white; padding: 16px; border: none; border-radius: 12px; font: inherit; text-transform: uppercase; cursor: pointer; }
+button { width: 100%; background: #10733e; color: white; padding: 16px; border: none; border-radius: 12px; font: inherit; font-weight: bold; text-transform: uppercase; cursor: pointer; }
 button:disabled { opacity: .6; cursor: default; }
 .sticky { display: none; }
 .reviews { margin-top: 80px; }
-.reviews h2 { display: inline-block; margin-bottom: 16px; }
-.reviews a { color: #10733e; font-weight: bold; float: right; margin: 18px 0; }
+.reviews h2 { display: inline-block; font-size: 44px; margin-bottom: 16px; }
+.reviews a { color: #10733e; font-size: 17px; font-weight: bold; float: right; margin: 12px 0; }
 .back-to-form { display: block; width: fit-content; margin: 0 auto 80px; padding: 12px 24px; border-radius: 12px; background: #10733e; color: white; font-weight: bold; text-align: center; }
 @media (max-width: 767px) {
   form, .pair { display: block; }
   #personalize { padding-top: 30px; }
   .subtitle { font-size: 16px; margin-bottom: 24px; }
-  .row, h3 { font-size: 18px; }
+  h2 { font-size: 28px; }
+  .fields > .row, h3 { font-size: 18px; }
   aside { margin-top: 24px; }
   .sticky { display: flex; align-items: center; justify-content: space-between; background: white; position: fixed; bottom: 0; left: 0; right: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); z-index: 4; box-shadow: 0 -3px 14px #0001; }
   .sticky button { width: 56%; }
   .sticky b { font-size: 22px; }
   .reviews { margin-top: 42px; }
-  .reviews a { float: none; display: block; margin: 0 0 12px; }
+  .reviews h2 { font-size: 34px; }
+  .reviews a { font-size: 15px; float: none; display: block; margin: 0 0 12px; }
 }

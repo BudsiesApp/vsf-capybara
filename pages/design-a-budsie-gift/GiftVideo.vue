@@ -57,7 +57,7 @@ button:focus-visible { outline: 3px solid #10733e; outline-offset: 4px; }
 .play-label {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   width: fit-content; margin: 12px auto 0; padding: 11px 20px; border-radius: 24px;
-  background: #10733e; color: white; font: bold 16px/1.4 Nunito, var(--font-family-primary);
+  background: #10733e; color: white; font: bold 16px/1.4 var(--font-family-primary);
 }
 .reveal:hover .play-label { background: #095930; }
 dialog { padding: 0; border: 0; margin: auto; width: min(94vw, 1080px); background: transparent; }

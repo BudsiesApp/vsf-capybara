@@ -60,9 +60,13 @@ export default defineComponent({
 </script>
 
 <style lang="scss" scoped>
-.questions { margin: 64px auto; }
-h2 { font: bold clamp(26px, 4vw, 42px)/1.35 Nunito, var(--font-family-primary); margin-bottom: 12px; }
-p { white-space: pre-line; margin: 0; }
+.questions { margin: 64px auto; --expandable-section-title-font-size: 17px; }
+h2 { font: bold 44px/1 var(--font-family-primary); margin-bottom: 12px; }
+p { white-space: pre-line; margin: 0; font-size: 15px; line-height: 1.4; color: #535353; }
+@media (max-width: 767px) {
+  .questions { --expandable-section-title-font-size: 15px; }
+  h2 { font-size: 32px; }
+}
 .questions ::v-deep ._trigger { padding: 18px; border: 1px solid #bababa; border-radius: 8px; margin-top: 12px; }
 .questions ::v-deep ._chevron { display: none; }
 .questions ::v-deep ._trigger::after { content: '+'; font-size: 20px; }

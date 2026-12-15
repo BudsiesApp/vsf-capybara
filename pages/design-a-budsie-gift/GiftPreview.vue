@@ -43,7 +43,8 @@ export default defineComponent({
 
 <style scoped lang="scss">
 .preview { overflow-wrap: anywhere; }
-h3 { font: bold 22px/1.35 Nunito, var(--font-family-primary); margin: 0 0 12px; }
+h3 { font: bold 18px/1.2 var(--font-family-primary); margin: 0 0 12px; }
+@media (max-width: 767px) { h3 { font-size: 16px; } }
 .letter {
   background: #f9f7ef url('/assets/design-a-budsie-gift/paper.jpg') center / cover;
   background-blend-mode: soft-light;
