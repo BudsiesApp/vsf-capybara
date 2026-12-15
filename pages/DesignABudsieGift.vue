@@ -1,9 +1,8 @@
 <template>
   <!-- eslint-disable vue/singleline-html-element-content-newline, vue/multiline-html-element-content-newline -->
   <div class="gift">
-    <GiftStory :total="total" :form-quantity="form.quantity" />
-    <div class="wrap">
-      <section id="personalize">
+    <GiftStory>
+      <section id="personalize" class="wrap" tabindex="-1">
         <h2>{{ $t('Personalize your gift') }}</h2>
         <p class="subtitle">{{ form.delivery === 'christmas' ? $t('Add a little note for your artist to discover on Christmas morning!') : $t('Add a little note for your artist to discover!') }}</p>
         <ValidationObserver ref="observer" slim>
@@ -13,7 +12,8 @@
                 <strong>{{ $t('How many little artists?') }}</strong>
                 <ACustomProductQuantity v-model="form.quantity" :max="5" />
               </div>
-              <p>{{ $t('Each child gets to design a Budsie. You can surprise up to five kids in the same family!') }}</p>
+              <p><strong>{{ total }} {{ form.quantity === 1 ? $t('per Budsie') : $t('Gift total') }}</strong></p>
+              <p>{{ $t('Each gift includes the Budsies Character Creator and a handmade 16″ Budsie. You can surprise up to five kids in the same family!') }}</p>
               <div class="pair">
                 <ValidationProvider v-for="n in form.quantity" :key="n" v-slot="{ errors }" slim rules="required|giftLength:100" :name="childLabels[n-1]">
                   <label>{{ form.quantity === 1 ? $t('Child’s first name') : childLabels[n-1] }} *
@@ -27,7 +27,7 @@
                   </select>
                 </label>
               </div>
-              <p>{{ form.destination === 'us' ? $t('A parent or guardian will enter the shipping address later.') : $t('Their grown-up enters the address later. Additional import fees or VAT may apply outside the US.') }}</p>
+              <p>{{ $t('A parent or guardian will enter the shipping address later.') }} <strong>{{ $t('For deliveries outside the US, import fees or VAT may apply.') }}</strong></p>
               <h3>{{ $t('Who should get the link?') }}</h3>
               <p>{{ $t('We’ll email the link to a parent or guardian who can open the gift with the kids and approve each design.') }}</p>
               <div class="pair">
@@ -63,7 +63,6 @@
                 </label>
                 <p>{{ form.recipient ? $t('Choose the time zone where {recipient} lives.', { recipient: form.recipient }) : $t('Choose the time zone where the family lives.') }}</p>
               </div>
-              <div class="row form-total">{{ $t('Gift total') }} <strong>{{ total }}</strong></div>
             </div>
             <aside>
               <GiftPreview :form="form" :names="names" />
@@ -71,7 +70,8 @@
                 <div class="item">
                   <img src="/assets/design-a-budsie-gift/thumbnail.png" alt="">
                   <div>
-                    <strong>{{ form.quantity === 1 ? $t('1 Budsie') : $t('{count} Budsies', { count: form.quantity }) }} {{ names ? $t('for {names}', { names }) : '' }}</strong>
+                    <strong>{{ form.quantity === 1 ? $t('1 Design-a-Budsie Gift') : $t('{count} Design-a-Budsie Gifts', { count: form.quantity }) }} {{ names ? $t('for {names}', { names }) : '' }}</strong>
+                    <p>{{ form.quantity === 1 ? $t('Includes a handmade 16″ Budsie') : $t('Each gift includes a handmade 16″ Budsie') }}</p>
                     <p>{{ $t('Ships to {country}', { country: countries[form.destination] }) }}</p>
                   </div>
                 </div>
@@ -90,12 +90,15 @@
           </form>
         </ValidationObserver>
       </section>
+    </GiftStory>
+    <div class="wrap">
       <section class="reviews">
         <h2>{{ $t('Families love their Budsies') }}</h2>
         <a href="/reviews/">{{ $t('Read all reviews') }} →</a>
         <ProductReviews :item="reviews" />
       </section>
       <GiftQuestions />
+      <a class="back-to-form" href="#personalize">{{ $t('Personalize your gift') }} ↑</a>
     </div>
   </div>
 </template>

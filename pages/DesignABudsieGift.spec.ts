@@ -55,12 +55,18 @@ afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
 
 it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
   const { wrapper, form, complete } = setup();
+  const expectTotal = (amount: string) => {
+    for (const selector of ['.fields', '.summary', '.sticky']) {
+      expect(wrapper.find(selector).text()).toContain(amount);
+    }
+  };
   await complete();
   for (const [destination, total] of Object.entries({ us: '176', gb: '203', au: '185', other: '168' })) {
     form.destination = destination;
     await Vue.nextTick();
-    expect(wrapper.text().split(`$${total}.00`)).toHaveLength(5);
-    expect(wrapper.find('.fields').text().includes('VAT')).toBe(destination !== 'us');
+    expectTotal(`$${total}.00`);
+    expect(wrapper.find('.fields').text()).toContain('outside the US, import fees or VAT may apply');
+    expect(wrapper.find('.summary').text().includes('VAT')).toBe(destination !== 'us');
   }
   form.quantity = 5;
   await Vue.nextTick();
@@ -74,7 +80,7 @@ it('uses one catalog total across all actions, limits names and keeps the previe
   expect(wrapper.find('.preview').text()).not.toContain('$');
   expect(wrapper.find('.message').element.textContent).toBe('One\nTwo');
   expect(wrapper.find('.instructions').text()).toContain('Sam');
-  expect(wrapper.text().split('$406.00')).toHaveLength(5);
+  expectTotal('$406.00');
   form.message = '';
   await Vue.nextTick();
   expect(wrapper.find('.message').exists()).toBe(false);

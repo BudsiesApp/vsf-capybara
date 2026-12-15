@@ -26,13 +26,16 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 
 ### Requirement: Gift explanation and reviews
 
-On desktop and mobile the page SHALL present a Christmas introduction, four illustrated “The gift” sections, “Personalize your gift”, reviews and an expandable gift FAQ. It SHALL use the campaign copy and illustrations and the existing reviews for the artwork-based Budsie.
+On desktop and mobile the page SHALL present a Christmas introduction, “Personalize your gift”, four illustrated “HOW IT WORKS” sections, reviews and an expandable gift FAQ with a link back to the form. It SHALL use the campaign copy and illustrations and the existing reviews for the artwork-based Budsie.
+
+The page SHALL use “Design-a-Budsie Gift” for the prepaid product, “Budsies Character Creator” for the guided character creation and drawing app, and “Budsies Character Creator Experience” for the full journey from the first idea to the finished Budsie.
 
 #### Scenario: Buyer explores the experience
 - **WHEN** a buyer reads the page on either screen size
 - **THEN** the four sections explain how the child designs a Budsie online and the family follows it as it is made
 - **AND** the reviews come from the artwork-based Budsie product rather than the voucher, store-wide testimonials or a static selection
 - **AND** the buyer can open and close individual gift questions
+- **AND** “When will the Budsie arrive?” explains that production starts after adult approval, shows the gift Budsie’s catalog estimate in weeks when available and allows extra time for shipping
 
 ### Requirement: Personalization for one family
 
@@ -63,7 +66,7 @@ The preview SHALL reflect the active children's names, recipient and message as 
 
 ### Requirement: Destination pricing and import notice
 
-The page SHALL offer United States, United Kingdom, Australia and Other International. The introduction, personalization section, summary and mobile sticky bar SHALL share one total: (current Magento base price including any applicable special price + selected fixed surcharge) × quantity. Only international destinations SHALL show the campaign notice about import fees and VAT.
+The page SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one total: (current Magento base price including any applicable special price + selected fixed surcharge) × quantity. The form SHALL always explain that import fees or VAT may apply outside the US. The summary SHALL repeat the notice only for international destinations.
 
 #### Scenario: Change quantity and destination
 - **GIVEN** a base price of $139 and surcharges of $36 for the US and $62 for the UK

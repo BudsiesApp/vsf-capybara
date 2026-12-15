@@ -20,7 +20,6 @@ input[type=radio] { accent-color: #10733e; width: 24px; height: 24px; margin: 0;
 [role=alert] { color: #ac1733; display: block; font-size: 14px; }
 .count { text-align: right; }
 .schedule { margin-left: 34px; }
-.form-total { margin-top: 24px; }
 .item img { width: 72px; }
 .item p { margin: 4px 0 0; }
 .summary { margin-top: 20px; border: 1px solid #e4e5e0; border-radius: 16px; padding: 20px 16px 0; }
@@ -32,6 +31,7 @@ button:disabled { opacity: .6; cursor: default; }
 .reviews { margin-top: 80px; }
 .reviews h2 { display: inline-block; margin-bottom: 16px; }
 .reviews a { color: #10733e; font-weight: bold; float: right; margin: 18px 0; }
+.back-to-form { display: block; width: fit-content; margin: 0 auto 80px; padding: 12px 24px; border-radius: 12px; background: #10733e; color: white; font-weight: bold; text-align: center; }
 @media (max-width: 767px) {
   form, .pair { display: block; }
   #personalize { padding-top: 30px; }
