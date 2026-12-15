@@ -27,7 +27,7 @@
                   </select>
                 </label>
               </div>
-              <p>{{ $t('A parent or guardian will enter the shipping address later.') }} <strong>{{ $t('For deliveries outside the US, import fees or VAT may apply.') }}</strong></p>
+              <p>{{ $t('A parent or guardian will enter the shipping address later.') }} <strong v-if="form.destination !== 'us'">{{ $t('For deliveries outside the US, import fees or VAT may apply.') }}</strong></p>
               <h3>{{ $t('Who should get the link?') }}</h3>
               <p>{{ $t('We’ll email the link to a parent or guardian who can open the gift with the kids and approve each design.') }}</p>
               <div class="pair">

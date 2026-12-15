@@ -78,7 +78,7 @@ it('uses one catalog total across all actions, limits names and keeps the previe
     form.destination = destination;
     await Vue.nextTick();
     expectTotal(`$${total}.00`);
-    expect(wrapper.find('.fields').text()).toContain('outside the US, import fees or VAT may apply');
+    expect(wrapper.find('.fields').text().includes('VAT')).toBe(destination !== 'us');
     expect(wrapper.find('.summary').text().includes('VAT')).toBe(destination !== 'us');
   }
   form.quantity = 5;

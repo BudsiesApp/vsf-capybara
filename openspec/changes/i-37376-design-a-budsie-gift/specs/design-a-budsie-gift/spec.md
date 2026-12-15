@@ -66,7 +66,7 @@ The preview SHALL reflect the active children's names, recipient and message as 
 
 ### Requirement: Destination pricing and import notice
 
-The page SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one total: (current Magento base price including any applicable special price + selected fixed surcharge) × quantity. The form SHALL always explain that import fees or VAT may apply outside the US. The summary SHALL repeat the notice only for international destinations.
+The page SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one total: (current Magento base price including any applicable special price + selected fixed surcharge) × quantity. The form and summary SHALL show the import fees and VAT notice only when the selected shipping country is outside the US.
 
 #### Scenario: Change quantity and destination
 - **GIVEN** a base price of $139 and surcharges of $36 for the US and $62 for the UK
