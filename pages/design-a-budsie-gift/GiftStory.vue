@@ -21,7 +21,7 @@
           <h3>{{ $t('A Christmas morning surprise!') }}</h3>
           <p>{{ $t('We’ll email a parent or guardian a link to open with the kids on Christmas morning. See that little gift box on the screen? One tap and out pops your note, along with an invitation to design a real stuffed animal!') }}</p>
         </div>
-        <img src="/assets/design-a-budsie-gift/reveal.png" :alt="$t('A gift for you! Tap the box to open it.').toString()">
+        <GiftVideo />
       </section>
       <section class="creator">
         <img src="/assets/design-a-budsie-gift/creator.png" :alt="$t('This is Pip! He can fly with his stripy tail!').toString()">
@@ -54,9 +54,11 @@
 
 <script lang="ts">
 import { defineComponent } from 'vue';
+import GiftVideo from './GiftVideo.vue';
 
 export default defineComponent({
-  name: 'GiftStory'
+  name: 'GiftStory',
+  components: { GiftVideo }
 });
 </script>
 
@@ -89,7 +91,7 @@ export default defineComponent({
   section { display: flex; justify-content: space-between; align-items: center; gap: 44px; margin: 40px 0; font-size: 18px; }
   h3 { font: bold 30px/1.35 Nunito, var(--font-family-primary); color: inherit; margin: 0; }
   p { margin: 12px 0 0; }
-  img { max-width: 46%; }
+  img, .gift-video { max-width: 46%; }
   .creator { background: #e9f7fc; border-radius: 22px; padding: 36px; }
   .hug { background: #10733e; color: white; border-radius: 22px; padding: 28px; gap: 54px; font-size: 20px; }
   .hug h3 { font-size: 36px; }
@@ -117,7 +119,7 @@ export default defineComponent({
     .workshop, .hug { text-align: center; }
     h3, .hug h3 { font-size: 22px; }
     .creator, .hug { padding: 16px; }
-    img { max-width: 100%; }
+    img, .gift-video { max-width: 100%; }
     .hug img { width: 220px; }
   }
 }

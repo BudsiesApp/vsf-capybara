@@ -4,6 +4,9 @@ import { useStore, useRouter } from '@vue-storefront/core/application-services';
 import productsEquals from '@vue-storefront/core/modules/cart/helpers/productsEquals';
 import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
 import Gift from './DesignABudsieGift.vue';
+import GiftVideo from './design-a-budsie-gift/GiftVideo.vue';
+
+jest.mock('src/modules/vsf-storyblok-module', () => jest.requireActual('src/modules/vsf-storyblok-module/helpers/storyblok-asset-url'));
 
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: jest.fn(), useRouter: jest.fn(), useI18n: () => ({ t: (key: string, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]) })
@@ -52,6 +55,16 @@ function setup (timestamp = '2026-12-14T12:00Z') {
 
 beforeEach(() => { HTMLElement.prototype.scrollIntoView = jest.fn(); });
 afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
+
+it('serves the gift video through the asset CDN and preserves unrelated video URLs', () => {
+  const { wrapper } = setup();
+  const player = wrapper.findComponent(GiftVideo);
+  expect(player.find('video').attributes('src')).toMatch(/^https:\/\/[^/]+\/f\/240095\/x\/aaabe90ca8\/.*\.mp4$/);
+  expect(player.html()).not.toContain('a.storyblok.com');
+  const external = 'https://example.org/preview.mp4';
+  const other = mount(GiftVideo, { propsData: { src: external }, mocks: { $t: key => key } });
+  expect(other.find('video').attributes('src')).toBe(external);
+});
 
 it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
   const { wrapper, form, complete } = setup();

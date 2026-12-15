@@ -2,8 +2,7 @@
   <!-- eslint-disable vue/singleline-html-element-content-newline, vue/multiline-html-element-content-newline -->
   <div class="preview">
     <h3>{{ names ? $t('What {names} will see', { names }) : $t('Gift preview') }}</h3>
-    <img v-if="!names && !form.message.trim() && !form.sender" src="/assets/design-a-budsie-gift/reveal.png" :alt="$t('A gift for you! Tap the box to open it.').toString()">
-    <div v-else class="letter">
+    <div v-if="personalized" class="letter">
       <img src="/assets/design-a-budsie-gift/logo.png" alt="Budsies">
       <div class="note">
         <template v-if="form.message.trim()">
@@ -21,22 +20,29 @@
       <span v-if="names">{{ form.quantity === 1 ? $t('Start {names}’s design', { names }) : $t('Choose who goes first') }}</span>
     </div>
     <p v-if="form.recipient">{{ $t('To: {recipient}', { recipient: form.recipient }) }}</p>
+    <GiftVideo :compact="personalized" />
   </div>
 </template>
 
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import type { GiftForm } from 'theme/helpers/gift-voucher';
+import GiftVideo from './GiftVideo.vue';
 
 export default defineComponent({
   name: 'GiftPreview',
-  props: { form: { type: Object as PropType<GiftForm>, required: true }, names: { type: String, default: '' } }
+  components: { GiftVideo },
+  props: { form: { type: Object as PropType<GiftForm>, required: true }, names: { type: String, default: '' } },
+  computed: {
+    personalized () {
+      return Boolean(this.names || this.form.message.trim() || this.form.sender);
+    }
+  }
 });
 </script>
 
 <style scoped lang="scss">
 .preview { overflow-wrap: anywhere; }
-img { width: 100%; }
 h3 { font: bold 22px/1.35 Nunito, var(--font-family-primary); margin: 0 0 12px; }
 .letter {
   background: #f9f7ef url('/assets/design-a-budsie-gift/paper.jpg') center / cover;
