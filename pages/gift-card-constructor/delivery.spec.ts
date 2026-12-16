@@ -256,6 +256,8 @@ describe('Gift card constructor page: delivery and personalization', () => {
       expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
       expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Christmas delivery is no longer available');
       await selectValue(wrapper, 'constructor-timezone', 'America/Los_Angeles');
+      await Vue.nextTick();
+      expect(wrapper.find('.constructor-delivery [role=alert]').exists()).toBe(false);
       await wrapper.find('[data-submit]').trigger('click');
       await new Promise(resolve => setTimeout(resolve, 0));
       await Vue.nextTick();

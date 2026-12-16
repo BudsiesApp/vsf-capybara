@@ -108,8 +108,8 @@ export function useConstructor () {
   const christmasAvailable = ref(false);
   const seasonYear = ref(0);
   const christmasError = ref(false);
-  watch(delivery, () => { christmasError.value = false; });
   const timezone = ref('');
+  watch([delivery, timezone], () => { christmasError.value = false; });
   const deliveryTime = computed(() =>
     constructorTimezoneOptions.value.length ? formatConstructorDeliveryTime(giftCardSettings.value?.deliveryTime ?? '') : '');
   const submitting = ref(false);
