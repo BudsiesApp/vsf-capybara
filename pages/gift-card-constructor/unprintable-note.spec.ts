@@ -16,13 +16,19 @@ jest.mock('theme/components/gift-card-constructor/card-glyphs', () => ({
 const note = "Emoji and some special characters can't be printed on the card and will show as boxes.";
 const fields = ['recipient', 'message', 'sender'];
 
-function useCard (cardFormat?: string) {
+const petsiesElements = [
+  ['to', 'PlayfairDisplaySemiBold'],
+  ['message', 'MontserratRegular'],
+  ['from', 'LaBelleAurore']
+].map(([name, font_family]) => ({ name, font_family, pos_x: 0, pos_y: 0, width: 100, height: 50 }));
+
+function useCard (cardFormat?: string, elements?: any[]) {
   mockGetters['product/getProductBySkuDictionary'] = {
     ...mockProducts,
     am_gift_card: {
       ...mockProducts.am_gift_card,
       gift_card_images_data: mockProducts.am_gift_card.gift_card_images_data.map((image: any) => ({
-        ...image, card_format: cardFormat
+        ...image, card_format: cardFormat, ...(elements && { elements })
       }))
     }
   };
@@ -74,6 +80,22 @@ describe('Gift card constructor page: unprintable-character note', () => {
     await wrapper.find('#constructor-message').setValue('Merry Christmas — “love” you!\n\n€100 & more… ÆØÅ ß');
     await wrapper.find('#constructor-sender').setValue('Grandma & Grandpa');
     expect(notes(wrapper)).toEqual([]);
+    wrapper.destroy();
+  });
+
+  it('judges each field by the font its design uses', async () => {
+    useCard(CARD_FORMAT, petsiesElements);
+    const wrapper = await openFields();
+    // Cyrillic: Playfair Display and Montserrat have it, La Belle Aurore does not.
+    await wrapper.find('#constructor-recipient').setValue('Привет');
+    await wrapper.find('#constructor-message').setValue('Привет');
+    await wrapper.find('#constructor-sender').setValue('Привет');
+    expect(notes(wrapper)).toEqual(['sender']);
+    // U+01FD: Montserrat has it, Playfair Display does not.
+    await wrapper.find('#constructor-recipient').setValue('ǽ');
+    await wrapper.find('#constructor-message').setValue('ǽ');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    expect(notes(wrapper)).toEqual(['recipient']);
     wrapper.destroy();
   });
 

@@ -230,6 +230,31 @@ describe('indexed gift card preview', () => {
     wrapper.destroy();
   });
 
+  it('draws a character as missing only in a field whose face lacks it, and sets each field in its own face', async () => {
+    const template = adaptGiftCardImage({
+      id: 62,
+      title: 'Petsies',
+      image_path: '/petsies.png',
+      width: 580,
+      height: 387,
+      card_format: 'budsies-3x2-v1',
+      elements: [
+        { name: 'to', pos_x: 40, pos_y: 60, width: 250, height: 40, ...style('PlayfairDisplaySemiBold', 52, 62, '#000') },
+        { name: 'message', pos_x: 40, pos_y: 110, width: 250, height: 120, ...style('MontserratRegular', 26, 38, '#000') },
+        { name: 'from', pos_x: 40, pos_y: 240, width: 250, height: 30, ...style('LaBelleAurore', 27, 38, '#000') }
+      ]
+    } as any);
+    // Cyrillic: printed by Playfair Display and Montserrat, missing in La Belle Aurore.
+    const wrapper = mount(ConstructorPreview, { propsData: { template, recipient: 'Ж', message: 'Ж', sender: 'Ж' } });
+    mockFontsLoaded();
+    await flush();
+    const fields = wrapper.findAll('._field');
+    expect(fields.wrappers.map(field => (field.element as HTMLElement).style.fontFamily))
+      .toEqual(['PlayfairDisplaySemiBold', 'MontserratRegular', 'LaBelleAurore']);
+    expect(fields.wrappers.map(field => field.findAll('._box').length)).toEqual([0, 0, 1]);
+    wrapper.destroy();
+  });
+
   it('server-renders the profiled card at its final size without fallback-font text', async () => {
     const { createRenderer } = require('vue-server-renderer');
     const html = await createRenderer().renderToString(new Vue({

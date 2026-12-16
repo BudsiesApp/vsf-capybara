@@ -14,7 +14,10 @@ const files: Record<string, string> = {
   MontserratExtraBold: 'Montserrat-ExtraBold.woff2',
   MontserratMediumItalic: 'Montserrat-MediumItalic.woff2',
   MontserratSemiBold: 'Montserrat-SemiBold.woff2',
-  MontserratBold: 'Montserrat-Bold.woff2'
+  MontserratBold: 'Montserrat-Bold.woff2',
+  MontserratRegular: 'Montserrat-Regular.woff2',
+  PlayfairDisplaySemiBold: 'PlayfairDisplay-SemiBold.woff2',
+  LaBelleAurore: 'LaBelleAurore-Regular.woff2'
 };
 
 /** Glyph advances (per 1000 em) and mapped code points read from the shipped WOFF2 cmap and hmtx tables. */
@@ -110,16 +113,26 @@ const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
 describe('Card preview text fitting with the shipped fonts', () => {
   it('knows the code points of every shipped face, as Dompdf does', () => {
-    for (const { codes } of Object.values(fonts)) {
+    for (const [family, { codes }] of Object.entries(fonts)) {
       const shipped = new Set(codes);
       const differing = [];
       // U+0000 maps to .notdef, which Dompdf lists as a zero-width character.
       for (let code = 1; code < 0x10000; code++) {
-        if (hasCardGlyph(String.fromCodePoint(code)) !== shipped.has(code)) differing.push(code);
+        if (hasCardGlyph(String.fromCodePoint(code), family) !== shipped.has(code)) differing.push(code);
       }
       expect(differing).toEqual([]);
     }
     expect(hasCardGlyph('🎄')).toBe(false);
+  });
+
+  it('keeps the characters of each face apart', () => {
+    // Cyrillic: Playfair Display and Montserrat have it, La Belle Aurore does not.
+    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAurore'].map(family => hasCardGlyph('Ж', family)))
+      .toEqual([true, true, false]);
+    // U+01FD is Montserrat's and La Belle Aurore's, not Playfair Display's.
+    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAurore'].map(family => hasCardGlyph('ǽ', family)))
+      .toEqual([true, false, true]);
+    expect(hasCardGlyph('Ж')).toBe(true);
   });
 
   it('advances a character the face lacks by a space, as Dompdf does, not by the fallback font', () => {
@@ -129,6 +142,22 @@ describe('Card preview text fitting with the shipped fonts', () => {
       }
     }
     expect(advance('MontserratBold', '\t')).toBe(0);
+  });
+
+  it.each([
+    ['to', 'PlayfairDisplaySemiBold', 'Alexandria Smith', 52, 30],
+    ['message', 'MontserratRegular', mixed, 26, 56],
+    ['from', 'LaBelleAurore', 'Grandma & Grandpa Smith-Jones', 27, 19]
+  ])('fits %s text in %s inside its box with the face\'s own advances', (name, family, value, size, height) => {
+    const field = { ...exported[name], width: 205, height, fontFamily: family, fontSize: size, lineHeight: size + 10 };
+    const style = cardFieldStyle(field, value);
+    const result = style && fitCardText(cardFieldText(name, value), style, field, advance);
+    expect(result).toBeTruthy();
+    expect(result?.family).toBe(family);
+    for (const line of result?.lines || []) {
+      const width = Array.from(line).reduce((sum, char) => sum + advance(family, char), 0) * (result?.fontSize || 0) / 1000;
+      expect(width).toBeLessThanOrEqual(field.width);
+    }
   });
 
   it.each([

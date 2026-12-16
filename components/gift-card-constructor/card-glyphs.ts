@@ -23,7 +23,7 @@ export function loadCardFonts (): Promise<void> {
 export const measureCardGlyph: GlyphAdvance = (family, char) => {
   // eslint-disable-next-line no-control-regex
   if (/[\x00-\x1F\x7F]/.test(char)) return 0;
-  if (!hasCardGlyph(char)) return measureCardGlyph(family, ' ');
+  if (!hasCardGlyph(char, family)) return measureCardGlyph(family, ' ');
   const key = `${family}:${char}`;
   let advance = advances.get(key);
   if (advance === undefined) {
@@ -38,16 +38,16 @@ export const measureCardGlyph: GlyphAdvance = (family, char) => {
 
 export interface CardTextPart {
   text: string,
-  /** Characters the face lacks: Dompdf prints such a run on its own, a .notdef box per UTF-16 unit. */
+  /** Characters the face lacks: Dompdf prints such a run on its own, a .notdef glyph per UTF-16 unit. */
   missing: boolean
 }
 
-/** Splits a fitted line into runs the face prints and runs of characters it lacks. */
-export function cardTextParts (line: string): CardTextPart[] {
+/** Splits a fitted line into runs the face prints and runs of characters it lacks; no family means a Montserrat face. */
+export function cardTextParts (line: string, family?: string): CardTextPart[] {
   const parts: CardTextPart[] = [];
   for (const char of Array.from(line)) {
     // eslint-disable-next-line no-control-regex
-    const missing = !/[\x00-\x1F\x7F]/.test(char) && !hasCardGlyph(char);
+    const missing = !/[\x00-\x1F\x7F]/.test(char) && !hasCardGlyph(char, family);
     const last = parts[parts.length - 1];
     if (last && last.missing === missing) {
       last.text += char;

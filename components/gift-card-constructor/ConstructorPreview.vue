@@ -216,7 +216,7 @@ export default defineComponent({
         if (!fit) return [];
         return [{
           placeholder: content.placeholder,
-          lines: fit.lines.map(line => cardTextParts(line || '\u00a0').map(part => ({
+          lines: fit.lines.map(line => cardTextParts(line || '\u00a0', fit.family).map(part => ({
             text: part.text,
             // Dompdf advances such a run by a space per character but spaces its boxes by its default 500 units.
             boxes: part.missing ? part.text.length : 0,
@@ -281,8 +281,9 @@ export default defineComponent({
     white-space: pre;
   }
 
-  // Dompdf draws characters the face lacks as Montserrat's .notdef boxes but advances by a space per character, so
-  // boxes can overlap the next text. The box geometry is the glyph's, in font units per 1000 em.
+  // Dompdf draws characters the face lacks as the face's .notdef glyph (the preview draws Montserrat's box for every
+  // face) but advances by a space per character, so boxes can overlap the next text. The box geometry is the glyph's,
+  // in font units per 1000 em.
   ._missing {
     position: relative;
     display: inline-block;
@@ -320,7 +321,10 @@ export default defineComponent({
   MontserratExtraBold: 'Montserrat-ExtraBold',
   MontserratMediumItalic: 'Montserrat-MediumItalic',
   MontserratSemiBold: 'Montserrat-SemiBold',
-  MontserratBold: 'Montserrat-Bold'
+  MontserratBold: 'Montserrat-Bold',
+  MontserratRegular: 'Montserrat-Regular',
+  PlayfairDisplaySemiBold: 'PlayfairDisplay-SemiBold',
+  LaBelleAurore: 'LaBelleAurore-Regular'
 ) {
   @font-face {
     font-family: $family;

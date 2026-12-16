@@ -89,7 +89,7 @@
           :message-placeholder="messagePlaceholder"
           :ready="canContinue"
           :submitting="submitting"
-          :is-card-format="isCardFormat"
+          :card-fonts="cardFonts"
           @submit="submit"
           @show-preview="showPreview"
         >
@@ -280,8 +280,13 @@ export default defineComponent({
         EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, product);
       });
     });
-    const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
-    return { ...state, ...useConstructorCopy(state), isCardFormat, selection, personalization, previewAnchor, summaryAnchor, catalogAlert, selectionControl, fields, next, showPreview, submitFromBar };
+    // The selected card's font for each field, when it prints with the card format's faces.
+    const cardFonts = computed(() => {
+      const design = state.selectedDesign.value;
+      if (!design || !usesCardFormat(design.cardFormat)) return undefined;
+      return Object.fromEntries(design.fields.map(field => [field.name, field.fontFamily]));
+    });
+    return { ...state, ...useConstructorCopy(state), cardFonts, selection, personalization, previewAnchor, summaryAnchor, catalogAlert, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>

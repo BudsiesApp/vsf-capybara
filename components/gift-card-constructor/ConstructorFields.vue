@@ -267,8 +267,8 @@ export default defineComponent({
       type: Boolean,
       required: true
     },
-    /** The selected card prints with the card format's faces, so characters they lack print as boxes. */
-    isCardFormat: { type: Boolean, default: false }
+    /** The font family of each field when the selected card prints with the card format's faces: characters a face lacks print as boxes. */
+    cardFonts: { type: Object as PropType<Record<string, string> | undefined>, default: undefined }
   },
   setup (props, { emit }) {
     const i18n = useI18n();
@@ -331,8 +331,8 @@ export default defineComponent({
 
     // Advisory only: it neither validates nor changes the text.
     const unprintable = computed(() => {
-      const lacks = (text: string) => props.isCardFormat && cardTextParts(text).some(part => part.missing);
-      return { recipient: lacks(props.value.recipient), sender: lacks(props.value.sender), message: lacks(props.value.message) };
+      const lacks = (field: string, text: string) => !!props.cardFonts && cardTextParts(text, props.cardFonts[field]).some(part => part.missing);
+      return { recipient: lacks('to', props.value.recipient), sender: lacks('from', props.value.sender), message: lacks('message', props.value.message) };
     });
 
     async function onSubmit () {
