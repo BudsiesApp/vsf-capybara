@@ -14,6 +14,7 @@ import {
   constructorUpgradeSkus,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
+import { constructorAmountPresets } from 'src/modules/gift-card/helpers/constructor-amount-presets';
 import { constructorUpgradeNames } from 'src/modules/gift-card/helpers/constructor-labels';
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
@@ -36,10 +37,9 @@ import { useConstructorSummary } from './use-constructor-summary';
 
 const countries: { code: string; name: string }[] = require('@vue-storefront/i18n/resource/countries.json');
 const usStates: { id: number; name: string; code: string }[] = require('@vue-storefront/i18n/resource/states.json').US;
-const unknownUsState = 'unknown';
+export const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const kitSku = 'CreativityKit_bundle';
-const amountPresets = [50, 100, 150];
 const giftUpgradeCopy: Record<string, Record<string, { name: string, description: string }>> = {
   budsie: {
     faux_furs: { name: constructorUpgradeNames.budsie.faux_furs, description: 'Specialty faux fur, matched as closely as possible to the drawing.' },
@@ -348,7 +348,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     amountChoice,
     customAmount,
     amountError,
-    amountPresets,
+    amountPresets: constructorAmountPresets,
     designId,
     recipient,
     email,

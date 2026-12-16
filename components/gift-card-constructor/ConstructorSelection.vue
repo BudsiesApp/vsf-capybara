@@ -75,7 +75,7 @@
           <label v-if="amountChoice === 'other'" ref="amountAnchor" class="_custom-amount">
             <span class="_custom-amount-label">{{ $t('Amount in USD') }}</span>
             <span class="_custom-amount-input">
-              $<input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="amountTouched = true">
+              $<input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="onAmountBlur">
             </span>
             <span class="_error-slot">
               <span v-if="shownAmountError" class="_error" role="alert">{{ shownAmountError }}</span>
@@ -180,16 +180,7 @@ import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quan
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
 import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
-
-export interface GiftSelection {
-  plush: ConstructorProduct;
-  quantity: number;
-  country: string;
-  usState: string;
-  upgradesEnabled: boolean;
-  amountChoice: string;
-  customAmount: string;
-}
+import type { GiftSelection } from './types';
 
 export interface PlushOption {
   id: ConstructorProduct;
@@ -269,9 +260,15 @@ export default defineComponent({
       });
     }
 
+    const onAmountBlur = () => {
+      amountTouched.value = true;
+      emit('amount-blur');
+    };
+
     return {
       amountAnchor,
       amountTouched,
+      onAmountBlur,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
       scrollToAmount: () => {
         amountTouched.value = true;

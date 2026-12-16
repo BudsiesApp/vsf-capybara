@@ -205,19 +205,8 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import { ConstructorTimezoneOption, validConstructorDate } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { getFieldAnchorName, useFormValidation } from 'theme/helpers/use-form-validation';
 import ConstructorDelivery from './ConstructorDelivery.vue';
+import type { CardPersonalization } from './types';
 import { cardTextParts } from './card-glyphs';
-
-export interface CardPersonalization {
-  recipient: string;
-  email: string;
-  emailToMe: boolean;
-  buyerEmail: string;
-  sender: string;
-  message: string;
-  delivery: 'now' | 'christmas' | 'date';
-  deliveryDate: string;
-  timezone: string;
-}
 
 const MESSAGE_LIMIT = 240;
 

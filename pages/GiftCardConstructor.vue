@@ -60,11 +60,12 @@
           :minimum="Number(cardProduct && cardProduct.am_open_amount_min)"
           :maximum="Number(cardProduct && cardProduct.am_open_amount_max)"
           :amount-error="amountError"
+          @amount-blur="tracking.trackAmountBlur"
         />
 
         <div v-if="step === 2" ref="previewAnchor" class="_preview">
           <constructor-preview-panel
-            v-model="designId"
+            :value="designId"
             :template="selectedDesign"
             :designs="designs"
             :show-designs="step === 2"
@@ -72,6 +73,7 @@
             :sender="sender"
             :message="message"
             :balance="amount"
+            @input="selectDesign"
           />
         </div>
 
@@ -180,6 +182,7 @@ import ConstructorSelection from 'theme/components/gift-card-constructor/Constru
 import ConstructorFields from 'theme/components/gift-card-constructor/ConstructorFields.vue';
 import ConstructorSummary from 'theme/components/gift-card-constructor/ConstructorSummary.vue';
 import ConstructorMiniSummary from 'theme/components/gift-card-constructor/ConstructorMiniSummary.vue';
+import { useGiftCardBuilderTracking } from 'theme/components/gift-card-constructor/use-gift-card-builder-tracking';
 import { useConstructorCopy } from 'theme/components/gift-card-constructor/use-constructor-copy';
 import { loadConstructorProducts, useConstructor } from 'theme/components/gift-card-constructor/use-constructor';
 
@@ -233,13 +236,7 @@ export default defineComponent({
     const summaryAnchor = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
     const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
-    const next = () => {
-      if (state.canContinue.value) {
-        state.step.value = 2;
-        nextTick(() => fields.value?.focusRecipient());
-      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
-      else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
+    const tracking = useGiftCardBuilderTracking();
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const submitFromBar = () => fields.value?.onSubmit();
     const selection = computed({
@@ -253,6 +250,7 @@ export default defineComponent({
         customAmount: state.customAmount.value
       }),
       set: value => {
+        tracking.trackSelectionChange(selection.value, value);
         state.plush.value = value.plush;
         state.quantity.value = value.quantity;
         state.country.value = value.country;
@@ -275,6 +273,7 @@ export default defineComponent({
         timezone: state.timezone.value
       }),
       set: value => {
+        tracking.trackPersonalizationChange(personalization.value, value);
         state.recipient.value = value.recipient;
         state.email.value = value.email;
         state.emailToMe.value = value.emailToMe;
@@ -286,6 +285,20 @@ export default defineComponent({
         state.timezone.value = value.timezone;
       }
     });
+    const next = () => {
+      tracking.trackStart();
+      if (state.canContinue.value) {
+        tracking.trackPersonalize(selection.value);
+        state.step.value = 2;
+        nextTick(() => fields.value?.focusRecipient());
+      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
+      else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    const selectDesign = (id: number) => {
+      if (id === state.designId.value) return;
+      tracking.trackDesignChange(state.designs.value.find(design => design.id === id)?.title, id);
+      state.designId.value = id;
+    };
     onMounted(() => {
       emitPageRenderedEvent();
       if (state.cardProduct.value) {
@@ -299,7 +312,7 @@ export default defineComponent({
       });
     });
     const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
-    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, tracking, selectDesign, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
