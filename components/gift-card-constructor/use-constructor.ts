@@ -47,10 +47,15 @@ const upgradeDescriptions: Record<string, string> = {
   golf_cover_sneak_peek: 'Review the finished cover and request a few rounds of changes.',
   sneak_peek_huggables: 'A preview photo of the finished plush, plus a few rounds of changes. Every Huggable already includes an artwork preview.'
 };
+const foreversImages: Record<string, string> = {
+  forevers_10: '/assets/giftcards/forevers/10.webp',
+  forevers_16: '/assets/giftcards/forevers/16.webp',
+  forevers_24: '/assets/giftcards/forevers/24.webp'
+};
 const productCaptions: Record<string, string> = {
-  forevers_10: 'A realistic plush made from pet photos',
-  forevers_16: 'A realistic plush made from pet photos',
-  forevers_24: 'A realistic plush made from pet photos',
+  forevers_10: 'Best for small pets & taking everywhere!',
+  forevers_16: 'Our most popular size, great for all pets!',
+  forevers_24: 'Great for larger pets & bigger hugs!',
   golf_head_covers: 'A custom golf club cover made from a pet photo',
   huggables: 'A pet plush with a cartoon twist',
   pajamas: 'Comfy pajamas printed with a pet’s face',
@@ -207,7 +212,7 @@ export function useConstructor () {
         name: translate(definition.name),
         variant: definition.variant ? translate(definition.variant) : undefined,
         caption: translate(productCaptions[definition.id]),
-        image: catalogItem?.product.image ? productThumbnail(catalogItem.product.image) : undefined,
+        image: foreversImages[definition.id] || (catalogItem?.product.image ? productThumbnail(catalogItem.product.image) : undefined),
         price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
       };
     })

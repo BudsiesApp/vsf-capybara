@@ -69,6 +69,12 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(selection.findAll('._product-price').wrappers.map(price => price.text())).toEqual([
       '$139.00', '$249.00', '$369.00', '$79.00', '$129.95', '$59.00', '$69.00', '$89.00'
     ]);
+    expect(selection.findAll('._product-caption').wrappers.slice(0, 3).map(caption => caption.text())).toEqual([
+      'Best for small pets & taking everywhere!', 'Our most popular size, great for all pets!', 'Great for larger pets & bigger hugs!'
+    ]);
+    expect(selection.findAll('._product-image img').wrappers.slice(0, 3).map(image => image.attributes('src'))).toEqual([
+      '/assets/giftcards/forevers/10.webp', '/assets/giftcards/forevers/16.webp', '/assets/giftcards/forevers/24.webp'
+    ]);
     expect(selection.find('del').exists()).toBe(false);
     expect((wrapper.vm as any).productId).toBe('forevers_10');
     expect(selection.findAll('._product-option.sf-radio--is-active')).toHaveLength(1);
