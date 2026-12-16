@@ -13,7 +13,7 @@ test('validates the amount and personalization fields and moves keyboard focus t
   }
   await card.email.fill('invalid-email');
   await card.addToCartButton.click();
-  await expect(card.page.getByText(/email is not valid/i)).toBeVisible();
+  await expect(card.email.locator('xpath=ancestor::div[contains(@class,"_form-field")]').getByText('Recipient email is not valid.')).toBeVisible();
 });
 
 for (const amount of [100, 400]) {

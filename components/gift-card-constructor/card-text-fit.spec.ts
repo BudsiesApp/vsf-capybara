@@ -5,7 +5,8 @@ import { PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
   cardFieldStyle,
   cardFieldText,
-  fitCardText
+  fitCardText,
+  usesCardFormat
 } from 'src/modules/gift-card/helpers/card-text-fit';
 import { hasCardGlyph } from './card-charset';
 import { measureCardGlyph } from './card-glyphs';
@@ -17,7 +18,7 @@ const files: Record<string, string> = {
   MontserratBold: 'Montserrat-Bold.woff2',
   MontserratRegular: 'Montserrat-Regular.woff2',
   PlayfairDisplaySemiBold: 'PlayfairDisplay-SemiBold.woff2',
-  LaBelleAurore: 'LaBelleAurore-Regular.woff2'
+  LaBelleAuroreRegular: 'LaBelleAurore-Regular.woff2'
 };
 
 /** Glyph advances (per 1000 em) and mapped code points read from the shipped WOFF2 cmap and hmtx tables. */
@@ -127,10 +128,10 @@ describe('Card preview text fitting with the shipped fonts', () => {
 
   it('keeps the characters of each face apart', () => {
     // Cyrillic: Playfair Display and Montserrat have it, La Belle Aurore does not.
-    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAurore'].map(family => hasCardGlyph('Ж', family)))
+    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAuroreRegular'].map(family => hasCardGlyph('Ж', family)))
       .toEqual([true, true, false]);
     // U+01FD is Montserrat's and La Belle Aurore's, not Playfair Display's.
-    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAurore'].map(family => hasCardGlyph('ǽ', family)))
+    expect(['MontserratRegular', 'PlayfairDisplaySemiBold', 'LaBelleAuroreRegular'].map(family => hasCardGlyph('ǽ', family)))
       .toEqual([true, false, true]);
     expect(hasCardGlyph('Ж')).toBe(true);
   });
@@ -147,7 +148,7 @@ describe('Card preview text fitting with the shipped fonts', () => {
   it.each([
     ['to', 'PlayfairDisplaySemiBold', 'Alexandria Smith', 52, 30],
     ['message', 'MontserratRegular', mixed, 26, 56],
-    ['from', 'LaBelleAurore', 'Grandma & Grandpa Smith-Jones', 27, 19]
+    ['from', 'LaBelleAuroreRegular', 'Grandma & Grandpa Smith-Jones', 27, 19]
   ])('fits %s text in %s inside its box with the face\'s own advances', (name, family, value, size, height) => {
     const field = { ...exported[name], width: 205, height, fontFamily: family, fontSize: size, lineHeight: size + 10 };
     const style = cardFieldStyle(field, value);
@@ -234,6 +235,28 @@ describe('Card preview text fitting with the shipped fonts', () => {
     // An amount size of 30 starts at 24 from $1,000.
     expect(cardFieldStyle({ ...exported.balance, fontSize: 30 }, '$1,000.00', 100000)).toMatchObject({ start: 24 });
     expect(cardFieldStyle({ ...exported.balance, fontSize: 30 }, '$999.99', 99999)).toMatchObject({ start: 30 });
+  });
+
+  it('starts every Petsies field at its exported size and rejects names outside the five', () => {
+    const petsies = (name: string, family: string, size: number, lineHeight: number, width: number, height: number) =>
+      ({ name, x: 0, y: 0, width, height, css: '', fontFamily: family, fontSize: size, lineHeight, color: '#000' });
+    expect(cardFieldStyle(petsies('to', 'PlayfairDisplaySemiBold', 50, 60, 228, 29), 'Alexandria Smith', undefined, 'petsies-3x2-v1'))
+      .toMatchObject({ start: 50, size: 50, maxLines: 1 });
+    expect(cardFieldStyle(petsies('balance', 'MontserratSemiBold', 24, 30, 73, 15), '$1,000.00', 100000, 'petsies-3x2-v1'))
+      .toMatchObject({ start: 24, size: 24 });
+    expect(cardFieldStyle(petsies('message', 'MontserratRegular', 23, 34, 228, 50), '', undefined, 'petsies-3x2-v1'))
+      .toMatchObject({ start: 23, maxLines: Infinity });
+    expect(cardFieldStyle(petsies('title', 'MontserratRegular', 23, 34, 228, 50), '', undefined, 'petsies-3x2-v1')).toBeUndefined();
+    expect(usesCardFormat('petsies-3x2-v1')).toBe(true);
+    expect(usesCardFormat('budsies-3x2-v1')).toBe(true);
+    expect(usesCardFormat()).toBe(false);
+  });
+
+  it('wraps a Petsies message with the Magento face advances', () => {
+    const field = { name: 'message', x: 0, y: 0, width: 228, height: 50, css: '', fontFamily: 'MontserratRegular', fontSize: 23, lineHeight: 34, color: '#000' };
+    const style = cardFieldStyle(field, '', undefined, 'petsies-3x2-v1');
+    const result = style && fitCardText('Wishing you both a special day together!', style, field, advance);
+    expect(result?.lines).toEqual(['Wishing you both a special day ', 'together!']);
   });
 
   it('draws only the five elements and only with an exported style', () => {

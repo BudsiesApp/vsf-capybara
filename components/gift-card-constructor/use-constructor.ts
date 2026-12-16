@@ -29,7 +29,8 @@ import {
   christmasDeliveryAvailable,
   constructorSeasonYear,
   formatConstructorDeliveryTime,
-  normalizeConstructorTimezone
+  normalizeConstructorTimezone,
+  validConstructorDate
 } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
 import ServerError from 'src/modules/shared/types/server-error';
@@ -269,7 +270,12 @@ export function useConstructor () {
     ) {
       return;
     }
-    if (delivery.value === 'christmas' && !christmasDeliveryAvailable(constructorTimezoneOptions.value, giftCardSettings.value?.deliveryTime || '', new Date(), seasonYear.value)) {
+    const now = new Date();
+    // Christmas stays offered while any zone is before delivery time, but the recipient's own Dec 25 may already be past.
+    if (delivery.value === 'christmas' && (
+      !christmasDeliveryAvailable(constructorTimezoneOptions.value, giftCardSettings.value?.deliveryTime || '', now, seasonYear.value) ||
+      !validConstructorDate(`${seasonYear.value}-12-25`, timezone.value, now)
+    )) {
       christmasError.value = true;
       return;
     }

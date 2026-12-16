@@ -1,26 +1,40 @@
 import { expect, Locator, Page } from '@playwright/test';
 
+// The constructor shows its fixed bar below the desktop breakpoint (1024px).
+const MOBILE_MAX_WIDTH = 1024;
+
 export class GiftCardProductPage {
+  private readonly form: Locator;
   public readonly PRODUCT_NAME = 'Gift Card';
-  public readonly addToCartButton: Locator;
   public readonly recipient: Locator;
   public readonly email: Locator;
   public readonly sender: Locator;
   public readonly message: Locator;
   public readonly preview: Locator;
   public readonly customAmount: Locator;
-  public readonly next: Locator;
 
   public constructor (public page: Page) {
     const form = page.locator('.gift-card-constructor');
     this.customAmount = form.locator('#constructor-custom-amount');
-    this.next = form.locator('[data-next]:visible, ._mobile-bar button:visible');
+    this.form = form;
     this.recipient = form.locator('#constructor-recipient');
     this.email = form.locator('#constructor-email');
     this.sender = form.locator('#constructor-sender');
     this.message = form.locator('#constructor-message');
     this.preview = form.locator('._preview .constructor-preview');
-    this.addToCartButton = form.locator('[data-submit]:visible, ._mobile-bar button:visible');
+  }
+
+  // Below the desktop breakpoint both the in-page and the fixed-bar actions are visible, so each viewport names one.
+  private get mobile (): boolean {
+    return (this.page.viewportSize()?.width ?? 1280) < MOBILE_MAX_WIDTH;
+  }
+
+  public get next (): Locator {
+    return this.mobile ? this.form.locator('._mobile-bar button') : this.form.locator('[data-next]');
+  }
+
+  public get addToCartButton (): Locator {
+    return this.mobile ? this.form.locator('._mobile-bar button') : this.form.locator('[data-submit]');
   }
 
   public async goto (): Promise<void> {

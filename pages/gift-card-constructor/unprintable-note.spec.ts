@@ -19,7 +19,7 @@ const fields = ['recipient', 'message', 'sender'];
 const petsiesElements = [
   ['to', 'PlayfairDisplaySemiBold'],
   ['message', 'MontserratRegular'],
-  ['from', 'LaBelleAurore']
+  ['from', 'LaBelleAuroreRegular']
 ].map(([name, font_family]) => ({ name, font_family, pos_x: 0, pos_y: 0, width: 100, height: 50 }));
 
 function useCard (cardFormat?: string, elements?: any[]) {

@@ -61,7 +61,7 @@ const toSet = (ranges: Ranges): Set<number> => {
 const montserratCodes = toSet(montserrat);
 const supportedByFamily: Record<string, Set<number>> = {
   PlayfairDisplaySemiBold: toSet(playfairDisplay),
-  LaBelleAurore: toSet(laBelleAurore)
+  LaBelleAuroreRegular: toSet(laBelleAurore)
 };
 
 /** Whether the face has a glyph for this character (one code point); an unlisted family is a Montserrat face. */

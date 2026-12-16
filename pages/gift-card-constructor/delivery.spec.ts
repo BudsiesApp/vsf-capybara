@@ -233,6 +233,39 @@ describe('Gift card constructor page: delivery and personalization', () => {
     }
   });
 
+  it('blocks Christmas for a recipient zone already past Dec 25 while another zone is still before delivery time', async () => {
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => ({
+      ...mockSettings,
+      timezones: [
+        { value: 'Pacific/Auckland', label: 'New Zealand time' },
+        { value: 'America/Los_Angeles', label: 'Pacific time' }
+      ]
+    });
+    jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-25T14:00:00Z'));
+    const wrapper = await renderPage();
+    try {
+      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('alex@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await chooseRadio(wrapper, 'delivery', 'christmas');
+      await selectValue(wrapper, 'constructor-timezone', 'Pacific/Auckland');
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await Vue.nextTick();
+      expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
+      expect(wrapper.find('.constructor-delivery [role=alert]').text()).toContain('Christmas delivery is no longer available');
+      await selectValue(wrapper, 'constructor-timezone', 'America/Los_Angeles');
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      await Vue.nextTick();
+      expect(mockDispatch).toHaveBeenCalledWith('cart/addItem', expect.anything());
+    } finally {
+      wrapper.destroy();
+      jest.useRealTimers();
+    }
+  });
+
   it('uses the open Christmas window year for both the label and payload', async () => {
     jest.useFakeTimers({ doNotFake: ['setTimeout'] }).setSystemTime(new Date('2026-12-24T12:00:00Z'));
     const wrapper = await renderPage();

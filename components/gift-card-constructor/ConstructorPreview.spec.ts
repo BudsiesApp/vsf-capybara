@@ -237,11 +237,11 @@ describe('indexed gift card preview', () => {
       image_path: '/petsies.png',
       width: 580,
       height: 387,
-      card_format: 'budsies-3x2-v1',
+      card_format: 'petsies-3x2-v1',
       elements: [
-        { name: 'to', pos_x: 40, pos_y: 60, width: 250, height: 40, ...style('PlayfairDisplaySemiBold', 52, 62, '#000') },
-        { name: 'message', pos_x: 40, pos_y: 110, width: 250, height: 120, ...style('MontserratRegular', 26, 38, '#000') },
-        { name: 'from', pos_x: 40, pos_y: 240, width: 250, height: 30, ...style('LaBelleAurore', 27, 38, '#000') }
+        { name: 'to', pos_x: 321, pos_y: 94, width: 228, height: 29, ...style('PlayfairDisplaySemiBold', 50, 60, '#003E6B') },
+        { name: 'message', pos_x: 321, pos_y: 132, width: 228, height: 50, ...style('MontserratRegular', 23, 34, '#535353') },
+        { name: 'from', pos_x: 321, pos_y: 190, width: 228, height: 22, ...style('LaBelleAuroreRegular', 30, 44, '#003E6B') }
       ]
     } as any);
     // Cyrillic: printed by Playfair Display and Montserrat, missing in La Belle Aurore.
@@ -250,8 +250,15 @@ describe('indexed gift card preview', () => {
     await flush();
     const fields = wrapper.findAll('._field');
     expect(fields.wrappers.map(field => (field.element as HTMLElement).style.fontFamily))
-      .toEqual(['PlayfairDisplaySemiBold', 'MontserratRegular', 'LaBelleAurore']);
+      .toEqual(['PlayfairDisplaySemiBold', 'MontserratRegular', 'LaBelleAuroreRegular']);
     expect(fields.wrappers.map(field => field.findAll('._box').length)).toEqual([0, 0, 1]);
+    // The Petsies format is straight with visible overflow and its own colours.
+    for (const field of fields.wrappers) {
+      expect((field.element as HTMLElement).style.transform).toBe('');
+      expect((field.element as HTMLElement).style.overflow).toBe('visible');
+      expect((field.element as HTMLElement).style.padding).toBe('0px');
+    }
+    expect((fields.at(0).element as HTMLElement).style.color).toBe('rgb(0, 62, 107)');
     wrapper.destroy();
   });
 

@@ -88,12 +88,14 @@ import {
   cardFieldStyle,
   cardFieldText,
   fitCardText,
+  isPetsiesCardFormat,
   usesCardFormat
 } from 'src/modules/gift-card/helpers/card-text-fit';
 import { cardTextParts, loadCardFonts, measureCardGlyph } from './card-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
 
+// Budsies-format text is rotated; the Petsies format is straight with visible overflow.
 const rotatedFields = ['to', 'message', 'from'];
 
 export default defineComponent({
@@ -209,9 +211,10 @@ export default defineComponent({
     // Text appears only once the shipped faces measure it, so it never shows a fallback-font fit.
     const fittedFields = computed(() => {
       if (!fontsReady.value) return [];
+      const petsies = isPetsiesCardFormat(props.template.cardFormat);
       return props.template.fields.flatMap(field => {
         const content = cardContent(field.name);
-        const style = cardFieldStyle(field, field.name === 'to' ? props.recipient : '', props.balance);
+        const style = cardFieldStyle(field, field.name === 'to' ? props.recipient : '', props.balance, props.template.cardFormat);
         const fit = content && style && fitCardText(content.text, style, field, measureCardGlyph);
         if (!fit) return [];
         return [{
@@ -225,7 +228,8 @@ export default defineComponent({
           italic: fit.family === 'MontserratMediumItalic',
           // The format fixes padding and rotation; the saved CSS is not a style source for it.
           style: `left:${field.x}px;top:${field.y}px;width:${field.width}px;height:${field.height}px;padding:0;` +
-            (rotatedFields.includes(field.name) ? 'transform-origin:top left;transform:rotate(-1.1deg);' : '') +
+            (petsies ? 'overflow:visible;' : '') +
+            (!petsies && rotatedFields.includes(field.name) ? 'transform-origin:top left;transform:rotate(-1.1deg);' : '') +
             `color:${field.color};font-family:${fit.family};font-size:${fit.fontSize}px;line-height:${fit.lineHeight}px;` +
             'font-kerning:none;font-variant-ligatures:none;letter-spacing:0;word-spacing:0;white-space:normal;'
         }];
@@ -324,7 +328,7 @@ export default defineComponent({
   MontserratBold: 'Montserrat-Bold',
   MontserratRegular: 'Montserrat-Regular',
   PlayfairDisplaySemiBold: 'PlayfairDisplay-SemiBold',
-  LaBelleAurore: 'LaBelleAurore-Regular'
+  LaBelleAuroreRegular: 'LaBelleAurore-Regular'
 ) {
   @font-face {
     font-family: $family;
