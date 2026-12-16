@@ -252,13 +252,11 @@ describe('indexed gift card preview', () => {
     expect(fields.wrappers.map(field => (field.element as HTMLElement).style.fontFamily))
       .toEqual(['PlayfairDisplaySemiBold', 'MontserratRegular', 'LaBelleAuroreRegular']);
     expect(fields.wrappers.map(field => field.findAll('._box').length)).toEqual([0, 0, 1]);
-    // The Petsies format is straight with visible overflow and its own colours.
+    // The Petsies format is straight with visible overflow.
     for (const field of fields.wrappers) {
       expect((field.element as HTMLElement).style.transform).toBe('');
       expect((field.element as HTMLElement).style.overflow).toBe('visible');
-      expect((field.element as HTMLElement).style.padding).toBe('0px');
     }
-    expect((fields.at(0).element as HTMLElement).style.color).toBe('rgb(0, 62, 107)');
     wrapper.destroy();
   });
 

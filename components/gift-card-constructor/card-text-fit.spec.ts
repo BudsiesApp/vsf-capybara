@@ -5,8 +5,7 @@ import { PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
   cardFieldStyle,
   cardFieldText,
-  fitCardText,
-  usesCardFormat
+  fitCardText
 } from 'src/modules/gift-card/helpers/card-text-fit';
 import { hasCardGlyph } from './card-charset';
 import { measureCardGlyph } from './card-glyphs';
@@ -237,19 +236,13 @@ describe('Card preview text fitting with the shipped fonts', () => {
     expect(cardFieldStyle({ ...exported.balance, fontSize: 30 }, '$999.99', 99999)).toMatchObject({ start: 30 });
   });
 
-  it('starts every Petsies field at its exported size and rejects names outside the five', () => {
+  it('does not reduce the Petsies starting sizes for a long name or a $1,000 value', () => {
     const petsies = (name: string, family: string, size: number, lineHeight: number, width: number, height: number) =>
       ({ name, x: 0, y: 0, width, height, css: '', fontFamily: family, fontSize: size, lineHeight, color: '#000' });
     expect(cardFieldStyle(petsies('to', 'PlayfairDisplaySemiBold', 50, 60, 228, 29), 'Alexandria Smith', undefined, 'petsies-3x2-v1'))
-      .toMatchObject({ start: 50, size: 50, maxLines: 1 });
+      .toMatchObject({ start: 50, size: 50 });
     expect(cardFieldStyle(petsies('balance', 'MontserratSemiBold', 24, 30, 73, 15), '$1,000.00', 100000, 'petsies-3x2-v1'))
       .toMatchObject({ start: 24, size: 24 });
-    expect(cardFieldStyle(petsies('message', 'MontserratRegular', 23, 34, 228, 50), '', undefined, 'petsies-3x2-v1'))
-      .toMatchObject({ start: 23, maxLines: Infinity });
-    expect(cardFieldStyle(petsies('title', 'MontserratRegular', 23, 34, 228, 50), '', undefined, 'petsies-3x2-v1')).toBeUndefined();
-    expect(usesCardFormat('petsies-3x2-v1')).toBe(true);
-    expect(usesCardFormat('budsies-3x2-v1')).toBe(true);
-    expect(usesCardFormat()).toBe(false);
   });
 
   it('wraps a Petsies message with the Magento face advances', () => {

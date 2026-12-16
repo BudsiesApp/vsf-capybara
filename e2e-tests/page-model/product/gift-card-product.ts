@@ -1,6 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
 
-// The constructor shows its fixed bar below the desktop breakpoint (1024px).
 const MOBILE_MAX_WIDTH = 1024;
 
 export class GiftCardProductPage {
@@ -24,7 +23,7 @@ export class GiftCardProductPage {
     this.preview = form.locator('._preview .constructor-preview');
   }
 
-  // Below the desktop breakpoint both the in-page and the fixed-bar actions are visible, so each viewport names one.
+  // Below the desktop breakpoint (1024px) the in-page and the fixed-bar actions are both visible, so each viewport names one.
   private get mobile (): boolean {
     return (this.page.viewportSize()?.width ?? 1280) < MOBILE_MAX_WIDTH;
   }
