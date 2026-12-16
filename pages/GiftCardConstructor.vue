@@ -10,7 +10,7 @@
               <svg v-if="step === 2" viewBox="0 0 16 16" width="16" height="16"><path d="M3 8.5 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
               <template v-else>1</template>
             </span>
-            <span class="_step-label">{{ $t('Build your gift') }}</span>
+            <span class="_step-label">{{ $t('Build your gift card') }}</span>
           </li>
           <li class="_step-line" aria-hidden="true" />
           <li class="_step" :class="{ '-active': step === 2 }" :aria-current="step === 2 ? 'step' : undefined">
@@ -95,6 +95,7 @@
         >
           <template #summary>
             <constructor-mini-summary
+              :label="recapLabel"
               v-if="(item || amountChoice) && step === 2"
               :recap="giftRecap"
               :amount="formattedAmount"

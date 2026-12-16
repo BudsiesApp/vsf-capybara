@@ -5,11 +5,15 @@
         id="constructor-product-label"
         class="_question sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('What would you like to give?')"
+        :title="$t('What would you like your gift card to cover?')"
       />
 
       <p class="_help">
-        {{ $t('No photos needed to send a gift card. Pick a gift and we’ll work out the amount for you.') }}
+        {{ $t('Pick a product and we’ll calculate how much to give. Your friend can still choose anything they love at mypetsies.com.') }}
+      </p>
+
+      <p class="_help _reassurance">
+        {{ $t('No pet photos needed!') }}
       </p>
 
       <div

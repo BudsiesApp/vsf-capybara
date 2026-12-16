@@ -2,7 +2,7 @@
   <div class="constructor-mini-summary">
     <p class="_recap">
       <span>
-        <strong>{{ $t('Your gift:') }}</strong>
+        <strong>{{ label }}</strong>
         <span class="_title">{{ recap }}</span>
       </span>
 
@@ -35,6 +35,10 @@ export default defineComponent({
   name: 'ConstructorMiniSummary',
   components: { SfButton },
   props: {
+    label: {
+      type: String,
+      required: true
+    },
     recap: {
       type: String,
       required: true

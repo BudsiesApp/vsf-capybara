@@ -459,14 +459,15 @@ describe('Gift card constructor page: delivery and personalization', () => {
     expect(wrapper.find('._heading ._step.-done').exists()).toBe(true);
     const mini = () => wrapper.find('.constructor-mini-summary');
     const placeholder = () => wrapper.find('#constructor-message').attributes('placeholder');
+    expect(mini().find('._recap strong').text()).toBe('Calculated for:');
     expect(mini().find('._title').text()).toBe('1 Forevers 10" · no upgrades');
     expect(mini().find('._value-amount').text()).toBe('$155.00');
-    expect(mini().find('._balance').text()).toContain('They get the full balance');
+    expect(mini().find('._balance').text()).toContain('They can spend the full amount on anything at mypetsies.com.');
     expect(placeholder()).toBe("Merry Christmas, sweetie! Can't wait to see which photo you pick. Love you!");
     expect(wrapper.find('._preview-label').exists()).toBe(false);
     expect(wrapper.find('.constructor-delivery').text()).toContain('When should they get it?');
     await wrapper.find('#constructor-recipient').setValue('Alex');
-    expect(mini().find('._balance').text()).toContain('Alex gets the full balance');
+    expect(mini().find('._balance').text()).toContain('Alex can spend the full amount on anything at mypetsies.com.');
     expect(wrapper.find('.constructor-delivery').text()).toContain('When should Alex get it?');
     await chooseRadio(wrapper, 'delivery', 'christmas');
     expect(wrapper.find('.constructor-delivery').text()).toContain("Alex's time zone");

@@ -7,7 +7,7 @@ import { countryPhrases } from 'src/modules/gift-card/helpers/constructor-shippi
 export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   const i18n = useI18n();
   const t = (key: string, values: Record<string, string | number> = {}) => i18n.t(key, values).toString();
-  const stepTitle = computed(() => t(state.step.value === 1 ? 'Build your gift' : 'Personalize & send'));
+  const stepTitle = computed(() => t(state.step.value === 1 ? 'Build your gift card' : 'Personalize & send'));
   const countryName = computed(() =>
     state.countryOptions.find(option => option.code === state.country.value)?.name || ''
   );
@@ -29,10 +29,11 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       upgrade: state.upgradeName.value
     }));
   });
+  const recapLabel = computed(() => t(state.amountChoice.value ? 'Your gift:' : 'Calculated for:'));
   const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: state.selectedStateName.value || countryPhrase.value }));
   const valueExplanation = computed(() => t(state.amountChoice.value
     ? 'Good for anything at mypetsies.com: custom plush, pillows, blankets and more.'
-    : 'Covers the product, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at mypetsies.com.'));
+    : 'We add up the product cost, selected upgrades, shipping & tax, then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.'));
   const messagePlaceholder = computed(() => t(state.amountChoice.value
     ? 'Merry Christmas, sweetie! Can\'t wait to see what you choose. Love you!'
     : 'Merry Christmas, sweetie! Can\'t wait to see which photo you pick. Love you!'));
@@ -43,7 +44,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
         deliveryHeading: t('When should they get it?'),
         timezoneLabel: t('Their time zone'),
         timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if they live somewhere else.'),
-        balance: t('They get the full balance — any leftover can be spent on anything at mypetsies.com.')
+        balance: t('They can spend the full amount on anything at mypetsies.com.')
       };
     }
     const values = { name: name.value };
@@ -51,13 +52,14 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
       deliveryHeading: t('When should {name} get it?', values),
       timezoneLabel: t('{name}\'s time zone', values),
       timezoneHelp: t('We’ll use it for Christmas morning and scheduled dates. Change it if {name} lives somewhere else.', values),
-      balance: t('{name} gets the full balance — any leftover can be spent on anything at mypetsies.com.', values)
+      balance: t('{name} can spend the full amount on anything at mypetsies.com.', values)
     };
   });
   return {
     stepTitle,
     countryName,
     giftRecap,
+    recapLabel,
     shippingLabel,
     valueExplanation,
     messagePlaceholder,

@@ -194,9 +194,9 @@ describe('Gift card constructor page: valuation and currency', () => {
       item.find('._row-label').text().replace(/\s+/g, ' '),
       item.find('._row-price').text()
     ]);
-    expect(summary().text()).toContain('Your gift');
-    expect(summary().text()).toContain('What your gift covers');
-    expect(wrapper.find('._heading').text()).toContain('Build your gift');
+    expect(summary().text()).toContain('Your gift card');
+    expect(summary().text()).toContain('How we calculated your gift card');
+    expect(wrapper.find('._heading').text()).toContain('Build your gift card');
     expect(rows()).toEqual([
       ['Forevers 10"', '$139.00'],
       ['Shipping & taxes · US', '$15.95'],
@@ -206,7 +206,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(summary().find('.-total').exists()).toBe(false);
     expect(summary().find('._value').text()).toContain('Gift card value');
     expect(summary().find('._value-amount').text()).toBe('$155.00');
-    expect(summary().find('._explanation').text()).toContain('rounded up to the nearest $5');
+    expect(summary().find('._explanation').text()).toBe('We add up the product cost, selected upgrades, shipping & tax, then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.');
     expect(summary().find('._next').text()).toBe('Next: Personalize');
     expect(summary().find('._reassurance').text()).toBe('Arrives by email in minutes — or on the date you choose.');
     expect(wrapper.text()).not.toContain('balance covers');

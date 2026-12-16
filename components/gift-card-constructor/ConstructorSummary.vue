@@ -3,7 +3,7 @@
     <SfHeading
       class="_question sf-heading--left sf-heading--no-underline"
       :level="2"
-      :title="$t('Your gift')"
+      :title="$t('Your gift card')"
     />
 
     <slot name="preview" />
@@ -13,7 +13,7 @@
         v-if="ratesStatus !== 'amount'"
         class="_card-title sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('What your gift covers')"
+        :title="$t('How we calculated your gift card')"
       />
 
       <div
