@@ -107,7 +107,7 @@ import { ValidationProvider } from 'vee-validate';
 import { SfHeading, SfRadio, SfSelect } from '@storefront-ui/vue';
 import { useMobileObserver } from 'src/modules/shared';
 import { ConstructorTimezoneOption, constructorToday } from 'src/modules/gift-card/helpers/constructor-timezones';
-import type { CardPersonalization } from './ConstructorFields.vue';
+import type { CardPersonalization } from './types';
 import { revealOpenSelectList } from './reveal-select-list';
 
 export default defineComponent({
