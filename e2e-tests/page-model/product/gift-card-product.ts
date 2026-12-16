@@ -38,11 +38,23 @@ export class GiftCardProductPage {
 
   public async goto (): Promise<void> {
     await this.page.goto('/giftcards/');
+    await this.dismissCookieNotification();
     await expect(this.next).toBeVisible();
+  }
+
+  // A first visit shows the sitewide cookie notice over the fixed mobile bar, which keeps that priority.
+  private async dismissCookieNotification (): Promise<void> {
+    const notice = this.page.locator('.m-cookie-notification');
+    if (await notice.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) {
+      await notice.locator('.cookie__icon').click();
+      await expect(notice).toBeHidden();
+    }
   }
 
   public async chooseProduct (name: string): Promise<void> {
     await this.page.locator('.constructor-selection ._product-option', { hasText: name }).first().click();
+    // Next only advances once the price is known; until then the mobile bar's Next just scrolls.
+    await expect(this.form.locator('._value-amount')).not.toHaveText('—');
   }
 
   public async chooseAmount (amount: number): Promise<void> {
