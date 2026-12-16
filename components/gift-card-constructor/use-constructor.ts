@@ -54,7 +54,7 @@ const foreversImages: Record<string, string> = {
 };
 const productCaptions: Record<string, string> = {
   forevers_10: 'Best for small pets & taking everywhere!',
-  forevers_16: 'Our most popular size, great for all pets!',
+  forevers_16: 'A great size for all pets!',
   forevers_24: 'Great for larger pets & bigger hugs!',
   golf_head_covers: 'A custom golf club cover made from a pet photo',
   huggables: 'A pet plush with a cartoon twist',
@@ -212,6 +212,7 @@ export function useConstructor () {
         name: translate(definition.name),
         variant: definition.variant ? translate(definition.variant) : undefined,
         caption: translate(productCaptions[definition.id]),
+        badge: definition.badge ? translate(definition.badge) : undefined,
         transparentImage: definition.id in foreversImages,
         image: foreversImages[definition.id] || (catalogItem?.product.image ? productThumbnail(catalogItem.product.image) : undefined),
         price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined

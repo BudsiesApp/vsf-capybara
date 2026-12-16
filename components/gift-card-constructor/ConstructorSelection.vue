@@ -38,6 +38,7 @@
             @input="product = $event"
           >
             <template #label>
+              <span v-if="option.badge" class="_product-badge">{{ option.badge }}</span>
               <div class="_product">
                 <BaseImage
                   v-if="option.image"
@@ -229,6 +230,7 @@ export interface ProductOption {
   name: string;
   variant?: string;
   caption: string;
+  badge?: string;
   image?: string;
   transparentImage?: boolean;
   price?: string;
@@ -397,6 +399,25 @@ $stepper-sign-weight: 2px;
     &.-transparent {
       background: none;
     }
+  }
+
+  ._product-option {
+    position: relative;
+  }
+
+  ._product-badge {
+    position: absolute;
+    top: 0;
+    right: 0.875rem;
+    transform: translateY(-50%);
+    padding: 0.125rem 0.625rem;
+    border-radius: 999px;
+    background: $constructor-star;
+    color: var(--c-blue);
+    font-size: 0.75rem;
+    font-weight: var(--font-semibold, 600);
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   ._product-copy {
@@ -657,7 +678,7 @@ $stepper-sign-weight: 2px;
   @include for-mobile {
     ._products {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.625rem;
+      gap: 1rem;
     }
 
     ._product-option {
