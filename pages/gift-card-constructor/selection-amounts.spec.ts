@@ -75,6 +75,9 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(selection.findAll('._product-image img').wrappers.slice(0, 3).map(image => image.attributes('src'))).toEqual([
       '/assets/giftcards/forevers/10.webp', '/assets/giftcards/forevers/16.webp', '/assets/giftcards/forevers/24.webp'
     ]);
+    expect(selection.findAll('._product-image').wrappers.map(image => image.classes('-transparent'))).toEqual(
+      [true, true, true]
+    );
     expect(selection.find('del').exists()).toBe(false);
     expect((wrapper.vm as any).productId).toBe('forevers_10');
     expect(selection.findAll('._product-option.sf-radio--is-active')).toHaveLength(1);

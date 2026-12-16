@@ -42,6 +42,7 @@
                 <BaseImage
                   v-if="option.image"
                   class="_product-image"
+                  :class="{ '-transparent': option.transparentImage }"
                   :src="option.image"
                   :alt="option.name"
                   :aspect-ratio="1"
@@ -229,6 +230,7 @@ export interface ProductOption {
   variant?: string;
   caption: string;
   image?: string;
+  transparentImage?: boolean;
   price?: string;
 }
 
@@ -391,6 +393,10 @@ $stepper-sign-weight: 2px;
     overflow: hidden;
     background: $constructor-image-background;
     border-radius: $constructor-image-radius;
+
+    &.-transparent {
+      background: none;
+    }
   }
 
   ._product-copy {

@@ -212,6 +212,7 @@ export function useConstructor () {
         name: translate(definition.name),
         variant: definition.variant ? translate(definition.variant) : undefined,
         caption: translate(productCaptions[definition.id]),
+        transparentImage: definition.id in foreversImages,
         image: foreversImages[definition.id] || (catalogItem?.product.image ? productThumbnail(catalogItem.product.image) : undefined),
         price: catalogItem ? formatDisplay(finalPrice(catalogItem.price)) : undefined
       };
