@@ -456,7 +456,7 @@ $stepper-sign-weight: 2px;
 
     button {
       padding: 0.5rem 1rem;
-      border: 1px solid $constructor-control-border;
+      border: 1px solid $constructor-border;
       border-radius: $constructor-image-radius;
       background: var(--c-white);
       color: $constructor-text;

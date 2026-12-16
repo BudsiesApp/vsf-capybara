@@ -100,7 +100,7 @@ export default defineComponent({
 
     margin-top: 0.75rem;
     border: 1px solid $constructor-faq-border;
-    border-radius: 8px;
+    border-radius: 10px;
     line-height: 1.34;
 
     p {

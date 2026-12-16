@@ -12,7 +12,7 @@ $constructor-faq-border: #b8bbc5;
 $constructor-link: #14809f;
 $constructor-selected-background: #e3f9ff;
 $constructor-image-background: #f5f6f8;
-// A control's boundary keeps 3:1 against white.
+// Darker boundary of the delivery radios and the checkbox.
 $constructor-control-border: var(--_c-gray-primary);
 $constructor-navy: var(--c-blue);
 $constructor-star: #f5b301;
@@ -74,9 +74,6 @@ $constructor-cream: #fdf4ea;
 
   box-shadow: inset 0 0 0 2px transparent;
   transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
-
-  // The card edge is the control boundary, so it stays distinguishable from the white page.
-  border-color: $constructor-control-border;
 
   &.sf-radio--is-active {
     border-color: var(--gift-card-accent);

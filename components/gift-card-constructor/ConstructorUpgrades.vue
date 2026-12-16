@@ -102,7 +102,7 @@ $switch-width: 3.25rem;
 $switch-height: 1.75rem;
 $switch-mobile-width: 2.75rem;
 $switch-mobile-height: 1.5rem;
-$switch-off: $constructor-control-border;
+$switch-off: $constructor-border;
 
 .constructor-upgrades {
   @include constructor-form;

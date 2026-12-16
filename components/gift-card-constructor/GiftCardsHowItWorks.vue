@@ -58,13 +58,13 @@ export default defineComponent({
       },
       {
         image: 'step-photo',
-        title: 'Time to pick a photo',
-        text: 'Your friend uploads a favorite pet photo and uses the gift card at checkout.'
+        title: 'Your friend picks a photo',
+        text: 'A favorite pet photo is all it takes to get started. The gift card code goes in at checkout.'
       },
       {
         image: 'step-plush',
         title: 'We make the plush',
-        text: 'See that white stripe down the nose? We sew the little details by hand, then ship the plush.'
+        text: 'Our artists handcraft a plush with the little details your friend would recognize anywhere.'
       }
     ]);
 
@@ -75,8 +75,6 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 @import './form';
-
-$card-radius: 8px;
 
 .gift-cards-how-it-works {
   padding: 4.5rem var(--spacer-base) 4.375rem;
@@ -123,7 +121,6 @@ $card-radius: 8px;
   ._image {
     display: block;
     overflow: hidden;
-    border-radius: $card-radius;
     background: var(--c-white);
     box-shadow: 0 0.625rem 1.5rem rgba(0, 26, 46, 0.14);
   }
