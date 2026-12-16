@@ -1,0 +1,218 @@
+<template>
+  <section class="gift-cards-how-it-works">
+    <p class="_eyebrow">
+      {{ $t('How it works') }}
+    </p>
+    <SfHeading
+      class="_title sf-heading--no-underline"
+      :level="2"
+      :title="$t('From a favorite photo to a familiar face')"
+    />
+    <ol class="_steps">
+      <li v-for="(step, index) in steps" :key="step.image" class="_step">
+        <div class="_media">
+          <BaseImage
+            class="_image"
+            :src="`/assets/giftcards/christmas/${step.image}.avif`"
+            :aspect-ratio="696 / 536"
+            alt=""
+            aria-hidden="true"
+          />
+          <span class="_number" aria-hidden="true">{{ index + 1 }}</span>
+        </div>
+        <SfHeading class="_step-title sf-heading--no-underline" :level="3" :title="$t(step.title)" />
+        <p class="_step-text">
+          {{ $t(step.text) }}
+        </p>
+      </li>
+    </ol>
+  </section>
+</template>
+
+<script lang="ts">
+import { computed, defineComponent } from 'vue';
+import { SfHeading } from '@storefront-ui/vue';
+import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
+
+export default defineComponent({
+  name: 'GiftCardsHowItWorks',
+  components: {
+    SfHeading,
+    BaseImage
+  },
+  props: {
+    // Choosing a delivery date is promised only where the store's settings offer it.
+    scheduling: {
+      type: Boolean,
+      default: false
+    }
+  },
+  setup (props) {
+    const steps = computed(() => [
+      {
+        image: 'step-send',
+        title: 'You send a gift card',
+        text: props.scheduling
+          ? 'Pick a design, write a note and choose when we should email the card.'
+          : 'Pick a design, write a note and we’ll email the card right after checkout.'
+      },
+      {
+        image: 'step-photo',
+        title: 'Time to pick a photo',
+        text: 'Your friend uploads a favorite pet photo and uses the gift card at checkout.'
+      },
+      {
+        image: 'step-plush',
+        title: 'We make the plush',
+        text: 'See that white stripe down the nose? We sew the little details by hand, then ship the plush.'
+      }
+    ]);
+
+    return { steps };
+  }
+});
+</script>
+
+<style lang="scss" scoped>
+@import './form';
+
+$card-radius: 8px;
+
+.gift-cards-how-it-works {
+  padding: 4.5rem var(--spacer-base) 4.375rem;
+  overflow: hidden;
+  background: $constructor-cream;
+  text-align: center;
+
+  ._eyebrow {
+    margin: 0;
+    color: $constructor-link;
+    font-size: 0.75rem;
+    font-weight: var(--font-bold);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  ._title {
+    --heading-padding: 0;
+    --heading-title-color: var(--gift-card-accent);
+    --heading-title-font-size: 2.5rem;
+    --heading-title-font-weight: var(--font-bold);
+
+    margin: 0.5rem 0 2rem;
+  }
+
+  ._steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.875rem;
+    max-width: $constructor-max-width;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  ._step {
+    text-align: left;
+  }
+
+  ._media {
+    position: relative;
+  }
+
+  ._image {
+    display: block;
+    overflow: hidden;
+    border-radius: $card-radius;
+    background: var(--c-white);
+    box-shadow: 0 0.625rem 1.5rem rgba(0, 26, 46, 0.14);
+  }
+
+  ._number {
+    position: absolute;
+    bottom: 0;
+    left: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: content-box;
+    width: 3.5rem;
+    height: 3.5rem;
+    transform: translateY(50%);
+    border: 0.25rem solid var(--c-white);
+    border-radius: 50%;
+    background: var(--gift-card-accent);
+    box-shadow: 0 0.25rem 0.625rem rgba(0, 26, 46, 0.2);
+    color: var(--c-white);
+    font-size: 1.375rem;
+    font-weight: var(--font-bold);
+    line-height: 1;
+  }
+
+  ._step-title {
+    --heading-padding: 0;
+    --heading-text-align: left;
+    --heading-title-color: var(--gift-card-accent);
+    --heading-title-font-size: 1.125rem;
+    --heading-title-font-weight: var(--font-bold);
+
+    margin: 3rem 0 0;
+  }
+
+  ._step-text {
+    margin: 0.5rem 0 0;
+    color: $constructor-muted;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+  }
+
+  @include for-mobile {
+    padding: 2.5rem var(--spacer-base);
+
+    ._title {
+      --heading-title-font-size: 1.75rem;
+
+      margin-bottom: 1.25rem;
+    }
+
+    ._steps {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.9375rem;
+    }
+
+    ._step {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      column-gap: 1rem;
+      align-items: center;
+    }
+
+    ._media {
+      grid-row: 1 / span 2;
+    }
+
+    ._number {
+      bottom: 0;
+      left: 0;
+      width: 1.5rem;
+      height: 1.5rem;
+      transform: translate(-50%, 50%);
+      border-width: 0.125rem;
+      font-size: 0.875rem;
+    }
+
+    ._step-title {
+      --heading-title-font-size: 1rem;
+
+      align-self: end;
+      margin: 0;
+    }
+
+    ._step-text {
+      align-self: start;
+      margin-top: 0.25rem;
+      font-size: 0.875rem;
+    }
+  }
+}
+</style>
