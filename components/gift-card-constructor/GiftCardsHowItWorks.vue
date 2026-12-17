@@ -6,7 +6,7 @@
     <SfHeading
       class="_title sf-heading--no-underline"
       :level="2"
-      :title="$t('From a favorite photo to a familiar face')"
+      :title="$t('From favorite photos to a familiar face')"
     />
     <ol class="_steps">
       <li v-for="(step, index) in steps" :key="step.image" class="_step">
@@ -58,13 +58,13 @@ export default defineComponent({
       },
       {
         image: 'step-photo',
-        title: 'Your friend picks a photo',
-        text: 'A favorite pet photo is all it takes to get started. The gift card code goes in at checkout.'
+        title: 'Your friend uploads their photos',
+        text: 'Your friend shares photos of their pet from different angles and enters the gift card code at checkout.'
       },
       {
         image: 'step-plush',
         title: 'We make the plush',
-        text: 'Our artists handcraft a plush with the little details your friend would recognize anywhere.'
+        text: 'Our artists handcraft a plush from scratch to honor the pet.'
       }
     ]);
 
