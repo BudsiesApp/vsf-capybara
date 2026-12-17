@@ -11,7 +11,7 @@
 
 ## 3. Inspect the integrated constructor
 
-- [ ] 3.1 In a browser with an initially empty cache and caching enabled, inspect `/giftcards/` at 1x and 2x. Check Step 1 usability and confirm speculative requests begin after the hero and document load. On Petsies, click Yes as the first action and confirm that the memorial preview appears immediately in the summary and again when Step 2 opens. Compare the downloaded URLs with the displayed images' `currentSrc` through Next, design changes and Back. Confirm immediate display after normal Step 1 use, one transfer per chosen variant and immediate navigation when advancing early.
+- [ ] 3.1 In a browser with an initially empty cache and caching enabled, inspect `/giftcards/` at 1x and 2x. Check Step 1 usability and confirm speculative requests begin after the hero and document load. On Petsies, after the page has finished loading, confirm the first memorial preview loads before any interaction. Click Yes as the first action and check that the preview appears immediately in the summary and again when Step 2 opens. For an early click before the preview is ready, check that Yes takes effect immediately, the image loads on demand and a valid Next opens Step 2 without waiting. Compare downloaded URLs with `currentSrc` through design changes and Back, checking one transfer per chosen variant and immediate display after normal Step 1 use.
 
 ## Workflow follow-up
 

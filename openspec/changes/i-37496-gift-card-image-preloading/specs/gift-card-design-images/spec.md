@@ -36,10 +36,16 @@ After the usual time spent choosing a gift in Step 1, the Step 2 picker SHALL di
 - **AND** the outstanding images appear as they finish loading
 
 #### Scenario: Answer Yes as the first action on Petsies
-- **GIVEN** the Step 1 summary shows the default design and the first memorial design differs from it
+- **GIVEN** the page has finished loading and the first memorial preview has loaded in the background
+- **AND** the Step 1 summary shows the default design and the first memorial design differs from it
 - **WHEN** the buyer clicks Yes as their first action in Step 1
 - **THEN** the Step 1 summary immediately shows the first memorial background
 - **AND** the separate Step 2 preview shows that same background without a loading gap when the picker opens
+
+#### Scenario: Answer Yes before the memorial preview is ready
+- **WHEN** a Petsies buyer clicks Yes as their first action before the page finishes loading or before the first memorial preview is ready
+- **THEN** the constructor accepts Yes immediately and loads the memorial background on demand, reusing any request in progress
+- **AND** the buyer can open Step 2 with a valid gift without waiting for the image
 
 ### Requirement: Reuse the displayed image variants
 
