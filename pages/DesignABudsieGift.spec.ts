@@ -182,6 +182,8 @@ it('opens the story in a new tab without replacing the form', () => {
   expect(link.attributes('href')).toBe('/design-a-budsie-gift/#how-it-works');
   expect(link.attributes('target')).toBe('_blank');
   expect(link.attributes('rel')).toBe('noopener');
+  expect(link.text()).toBe('See how it works ↗');
+  expect(link.attributes('aria-label')).toBe('See how it works (opens in a new tab)');
   expect(wrapper.find('input[name="gift-child-1"]').exists()).toBe(true);
   expect(wrapper.find('.preview .reveal').attributes('type')).toBe('button');
   wrapper.destroy();

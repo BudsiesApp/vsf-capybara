@@ -1544,3 +1544,5 @@
 "We’ll email the gift link on December 25 at 7:00 AM in the recipient’s time zone.","We’ll email the gift link on December 25 at 7:00 AM in the recipient’s time zone."
 "Choose the time zone where {recipient} lives. We’ll email the invitation at 7:00 AM there.","Choose the time zone where {recipient} lives. We’ll email the invitation at 7:00 AM there."
 "{date}: We’ll email {recipient} the gift link at 7:00 AM in their time zone.","{date}: We’ll email {recipient} the gift link at 7:00 AM in their time zone."
+
+"See how it works","See how it works"

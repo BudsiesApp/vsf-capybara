@@ -18,7 +18,7 @@
           }}
         </p>
         <p class="story-link">
-          <a :href="localizedRoute('/design-a-budsie-gift/#how-it-works')" target="_blank" rel="noopener">{{ $t('See how it works (opens in a new tab)') }} ↗</a>
+          <a :href="localizedRoute('/design-a-budsie-gift/#how-it-works')" target="_blank" rel="noopener" :aria-label="$t('See how it works (opens in a new tab)').toString()">{{ $t('See how it works') }} <span aria-hidden="true">↗</span></a>
         </p>
       </div>
     </header>
