@@ -134,7 +134,7 @@
       <div v-if="totalItems" class="detailed-cart__aside">
         <OrderSummary />
 
-        <div class="_shipping-handling-block">
+        <div v-if="showShippingEstimate" class="_shipping-handling-block">
           <MBlockStory story-slug="cart_shipping_handling" @story-rendered="onStoryRendered" />
         </div>
       </div>
@@ -320,7 +320,8 @@ export default {
       (items, product) => items + parseInt(product.qty, 10), 0
       );
     });
-    const storyDependencies = computed(() => totalItems.value
+    const showShippingEstimate = computed(() => totalItems.value > 0 && !store.getters['cart/isVirtualCart']);
+    const storyDependencies = computed(() => showShippingEstimate.value
       ? ['blocks/cart_shipping_handling'] : []);
     const { onStoryRendered } = useStoryblokReadinessTracker(trackingKey, storyDependencies, emitPageRenderedEvent);
     const emptyCartHeading = ref(null);
@@ -350,6 +351,7 @@ export default {
     return {
       isMounted,
       totalItems,
+      showShippingEstimate,
       onStoryRendered,
       cartLineItems,
       emptyCartHeading,

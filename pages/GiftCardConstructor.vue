@@ -321,9 +321,7 @@ $kit-border: #f1dfbd;
 $mobile-bar-height: 5rem;
 
 .gift-card-constructor {
-  --gift-card-green: #10743c;
-  --gift-card-underline: #8f967f;
-
+  @include constructor-colors;
   @include constructor-form;
 
   ._mobile-bar {

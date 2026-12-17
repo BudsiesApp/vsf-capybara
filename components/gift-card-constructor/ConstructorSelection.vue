@@ -531,29 +531,9 @@ $stepper-sign-weight: 2px;
   }
 
   ._destination {
-    --multiselect-margin: 0;
-    --multiselect-tags-min-height: 0;
-    --multiselect-tags-padding-top: 0;
-    --input-margin: 0;
-    --input-border-color: var(--gift-card-underline);
-
     align-self: stretch;
 
-    ::v-deep .multiselect__tags {
-      padding: 0.375rem 2rem 0.375rem 0;
-      border-bottom-color: var(--gift-card-underline);
-    }
-
-    ::v-deep .multiselect__input,
-    ::v-deep .multiselect__single {
-      min-height: 0;
-      line-height: 1.5;
-      font-weight: var(--font-light);
-    }
-
-    ::v-deep .multiselect__single {
-      display: block;
-    }
+    @include constructor-multiselect;
 
     ::v-deep .m-multiselect__error-message {
       display: none;

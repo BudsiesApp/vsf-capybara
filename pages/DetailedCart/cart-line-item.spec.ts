@@ -22,7 +22,7 @@ jest.mock('@vue-storefront/core/application-services', () => ({
 }));
 jest.mock('@storefront-ui/vue', () => ({
   SfImage: { render: h => h('img') },
-  SfPrice: { render: h => h('span') },
+  SfPrice: { props: ['regular'], render (h) { return h('span', this.regular); } },
   SfButton: { render (h) { return h('button', this.$slots.default); } }
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ getThumbnailForProduct: () => 'thumb.png' }));
@@ -44,7 +44,7 @@ jest.mock('src/modules/shared', () => ({
   ProductPurchaseFlow: {},
   PriceHelper: { formatProductPrice: () => ({ regular: '$1', special: '' }) }
 }));
-jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => 1 }));
+jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: product => product.sku === 'am_gift_card' ? 1 : 5 }));
 jest.mock('theme/helpers/use-cart-item-removable-options', () => ({
   useCartItemRemovableOptions: () => ({
     initialCustomizationState: ref([]), removableOptions: ref([]), removedOptions: ref([]),
@@ -112,6 +112,26 @@ describe('cart line item gift card details', () => {
       '2 Budsies · shipping to Canada', 'Faux Fur Fabrics', 'Sneak Peek + Design Guarantee']
       .forEach(text => expect(details.text()).toContain(text));
     expect(wrapper.find('._quantity').text()).toContain('1');
+  });
+
+  it('keeps voucher names in order with a fixed quantity, price and remove action', () => {
+    const wrapper = mountLine({
+      id: 'gift', name: 'Design-a-Budsie Gift', sku: 'budsieDigitalGiftVoucher', qty: 2,
+      custom_options: [
+        { option_id: 21, sku: 'gift-voucher-child-name-2' },
+        { option_id: 32, sku: 'gift-voucher-destination', values: [{ option_type_id: 14, sku: 'gift-voucher-other' }] },
+        { option_id: 24, sku: 'gift-voucher-child-name-1' }
+      ],
+      product_option: { extension_attributes: { custom_options: [
+        { option_id: '32', option_value: '14' }, { option_id: '21', option_value: 'Leo' }, { option_id: '24', option_value: 'Mia' }
+      ] } }
+    } as unknown as CartItem);
+    expect(wrapper.find('._quantity').text()).toContain('2');
+    expect(wrapper.find('.m-gift-card-details').text()).toContain('Mia, Leo');
+    expect(wrapper.text()).toContain('shipping to Other International');
+    expect(wrapper.text()).toContain('Remove');
+    expect(wrapper.text()).toContain('$1');
+    expect(wrapper.find('.expandable-section').isVisible()).toBe(false);
   });
 
   it('leaves a customized or custom-option product on its regular configuration path', () => {

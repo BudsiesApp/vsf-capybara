@@ -80,18 +80,26 @@ jest.mock('theme/components/molecules/m-block-story.vue', () => ({
 }));
 jest.mock('theme/components/molecules/m-dropdown.vue', () => ({ __esModule: true, default: {} }));
 
-it.each([true, false])(
-  'combines loaded cart and conditional shipping story (nonempty: %s)',
-  async nonempty => {
+it.each([
+  { skus: [], virtual: false, showEstimate: false },
+  { skus: ['am_gift_card'], virtual: true, showEstimate: false },
+  { skus: ['am_gift_card', 'physical'], virtual: false, showEstimate: true }
+])(
+  'waits for the shipping story only when shown for $skus',
+  async ({ skus, virtual, showEstimate }) => {
     const state = Vue.observable({
       cart: { cartIsLoaded: false, platformTotals: [] },
-      items: nonempty ? [{ qty: 1 }] : []
+      items: skus.map(sku => ({ sku, qty: 1 })),
+      virtual
     });
     const store = {
       state,
       getters: {
         get 'cart/getCartItems'() {
           return state.items;
+        },
+        get 'cart/isVirtualCart'() {
+          return state.virtual;
         }
       }
     };
@@ -110,7 +118,7 @@ it.each([true, false])(
     state.cart.cartIsLoaded = true;
     await flushRenderQueue();
 
-    if (nonempty) {
+    if (showEstimate) {
       expect(emitPageRenderedEvent).not.toHaveBeenCalled();
 
       const story = wrapper.findComponent({ name: 'MBlockStory' });
@@ -125,9 +133,11 @@ it.each([true, false])(
 
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
 
-      state.items = [];
+      state.items.pop();
+      state.virtual = true;
       await flushRenderQueue();
 
+      expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
       expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
     } else {
       expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
