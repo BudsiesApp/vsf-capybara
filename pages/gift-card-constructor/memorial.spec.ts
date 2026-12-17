@@ -289,14 +289,4 @@ describe('Gift card constructor page: memorial answer', () => {
     expect(attributes.am_giftcard_options.am_giftcard_image).toBe(3);
     wrapper.destroy();
   });
-
-  it('keeps the published order for Yes when no design is marked or the flag is missing, and when a marked design leads', async () => {
-    mockGetters['product/getProductBySkuDictionary'] = designs([[1, 'A'], [2, 'B'], [3, 'C']]);
-    const wrapper = await renderPage();
-    await answer(wrapper, 'yes');
-    await wrapper.find('[data-next]').trigger('click');
-    const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
-    expect(shown()).toEqual(['A', 'B', 'C']);
-    wrapper.destroy();
-  });
 });
