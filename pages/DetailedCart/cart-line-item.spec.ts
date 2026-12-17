@@ -9,6 +9,8 @@ const mockStore = {
   getters: {
     'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
     'cart/isSyncing': false,
+    'cart/isTotalsSettling': false,
+    'cart/getPaymentTotals': null as object | null,
     'currency/active': { symbol: '$' }
   },
   dispatch: jest.fn(),
@@ -44,7 +46,9 @@ jest.mock('src/modules/shared', () => ({
   ProductPurchaseFlow: {},
   PriceHelper: { formatProductPrice: () => ({ regular: '$1', special: '' }) }
 }));
-jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => 1 }));
+jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({
+  getProductMaxSaleQuantity: ({ sku }) => sku === 'mug' ? 5 : 1
+}));
 jest.mock('theme/helpers/use-cart-item-removable-options', () => ({
   useCartItemRemovableOptions: () => ({
     initialCustomizationState: ref([]), removableOptions: ref([]), removedOptions: ref([]),
@@ -56,7 +60,10 @@ jest.mock('theme/helpers/use-cart-item-configuration', () => ({
     customizationGroups: ref([]), hasCustomizableProperties: ref(false), plushieName: ref(''), selectionsCount: ref(0)
   })
 }));
-jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({ render: h => h('span') }));
+jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({
+  props: ['disabled'],
+  render: h => h('span', { class: 'quantity-selector' })
+}));
 jest.mock('theme/components/molecules/m-cart-line-coupon-offer.vue', () => ({ render: h => h('span') }));
 jest.mock('theme/components/molecules/m-expandable-section.vue', () => ({
   render (h) { return h('div', { class: 'expandable-section' }, this.$slots.default); }
@@ -119,5 +126,36 @@ describe('cart line item gift card details', () => {
 
     expect(wrapper.find('.m-gift-card-details').exists()).toBe(false);
     expect(wrapper.find('.fallback-options').text()).toBe('Color: Red');
+  });
+});
+
+describe('cart line item quantity selector', () => {
+  const isSelectorDisabled = () => mountLine(mug).find('.quantity-selector').vm.$props.disabled;
+  const setCart = (state: { syncing?: boolean, settling?: boolean, totals?: boolean }) => {
+    mockStore.getters['cart/isSyncing'] = Boolean(state.syncing);
+    mockStore.getters['cart/isTotalsSettling'] = Boolean(state.settling);
+    mockStore.getters['cart/getPaymentTotals'] = state.totals ? { base_grand_total: 70 } : null;
+  };
+
+  it('is disabled during cart synchronization, also with usable totals', () => {
+    setCart({ syncing: true, totals: true });
+    expect(isSelectorDisabled()).toBe(true);
+  });
+
+  it('is disabled while the first totals refresh runs without usable totals', () => {
+    setCart({ settling: true });
+    expect(isSelectorDisabled()).toBe(true);
+  });
+
+  it('is usable again once totals arrive or when the refresh failed without them', () => {
+    setCart({ totals: true });
+    expect(isSelectorDisabled()).toBe(false);
+    setCart({});
+    expect(isSelectorDisabled()).toBe(false);
+  });
+
+  it('stays usable during a refresh alone while totals are usable', () => {
+    setCart({ settling: true, totals: true });
+    expect(isSelectorDisabled()).toBe(false);
   });
 });
