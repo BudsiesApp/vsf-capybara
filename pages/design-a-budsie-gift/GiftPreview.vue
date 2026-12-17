@@ -5,7 +5,8 @@
       :level="3"
       :title="(names ? $t('What {names} will see', { names }) : $t('Gift preview')).toString()"
     />
-    <div v-if="personalized" class="letter">
+    <BaseImage v-if="!personalized" src="/assets/design-a-budsie-gift/reveal.png" :aspect-ratio="1" :alt="$t('A gift for you! Tap the box to open it.').toString()" />
+    <div v-else class="letter">
       <BaseImage
         class="logo"
         src="/assets/design-a-budsie-gift/logo.png"
@@ -46,7 +47,6 @@
     <p v-if="form.recipient">
       {{ $t('To: {recipient}', { recipient: form.recipient }) }}
     </p>
-    <GiftVideo :compact="personalized" />
   </div>
 </template>
 
@@ -55,11 +55,10 @@ import { defineComponent, PropType } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 import { BaseImage } from 'src/modules/budsies';
 import type { GiftForm } from 'theme/helpers/gift-voucher';
-import GiftVideo from './GiftVideo.vue';
 
 export default defineComponent({
   name: 'GiftPreview',
-  components: { BaseImage, GiftVideo, SfHeading },
+  components: { BaseImage, SfHeading },
   props: {
     form: { type: Object as PropType<GiftForm>, required: true },
     names: { type: String, default: '' }

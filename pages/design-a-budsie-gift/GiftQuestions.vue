@@ -17,32 +17,14 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, onServerPrefetch } from 'vue';
-import { SearchQuery } from 'storefront-query-builder';
+import { defineComponent } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
-import { useStore } from '@vue-storefront/core/application-services';
 import MExpandableSection from 'theme/components/molecules/m-expandable-section.vue';
-
-const giftBudsieSku = 'giftVoucherBudsie_bundle';
 
 export default defineComponent({
   name: 'GiftQuestions',
   components: { MExpandableSection, SfHeading },
-  setup () {
-    const store = useStore();
-    const productionWeeks = computed(() => {
-      const days = store.getters['product/getProductBySkuDictionary']?.[giftBudsieSku]?.turnaround_time;
-      return days > 0 ? Math.ceil(days / 7) : null;
-    });
-    async function loadEstimate () {
-      if (productionWeeks.value) return;
-      const query = new SearchQuery().applyFilter({ key: 'sku', value: { in: [giftBudsieSku] } });
-      await store.dispatch('product/findProducts', { query, size: 1, options: { prefetchGroupProducts: false } });
-    }
-    onServerPrefetch(loadEstimate);
-    onMounted(loadEstimate);
-    return { productionWeeks };
-  },
+  props: { productionWeeks: { type: Number, default: null } },
   computed: {
     questions () {
       return [

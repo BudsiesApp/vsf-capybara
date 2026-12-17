@@ -1,36 +1,6 @@
 <template>
-  <div>
-    <section class="hero">
-      <div class="wrap">
-        <SfHeading
-          class="title sf-heading--left sf-heading--no-underline"
-          :level="1"
-          :title="$t('The Most Creative Holiday Gift for Kiddos this Christmas!').toString()"
-        />
-        <div>
-          <p>
-            {{ $t('Your kiddo gets to dream up a character, draw it, and watch it come to life as a one-of-a-kind stuffed animal with the Budsies Character Creator Experience!') }}
-          </p>
-          <p>
-            {{ $t('The surprise arrives by email on Christmas morning. A grown-up opens the link with your little artist. Once they create their masterpiece, we’ll make it and ship it out!') }}
-          </p>
-          <strong class="desktop">
-            <span aria-hidden="true">★★★★★</span>
-            {{ $t('4.7 average rating · 200,000+ one-of-a-kind plushies made') }}
-          </strong>
-          <strong class="mobile">★★★★★ {{ $t('4.7 · 200,000+ plushies') }}</strong>
-        </div>
-        <BaseImage
-          class="photo"
-          src="/assets/design-a-budsie-gift/artist.png"
-          :aspect-ratio="1"
-          :lazy="false"
-          fetchpriority="high"
-          alt=""
-        />
-      </div>
-    </section>
-    <slot />
+  <div class="gift-story">
+    <span id="how-it-works" aria-hidden="true" />
     <SfHeading
       class="story-heading sf-heading--no-underline"
       :level="2"
@@ -45,7 +15,7 @@
             :title="$t('A Christmas morning surprise!').toString()"
           />
           <p>
-            {{ $t('We’ll email a parent or guardian a link to open with the kids on Christmas morning. See that little gift box on the screen? One tap and out pops your note, along with an invitation to design a real stuffed animal!') }}
+            {{ $t('Schedule an email for a parent or guardian to open with the kids, like a Christmas morning surprise. One tap and out pops your note, along with an invitation to design a real stuffed animal!') }}
           </p>
         </div>
         <GiftVideo />
@@ -131,6 +101,8 @@ export default defineComponent({
 <style lang="scss" scoped>
 @import '../../components/gift-card-constructor/form';
 
+.gift-story { position: relative; }
+#how-it-works { position: absolute; top: -66px; }
 // Headings follow the alignment and colour of the block around them. The form in the slot keeps its own.
 .hero .sf-heading,
 .story .sf-heading,
@@ -187,7 +159,8 @@ export default defineComponent({
   }
 }
 .story-heading {
-  margin-top: clamp(40px, 5vw, 80px);
+  margin-top: 64px;
+  scroll-margin-top: 130px;
   --heading-title-font-size: 2.5rem;
   padding: clamp(18px, 2vw, 28px) 16px;
   text-align: center;
@@ -277,6 +250,7 @@ export default defineComponent({
     }
   }
   .story-heading {
+    margin-top: 40px;
     --heading-title-font-size: 1.75rem;
   }
   .story {

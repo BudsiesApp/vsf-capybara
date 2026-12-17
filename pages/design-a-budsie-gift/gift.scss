@@ -23,8 +23,7 @@ b {
   padding-top: 40px;
   scroll-margin-top: 130px;
 }
-.title,
-.reviews .sf-heading {
+.title {
   --heading-padding: 0;
   --heading-title-color: #{$constructor-text};
   --heading-title-font-size: 2.625rem;
@@ -36,10 +35,14 @@ b {
   color: var(--gift-card-green);
   font-weight: bold;
 }
+.intro { text-align: center; margin: 8px 0; }
 .subtitle {
-  margin: 6px 0 40px;
+  margin: 6px 0 8px;
   font-size: 18px;
 }
+.story-link { text-align: center; margin: 0 0 40px; }
+.story-link a { color: var(--gift-card-green); text-decoration: underline; }
+.unit-price { font-size: 14px; }
 form {
   display: grid;
   grid-template-columns: minmax(0, 560fr) minmax(0, 360fr);
@@ -196,32 +199,6 @@ b {
 .sticky {
   display: none;
 }
-.reviews {
-  margin-top: 80px;
-}
-.reviews .sf-heading {
-  display: inline-block;
-  --heading-title-font-size: 2.75rem;
-  margin-bottom: 16px;
-}
-.reviews a {
-  color: var(--gift-card-green);
-  font-size: 17px;
-  font-weight: bold;
-  float: right;
-  margin: 12px 0;
-}
-.back-to-form {
-  display: block;
-  width: fit-content;
-  margin: 0 auto 80px;
-  padding: 12px 24px;
-  border-radius: $constructor-card-radius;
-  background: var(--gift-card-green);
-  color: white;
-  font-weight: bold;
-  text-align: center;
-}
 @media (max-width: 767px) {
   form {
     display: block;
@@ -237,8 +214,8 @@ b {
   }
   .subtitle {
     font-size: 16px;
-    margin-bottom: 24px;
   }
+  .story-link { margin-bottom: 24px; }
   .fields > .row {
     font-size: 18px;
   }
@@ -263,17 +240,5 @@ b {
   }
   .sticky b {
     font-size: 22px;
-  }
-  .reviews {
-    margin-top: 42px;
-  }
-  .reviews .sf-heading {
-    --heading-title-font-size: 2.125rem;
-  }
-  .reviews a {
-    font-size: 15px;
-    float: none;
-    display: block;
-    margin: 0 0 12px;
   }
 }

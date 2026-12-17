@@ -2,17 +2,15 @@ import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import type { ValidationObserver } from 'vee-validate';
 import { useStore, useRouter, useI18n } from '@vue-storefront/core/application-services';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
-import { PRODUCT_PRICE_DICTIONARY } from '@vue-storefront/core/modules/catalog';
 import type Product from '@vue-storefront/core/modules/catalog/types/Product';
-import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/currency';
-import { PriceHelper } from 'src/modules/shared';
 import ServerError from 'src/modules/shared/types/server-error';
 import {
   canonicalTimezone,
   constructorToday,
   validConstructorDate
 } from 'src/modules/gift-card/helpers/constructor-timezones';
-import { christmasDate, GiftForm, voucherChoice, voucherOptions } from 'theme/helpers/gift-voucher';
+import { christmasDate, GiftForm, voucherOptions } from 'theme/helpers/gift-voucher';
+import { useGiftPrice } from './use-gift-price';
 
 function firstDeliveryDate (timeZone: string, now: Date): string {
   const day = constructorToday(timeZone, now);
@@ -44,16 +42,9 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     const active = form.children.slice(0, form.quantity).map(name => name.trim()).filter(Boolean);
     return active.length > 1 ? `${active.slice(0, -1).join(', ')} & ${active[active.length - 1]}` : active[0];
   });
-  const total = computed(() => {
-    const price = store.getters[PRODUCT_PRICE_DICTIONARY][props.product.id];
-    const surcharge = voucherChoice(props.product, 'destination', form.destination).price;
-    const usd = (PriceHelper.getFinalPrice(price) + Number(surcharge)) * form.quantity;
-    const amount = usd * store.getters[GET_CURRENCY_EXCHANGE_RATE];
-    return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2
-    });
-  });
+  const { price } = useGiftPrice(() => props.product);
+  const unitPrice = computed(() => price(form.destination));
+  const total = computed(() => price(form.destination, form.quantity));
   const zones = ref<string[]>([]);
   const recipientZone = computed(() => {
     const zone = canonicalTimezone(form.zone.trim());
@@ -147,6 +138,7 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
   return {
     form,
     names,
+    unitPrice,
     total,
     zones,
     minimumDate,
