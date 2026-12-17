@@ -71,7 +71,6 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref, watch } from 'vue';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
 import {
@@ -80,6 +79,7 @@ import {
   fitCardText,
   usesCardFormat
 } from 'src/modules/gift-card/helpers/card-text-fit';
+import { designBackground, designBackgroundSources } from './design-images';
 import { cardTextParts, loadCardFonts, measureCardGlyph } from './card-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
@@ -124,14 +124,8 @@ export default defineComponent({
       transform: `scale(${scale.value})`,
       visibility: availableWidth.value > 0 ? 'visible' as const : 'hidden' as const
     }));
-    const background = computed(() =>
-      getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
-    );
-    // The card is laid out at its template size, so high-density screens need a double-size image.
-    const backgroundSet = computed(() => {
-      const double = getThumbnailPath(props.template.image, width.value * 2, height.value * 2, 'am_gift_card');
-      return `${background.value} 1x, ${double} 2x`;
-    });
+    const background = computed(() => designBackground(props.template));
+    const backgroundSet = computed(() => designBackgroundSources(props.template));
     let frame: number | undefined;
     const measure = () => {
       availableWidth.value = viewport.value?.clientWidth || 0;

@@ -180,6 +180,7 @@ import ConstructorSelection from 'theme/components/gift-card-constructor/Constru
 import ConstructorFields from 'theme/components/gift-card-constructor/ConstructorFields.vue';
 import ConstructorSummary from 'theme/components/gift-card-constructor/ConstructorSummary.vue';
 import ConstructorMiniSummary from 'theme/components/gift-card-constructor/ConstructorMiniSummary.vue';
+import { useDesignImagePreload } from 'theme/components/gift-card-constructor/use-design-image-preload';
 import { useConstructorCopy } from 'theme/components/gift-card-constructor/use-constructor-copy';
 import { loadConstructorProducts, useConstructor } from 'theme/components/gift-card-constructor/use-constructor';
 
@@ -229,6 +230,7 @@ export default defineComponent({
   },
   setup () {
     const state = useConstructor(plushSkus);
+    useDesignImagePreload(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
     const summaryAnchor = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);

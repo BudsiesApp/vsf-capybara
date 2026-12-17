@@ -41,7 +41,7 @@
         <template #label>
           <div class="_design">
             <img
-              :src="thumbnail(design.image)"
+              :src="thumbnail(design)"
               alt=""
             >
 
@@ -58,8 +58,8 @@
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import { SfHeading, SfRadio } from '@storefront-ui/vue';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import ConstructorPreview from './ConstructorPreview.vue';
+import { designThumbnail } from './design-images';
 import { adaptGiftCardImage } from 'src/modules/gift-card/helpers/amasty-contract';
 
 type ConstructorTemplate = ReturnType<typeof adaptGiftCardImage>;
@@ -99,9 +99,8 @@ export default defineComponent({
     }
   },
   setup () {
-    const thumbnail = (image: string) => getThumbnailPath(image, 256, 171, 'am_gift_card');
     return {
-      thumbnail
+      thumbnail: designThumbnail
     };
   }
 });
