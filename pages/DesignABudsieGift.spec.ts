@@ -385,6 +385,8 @@ it('defaults to Christmas in the browser zone and blocks even a future day befor
   expect(wrapper.text()).not.toContain('Right after checkout');
   expect(wrapper.find('.subtitle').text()).toContain('Christmas morning');
   expect(wrapper.find('.instructions').text()).toContain('December 25');
+  expect(wrapper.find('.instructions').text()).toContain('7:00 AM');
+  expect(wrapper.find('.schedule').text()).toContain('7:00 AM');
   await complete();
   form.delivery = 'date';
   form.date = '2026-12-24';
@@ -409,6 +411,7 @@ it('starts with an empty required date after Christmas and uses the recipient’
   expect(submitted()).toHaveLength(0);
   await date.setValue('2026-12-26');
   expect(wrapper.find('.instructions').text()).toContain('Dec 26, 2026');
+  expect(wrapper.find('.instructions').text()).toContain('7:00 AM in their time zone');
   jest.setSystemTime(new Date('2026-12-26T12:00Z'));
   await vm.submit();
   expect(submitted()).toHaveLength(0);

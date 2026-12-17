@@ -4,7 +4,7 @@
       <div class="amount">
         <span>{{ $t('From') }}</span> <strong>{{ price }}</strong>
       </div>
-      <p>{{ $t('Price varies by destination. Shipping and applicable sales taxes included.') }}</p>
+      <p>{{ $t('Price varies by destination.') }}<br>{{ $t('Shipping and applicable sales taxes included.') }}</p>
     </div>
     <router-link class="action" :to="localizedRoute({ name: 'virtual-product', params: { parentSku: VOUCHER_SKU } })">
       {{ $t('Personalize Your Gift') }}

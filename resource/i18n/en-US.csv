@@ -1537,3 +1537,10 @@
 
 "We’ll email the invitation to the parent or guardian on the date you choose. They can open it with the kids and approve each design before we start making the Budsies.","We’ll email the invitation to the parent or guardian on the date you choose. They can open it with the kids and approve each design before we start making the Budsies."
 "When is the invitation sent?","When is the invitation sent?"
+
+"Choose the time zone where the family lives. We’ll email the invitation at 7:00 AM there.","Choose the time zone where the family lives. We’ll email the invitation at 7:00 AM there."
+"Price varies by destination.","Price varies by destination."
+"Shipping and applicable sales taxes included.","Shipping and applicable sales taxes included."
+"We’ll email the gift link on December 25 at 7:00 AM in the recipient’s time zone.","We’ll email the gift link on December 25 at 7:00 AM in the recipient’s time zone."
+"Choose the time zone where {recipient} lives. We’ll email the invitation at 7:00 AM there.","Choose the time zone where {recipient} lives. We’ll email the invitation at 7:00 AM there."
+"{date}: We’ll email {recipient} the gift link at 7:00 AM in their time zone.","{date}: We’ll email {recipient} the gift link at 7:00 AM in their time zone."

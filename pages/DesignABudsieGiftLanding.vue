@@ -98,13 +98,17 @@ h1, h2 { margin: 0; font-weight: bold; }
 h1 { font-size: 2.5rem; line-height: 1.1; }
 .details { grid-column: 2; display: flex; flex-direction: column; gap: 24px; }
 .facts { display: flex; flex-direction: column; gap: 12px; padding-left: 24px; margin: 0; }
+.rating { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rating ::v-deep .storyblok-product-reviews { margin: 0; }
+.rating ::v-deep [data-fera-widget] { margin: 0; justify-content: center; }
 .rating a { color: var(--gift-card-green); text-decoration: underline; }
 .reviews { margin-top: 64px; scroll-margin-top: 130px; }
 .reviews h2 { font-size: 2rem; }
 .closing { max-width: 420px; margin: 0 auto 80px; }
 @media (max-width: 767px) {
-  .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
+  .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
   .headline { text-align: center; }
+  .gallery { width: min(100%, 240px); align-self: center; }
   .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 8px; }
   .headline p { margin-bottom: 8px; }
   h1 { font-size: 1.875rem; }

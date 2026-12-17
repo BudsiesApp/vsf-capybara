@@ -220,10 +220,10 @@
               <p class="_help">
                 {{
                   form.recipient
-                    ? $t('Choose the time zone where {recipient} lives.', {
+                    ? $t('Choose the time zone where {recipient} lives. We’ll email the invitation at 7:00 AM there.', {
                       recipient: form.recipient
                     })
-                    : $t('Choose the time zone where the family lives.')
+                    : $t('Choose the time zone where the family lives. We’ll email the invitation at 7:00 AM there.')
                 }}
               </p>
             </div>
@@ -360,12 +360,12 @@ export default defineComponent({
       instructions: computed(() => {
         const recipient = form.recipient || i18n.t('the parent or guardian').toString();
         if (form.delivery === 'christmas' && !form.recipient) {
-          return i18n.t('We’ll email the gift link on December 25.');
+          return i18n.t('We’ll email the gift link on December 25 at 7:00 AM in the recipient’s time zone.');
         }
         const date = form.delivery === 'christmas'
           ? i18n.t('Dec 25')
           : gift.validDate.value && formatGiftCardDay(gift.validDate.value);
-        return date ? i18n.t('{date}: We’ll email {recipient} the gift link.', { date, recipient }) : '';
+        return date ? i18n.t('{date}: We’ll email {recipient} the gift link at 7:00 AM in their time zone.', { date, recipient }) : '';
       })
     };
   },
