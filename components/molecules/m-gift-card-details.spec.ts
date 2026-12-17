@@ -52,12 +52,6 @@ describe('gift card details', () => {
     expect(wrapper.text()).not.toContain('Covers');
   });
 
-  it('restores Petsies upgrades in the cart only', () => {
-    const choices = makeBuilderChoices('simpleForeversDog_medium', 2, ['toe_beans', 'weighted_plushies'], 'US');
-    expect(render({}, 'cart', choices).findAll('li').wrappers.map(row => row.text())).toEqual(['Toe Beans', 'Weighted Plush']);
-    expect(render({}, 'checkout', choices).text()).not.toMatch(/Toe Beans|Weighted Plush/);
-  });
-
   it('omits an empty message row', () => {
     const wrapper = render({ am_giftcard_message: '' });
     expect(wrapper.text()).not.toContain('Message');

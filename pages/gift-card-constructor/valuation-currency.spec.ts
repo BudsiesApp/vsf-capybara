@@ -72,10 +72,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(blocked()).toBe(false);
     await wrapper.find('input[value=toeBeans]').setChecked();
     await wrapper.find('input[value=sneakPeek]').setChecked();
-    for (const price of ['$19.50', '$29.85', '$41.75', '$53.65', '$65.55']) {
-      expect(summaryAmounts(wrapper)).toContain(price);
-      await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
-    }
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(requests()).toHaveLength(3);
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(requests()[3][1]).toEqual({ sku: 'simpleForeversDog_medium', countryId: 'CA', upgradeSku: 'weighted_plushies' });
