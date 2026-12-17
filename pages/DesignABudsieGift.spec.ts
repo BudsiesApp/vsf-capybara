@@ -68,7 +68,7 @@ jest.mock('@storefront-ui/vue', () => ({
   }
 }));
 jest.mock('theme/components/storyblok/ProductReviews.vue', () => ({ name: 'StoryblokProductReviews', props: ['item'], render: h => h('div') }));
-jest.mock('theme/components/molecules/m-zoom-gallery.vue', () => ({ props: ['images'], render: h => h('div') }));
+jest.mock('theme/components/molecules/m-zoom-gallery.vue', () => ({ name: 'MZoomGallery', props: ['images'], render: h => h('div') }));
 
 function setup (timestamp = '2026-12-14T12:00Z') {
   jest.useFakeTimers({ now: Date.parse(timestamp) });
@@ -140,11 +140,12 @@ it('uses the cheapest catalog destination for the starting price and the selecte
   wrapper.destroy();
 });
 
-it('shows both offers and the drawing-based reviews on the landing page', () => {
+it('shows both offers and the drawing-based reviews on the landing page', async () => {
   const { wrapper: form, product } = setup();
   const store = (useStore as jest.Mock).mock.results.slice(-1)[0].value;
+  const giftBudsie = Vue.observable({ turnaround_time: 15 });
   store.getters['product/getProductBySkuDictionary'] = {
-    budsieDigitalGiftVoucher: product, giftVoucherBudsie_bundle: { turnaround_time: 15 }
+    budsieDigitalGiftVoucher: product, giftVoucherBudsie_bundle: giftBudsie
   };
   const landing = mount(Landing, {
     stubs: { RouterLink: { name: 'RouterLink', props: ['to'], template: '<a><slot /></a>' } },
@@ -155,12 +156,26 @@ it('shows both offers and the drawing-based reviews on the landing page', () => 
   expect(landing.findAllComponents({ name: 'StoryblokProductReviews' }).wrappers.map(widget => widget.props('item'))).toEqual([
     { widget: 'product_detail_rating', product_id: '11' }, { widget: 'product_reviews', product_id: '11' }
   ]);
-  expect(landing.findAll('.action').wrappers.map(link => link.attributes('href'))).toEqual([
-    '/p/budsieDigitalGiftVoucher/', '/p/budsieDigitalGiftVoucher/'
+  expect(landing.findAllComponents({ name: 'RouterLink' }).wrappers.map(link => link.props('to'))).toEqual([
+    { name: 'virtual-product', params: { parentSku: 'budsieDigitalGiftVoucher' } },
+    { name: 'virtual-product', params: { parentSku: 'budsieDigitalGiftVoucher' } }
   ]);
   expect(landing.find('#how-it-works').exists()).toBe(true);
   expect(landing.find('#reviews').exists()).toBe(true);
   expect(landing.findComponent({ name: 'GiftQuestions' }).props('productionWeeks')).toBe(3);
+  expect(landing.findAll('.story section')).toHaveLength(4);
+  expect(landing.find('.story video').attributes('src')).toMatch(/^https:\/\/[^/]+\/f\/240095\/x\/aaabe90ca8\//);
+  expect(landing.findAll('.story .base-image').wrappers.every(image => image.classes().includes('-with-placeholder'))).toBe(true);
+  const images = landing.findComponent({ name: 'MZoomGallery' }).props('images') as any[];
+  expect(images.map(image => image.big.split('/').pop())).toEqual(['hug.jpg', 'creator.png', 'reveal.png', 'workshop.png', 'artist.png']);
+  const questions = landing.findComponent({ name: 'GiftQuestions' }).vm as any;
+  const arrival = () => questions.questions.find(([question]) => question === 'When will the Budsie arrive?')[1];
+  expect(arrival()).toContain('about 3 weeks');
+  expect(arrival()).toContain('shipping');
+  giftBudsie.turnaround_time = 0;
+  await Vue.nextTick();
+  expect(arrival()).toContain('once a parent or guardian approves');
+  expect(arrival()).not.toContain('weeks');
   expect(landing.findAll('form')).toHaveLength(0);
   landing.destroy();
   form.destroy();

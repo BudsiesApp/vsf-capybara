@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+
+test.use({ userAgent: 'GorbunovStudio BotAssistant', viewport: { width: 1280, height: 900 } });
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies([{ name: 'detected_country', value: 'US', url: baseURL as string }]);
+});
+
+test('keeps the gift form styled when navigating from the landing page', async ({ page }) => {
+  await page.goto('/design-a-budsie-gift/');
+  const documentRequests: string[] = [];
+  page.on('request', request => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) documentRequests.push(request.url());
+  });
+  await page.getByRole('link', { name: 'Personalize Your Gift' }).first().click();
+  await expect(page).toHaveURL(/\/p\/budsieDigitalGiftVoucher\/$/);
+  const form = page.locator('#personalize');
+  await expect(form).toBeVisible();
+  await expect(form).toHaveCSS('max-width', '960px');
+  await expect(form.locator('form')).toHaveCSS('display', 'grid');
+  expect(documentRequests).toEqual([]);
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: /Most Creative Holiday Gift/ })).toBeVisible();
+});
+
+test('switches layouts when navigating between an ordinary product and the voucher', async ({ page }) => {
+  await page.goto('/p/voice-recorder/');
+  await expect(page.locator('#product:not(.-gift)')).toBeVisible();
+  await page.waitForFunction(() => Boolean((document.querySelector('#app') as any)?.__vue__));
+  await page.evaluate(() => (document.querySelector('#app') as any).__vue__.$router.push('/p/budsieDigitalGiftVoucher/'));
+  await expect(page.locator('#personalize form')).toHaveCSS('display', 'grid');
+  await page.goBack();
+  await expect(page.locator('#product:not(.-gift)')).toBeVisible();
+  await expect(page.locator('#personalize')).toHaveCount(0);
+});
+
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`shows the landing offer and story at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/design-a-budsie-gift/');
+    const mobile = viewport.width < 768;
+    await expect(page.locator('.facts')).toHaveCSS('row-gap', mobile ? '8px' : '12px');
+    await expect(page.locator('.details')).toHaveCSS('row-gap', mobile ? '16px' : '24px');
+    await expect(page.locator('.offer').first()).toHaveCSS('row-gap', mobile ? '8px' : '12px');
+    await expect(page.locator('.gallery ._thumbnails')).toHaveCSS('margin-top', mobile ? '8px' : '12px');
+    await expect(page.locator('.story-heading')).toHaveCSS('margin-top', mobile ? '40px' : '64px');
+    const offers = page.locator('.offer');
+    await expect(offers.nth(0).locator('.amount')).toHaveText(await offers.nth(1).locator('.amount').innerText());
+    await page.locator('._thumbnails .swiper-slide').nth(1).click();
+    await expect(page.locator('._stage img[alt="The Budsies Character Creator"]:visible').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Watch video' }).click();
+    await expect(page.locator('dialog[open] video')).toBeVisible();
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: 'When will the Budsie arrive?' }).click();
+    await expect(page.getByText(/once a parent or guardian approves the design/i).first()).toBeVisible();
+    await page.getByRole('link', { name: 'Reviews for Budsies made from drawings' }).click();
+    await expect(page).toHaveURL(/#reviews$/);
+    await page.getByRole('link', { name: 'Personalize Your Gift' }).last().click();
+    await expect(page).toHaveURL(/\/p\/budsieDigitalGiftVoucher\/$/);
+  });
+}
+
+test('opens the story separately without losing an unfinished gift', async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/p/budsieDigitalGiftVoucher/');
+  await page.locator('#gift-child-1').fill('Mia');
+  await page.locator('#gift-recipient').fill('Sam');
+  await page.locator('#gift-message').fill('Hello!');
+  await page.getByText('Pick another date', { exact: true }).click();
+  await expect(page.locator('input[type="date"]')).toBeVisible();
+  await expect(page.locator('input[type="date"]')).toHaveAttribute('min', /\d{4}-\d{2}-\d{2}/);
+  const total = await page.locator('.sticky b').innerText();
+  const storyPage = context.waitForEvent('page');
+  await page.getByRole('link', { name: /See how it works/ }).click();
+  const story = await storyPage;
+  await expect(story).toHaveURL(/#how-it-works$/);
+  await expect(story.getByRole('heading', { name: 'How it works' })).toBeVisible();
+  const top = await story.locator('.story-heading').evaluate(element => element.getBoundingClientRect().top);
+  const headerBottom = await story.locator('.o-header').evaluate(element => element.getBoundingClientRect().bottom);
+  expect(top).toBeGreaterThanOrEqual(headerBottom);
+  await expect(page.locator('#gift-child-1')).toHaveValue('Mia');
+  await expect(page.locator('#gift-recipient')).toHaveValue('Sam');
+  await expect(page.locator('.preview')).toContainText('Mia');
+  await expect(page.locator('.sticky b')).toHaveText(total);
+  await expect(page.locator('.sticky button')).toBeVisible();
+  await story.close();
+});
+
+test('matches the landing minimum to the least expensive destination and updates totals', async ({ page }) => {
+  await page.goto('/design-a-budsie-gift/');
+  const startingPrice = await page.locator('.offer .amount strong').first().innerText();
+  await page.getByRole('link', { name: 'Personalize Your Gift' }).first().click();
+  const country = page.locator('.fields .pair .m-multiselect').first();
+  const prices: number[] = [];
+  for (const destination of ['United States', 'United Kingdom', 'Australia', 'Other International']) {
+    await country.click();
+    await country.locator('.multiselect__option').getByText(destination, { exact: true }).click();
+    const value = await page.locator('.unit-price span').last().innerText();
+    prices.push(Number(value.replace(/[^\d.]/g, '')));
+    await expect(page.locator('.fields')).toContainText(value);
+    await expect(page.locator('.summary [aria-live]')).toHaveText(value);
+    await expect(page.locator('.fields').getByText('For deliveries outside the US, import fees or VAT may apply.')).toHaveCount(destination === 'United States' ? 0 : 1);
+  }
+  expect(Math.min(...prices)).toBe(Number(startingPrice.replace(/[^\d.]/g, '')));
+  await page.getByRole('button', { name: /Increase quantity/ }).click();
+  const expected = `$${(prices[3] * 2).toFixed(2)}`;
+  await expect(page.locator('.summary [aria-live]')).toHaveText(expected);
+  await expect(page.locator('.sticky b')).toHaveText(expected);
+});
+
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`validates the ${viewport.width < 768 ? 'sticky' : 'regular'} purchase action`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/p/budsieDigitalGiftVoucher/');
+    const action = viewport.width < 768 ? page.locator('.sticky button') : page.locator('.summary button[type="submit"]');
+    await expect(action).toBeVisible();
+    await action.click();
+    await expect(page.locator('#gift-child-1')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page).toHaveURL(/\/p\/budsieDigitalGiftVoucher\/$/);
+  });
+}

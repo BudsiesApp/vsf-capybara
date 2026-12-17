@@ -386,4 +386,6 @@ export default defineComponent({
 });
 </script>
 
-<style scoped lang="scss" src="./design-a-budsie-gift/gift.scss"></style>
+<style scoped lang="scss">
+@import './design-a-budsie-gift/gift';
+</style>

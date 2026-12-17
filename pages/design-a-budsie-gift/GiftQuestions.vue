@@ -33,6 +33,10 @@ export default defineComponent({
           this.$t('The whole Budsies Character Creator Experience, from the first idea to the final hug! Your little artist gets to invent and illustrate a character, follow along as we bring it to life, and receive a handmade 16″ Budsie. Shipping and applicable sales taxes are included.')
         ],
         [
+          this.$t('When is the invitation sent?'),
+          this.$t('We’ll email the invitation to the parent or guardian on the date you choose. They can open it with the kids and approve each design before we start making the Budsies.')
+        ],
+        [
           this.$t('What arrives on Christmas Day?'),
           this.$t('A digital gift to unwrap! We’ll email a parent or guardian a link to open with the kids.\n\nThere’s no package coming just yet. Once your little artist finishes the design and a grown-up gives us the go-ahead, we’ll make and ship the Budsie.')
         ],

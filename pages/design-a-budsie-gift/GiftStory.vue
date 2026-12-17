@@ -102,9 +102,7 @@ export default defineComponent({
 @import '../../components/gift-card-constructor/form';
 
 .gift-story { position: relative; }
-#how-it-works { position: absolute; top: -66px; }
-// Headings follow the alignment and colour of the block around them. The form in the slot keeps its own.
-.hero .sf-heading,
+#how-it-works { position: absolute; top: -110px; }
 .story .sf-heading,
 .story-heading {
   --heading-padding: 0;
@@ -117,46 +115,6 @@ export default defineComponent({
   max-width: 960px;
   margin: auto;
   width: calc(100% - 32px);
-}
-.hero {
-  background: var(--gift-card-green) url('../../assets/giftcards/christmas/hero-deco-desktop.avif')
-    center top / min(100%, 90rem) auto no-repeat;
-  color: white;
-  overflow: hidden;
-  .wrap {
-    display: grid;
-    grid-template-columns: 1fr min(33%, 270px);
-    align-content: center;
-    width: 66%;
-    padding: 64px 0 28px;
-    column-gap: 24px;
-  }
-  .photo {
-    grid-area: 1 / 2 / 3;
-    align-self: center;
-  }
-  font-size: 15px;
-  .title {
-    --heading-title-font-size: clamp(28px, 2.75vw, 40px);
-    text-wrap: balance;
-  }
-  p {
-    margin: 10px 0;
-  }
-  p:first-of-type {
-    font-size: 20px;
-  }
-  strong {
-    font-weight: bold;
-    text-wrap: balance;
-  }
-  .desktop span,
-  .mobile {
-    color: #faeb63;
-  }
-  .mobile {
-    display: none;
-  }
 }
 .story-heading {
   margin-top: 64px;
@@ -211,44 +169,7 @@ export default defineComponent({
     border-radius: 17px;
   }
 }
-@media (max-width: 1199px) {
-  .hero {
-    background-image: url('../../assets/giftcards/christmas/hero-deco-mobile.avif');
-    background-size: 50% auto;
-    background-repeat: repeat-x;
-    background-position: left top;
-    .wrap {
-      width: calc(100% - 64px);
-    }
-  }
-}
 @media (max-width: 767px) {
-  .hero {
-    background-size: 100% auto;
-    .desktop {
-      display: none;
-    }
-    .mobile {
-      display: block;
-      font-size: 14px;
-    }
-    .wrap {
-      width: calc(100% - 32px);
-      grid-template-columns: 1fr;
-      gap: 0;
-      padding: max(64px, 13vw) 0 24px;
-      text-align: center;
-    }
-    p:first-of-type {
-      font-size: 15px;
-    }
-    .photo {
-      grid-area: 2 / 1;
-      justify-self: center;
-      width: min(72%, 270px);
-      margin-top: 12px;
-    }
-  }
   .story-heading {
     margin-top: 40px;
     --heading-title-font-size: 1.75rem;

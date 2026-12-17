@@ -91,6 +91,7 @@ export default defineComponent({
 .wrap { max-width: 960px; width: calc(100% - 32px); margin: auto; }
 .offer-layout { padding-top: 40px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 24px; }
 .gallery { grid-column: 1; grid-row: 1 / span 2; }
+.gallery.-horizontal ::v-deep ._thumbnails { margin-top: 12px; }
 .headline { grid-column: 2; }
 .headline p { margin: 0 0 12px; font-weight: bold; color: var(--gift-card-green); }
 h1, h2 { margin: 0; font-weight: bold; }
@@ -104,6 +105,7 @@ h1 { font-size: 2.5rem; line-height: 1.1; }
 @media (max-width: 767px) {
   .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 24px; }
   .headline { text-align: center; }
+  .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 8px; }
   .headline p { margin-bottom: 8px; }
   h1 { font-size: 1.875rem; }
   .details { gap: 16px; }
