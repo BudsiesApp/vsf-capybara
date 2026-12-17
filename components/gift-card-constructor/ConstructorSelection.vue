@@ -12,10 +12,6 @@
         {{ $t('Pick a product and we’ll calculate how much to give. Your friend can still choose anything they love at mypetsies.com.') }}
       </p>
 
-      <p class="_help _reassurance">
-        {{ $t('No pet photos needed!') }}
-      </p>
-
       <div
         v-for="(group, groupIndex) in productGroups"
         :key="groupIndex"
