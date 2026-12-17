@@ -222,7 +222,7 @@
     <div>
       <h2>What changed</h2>
       <ul>
-        <li>The question sits right after the products and before How many, so it shows on every amount path, Yes/No chips use the amount-chip style, and neither starts selected.</li>
+        <li>The question follows the buyer's route. With an amount chosen ($50, $100, $150 or Other) it sits right under the amount buttons. With a product chosen it sits right under the product cards, before How many. Switching routes moves it and keeps the answer. The Yes/No chips use the amount-button style, and neither starts selected.</li>
         <li>Yes on a Forevers or Huggables gift adds the keepsakes, switched off, to the same upgrades box under the approved line. Yes alone never changes the price.</li>
         <li>“Add our most popular upgrades” covers the keepsakes after Yes. No removes them and their price.</li>
         <li>Step 2: after Yes, memorial designs come first. The selected design stays selected.</li>
@@ -276,6 +276,7 @@ function readHash () {
   if (h.get('product')) s.product = h.get('product');
   if (h.get('answer')) s.answer = h.get('answer');
   if (h.get('amount')) s.amount = h.get('amount');
+  if (h.get('custom')) s.custom = h.get('custom');
   if (h.get('prefs')) s.prefs = h.get('prefs').split(',');
   if (h.get('step')) s.step = Number(h.get('step'));
   if (h.get('design')) s.design = h.get('design');
@@ -379,6 +380,17 @@ function summaryRows (v) {
     <div class="row"><span>Estimated taxes · US</span><b>${money(v.tax)}</b></div>`;
 }
 
+// One answer, asked right after whichever choice is active: the amount buttons or the product cards.
+function memorialQuestion (tag) {
+  return `<section class="block chg" data-chg="${tag}">
+        <h3 class="question" id="memorial-label">Is this gift for someone who has lost a pet?</h3>
+        <div class="chips" role="radiogroup" aria-labelledby="memorial-label">
+          <label class="chip answer-chip"><input type="radio" name="memorial" value="yes" ${s.answer === 'yes' ? 'checked' : ''}>Yes</label>
+          <label class="chip answer-chip"><input type="radio" name="memorial" value="no" ${s.answer === 'no' ? 'checked' : ''}>No</label>
+        </div>
+      </section>`;
+}
+
 function stepOne () {
   const v = valuation();
   const design = DESIGNS.find(d => d.id === s.design);
@@ -398,6 +410,7 @@ function stepOne () {
           ${s.amount === 'other' ? `<label class="custom-amount">Amount in USD<input id="custom" type="number" min="25" max="1000" value="${esc(s.custom)}" placeholder="$"></label>` : ''}
         </div>
       </section>
+      ${s.amount ? memorialQuestion('Question · amount route') : ''}
       <section class="block">
         <h3 class="question" id="product-label">Not sure how much to give?</h3>
         <p class="help">Use our calculator to find out. Your friend can still choose anything they love at mypetsies.com.</p>
@@ -405,13 +418,7 @@ function stepOne () {
         <strong class="other-title">Looking for something different?</strong>
         <div class="products" role="radiogroup" aria-label="Looking for something different?">${groups[1].map(productCard).join('')}</div>
       </section>
-      <section class="block chg" data-chg="New question">
-        <h3 class="question" id="memorial-label">Is this gift for someone who has lost a pet?</h3>
-        <div class="chips" role="radiogroup" aria-labelledby="memorial-label">
-          <label class="chip answer-chip"><input type="radio" name="memorial" value="yes" ${s.answer === 'yes' ? 'checked' : ''}>Yes</label>
-          <label class="chip answer-chip"><input type="radio" name="memorial" value="no" ${s.answer === 'no' ? 'checked' : ''}>No</label>
-        </div>
-      </section>
+      ${s.amount ? '' : memorialQuestion('Question · product route')}
       ${s.amount ? '' : `
       <section class="block quantity">
         <div><h3 class="question">How many?</h3><p class="help">All items go on one gift card. Sending gifts to a few people? Add a card for each person.</p></div>
