@@ -6,8 +6,8 @@ The gift card constructor loads the selected preview in Step 1, but buyers can s
 
 ## What Changes
 
-- On Petsies and Budsies, use the time buyers spend in Step 1 to load the assigned design thumbnails and remaining preview backgrounds on every connection.
-- On Petsies, request the first memorial preview at low priority as soon as Step 1 is usable and designs are available, no later than the first thumbnail. Answering Yes can be the buyer's first action.
+- After the initial page load, use one low-priority batch to preload every assigned design's thumbnail and preview on Petsies and Budsies, on every connection.
+- On Petsies, request the first memorial preview no later than the first thumbnail because answering Yes can be the buyer's first action. Budsies starts with the thumbnails.
 - Reuse the same resized images across the Step 1 summary and Step 2 picker, including the preview density the browser selects.
 - Preserve the initial page load, Step 1 interactivity and immediate navigation. Buyers who advance early see outstanding images appear as they finish.
 

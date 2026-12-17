@@ -8,18 +8,18 @@ Keep the Petsies and Budsies gift card constructors responsive by loading design
 
 ### Requirement: Load design images during Step 1
 
-The constructor SHALL preserve the initial view, the selected preview's normal loading priority and the time until Step 1 is usable. Once Step 1 is interactive and the assigned designs are available, it SHALL preload every picker thumbnail and remaining preview background at low priority on every connection, including when data saver is enabled. Petsies SHALL request the first memorial preview no later than the first thumbnail.
+The constructor SHALL preserve the initial view, selected preview priority and Step 1 interactivity. Only after the document has loaded, Step 1 is usable and designs are available SHALL it preload all assigned thumbnails and preview backgrounds in one low-priority batch on every connection, including with data saver enabled. Petsies SHALL request the first memorial preview no later than the first thumbnail.
 
 #### Scenario: First visit to either brand
 - **WHEN** a buyer opens the constructor with an empty browser cache
-- **THEN** the first view and Step 1 controls do not wait for background requests or compete with them during initial rendering
-- **AND** without waiting for a click, Petsies requests the first memorial preview before or with the thumbnails, and Budsies starts with the thumbnails
-- **AND** both brands then request the remaining preview backgrounds
+- **THEN** the initial preview loads normally and no speculative design requests start while the initial document and its eager hero image are loading
+- **AND** once the page has loaded, without waiting for a click, Petsies requests the first memorial preview before or with the thumbnails, and Budsies starts with the thumbnails
+- **AND** both brands issue the other preview requests in the same batch without waiting for any responses
 - **AND** this background work requests no other page imagery
 
 #### Scenario: Late catalog on a slow connection with data saver
-- **WHEN** the designs become available after Step 1 mounts on a slow connection with data saver enabled
-- **THEN** the constructor still starts background loading for the full set of assigned designs
+- **WHEN** the designs become available after the document has already loaded on a slow connection with data saver enabled
+- **THEN** the constructor still schedules one batch for the full set of assigned designs without waiting for another page load
 
 ### Requirement: Ready designs and immediate navigation
 

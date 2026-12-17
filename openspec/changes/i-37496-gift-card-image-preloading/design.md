@@ -18,11 +18,11 @@ Extract the existing `getThumbnailPath` calls into theme helpers used by the pic
 
 ### Schedule once from the mounted page
 
-Use a small theme composable with the existing adapted `designs` list. On the client after mount, take the first nonempty list, watching until it arrives if necessary. Use the catalog order, independent of the reactive Petsies picker order. This avoids restarting on Yes, manual picks or Back. Keep browser calls behind the client lifecycle and `!isServer`. Server-side preload links would put extra requests on the initial page load; mounting the entire picker early would also add rendering work.
+In a small theme composable, start from `onMounted` and take the first nonempty adapted `designs` list, watching until it arrives if necessary. Use catalog order independently of the reactive Petsies picker order so Yes, manual picks and Back do not restart preloading.
 
-Once Step 1 has painted and can accept input, start the low-priority requests. On Petsies the memorial question is the first control, so request the first `isMemorial` preview immediately before the thumbnails in the same batch. Budsies starts with the thumbnails. Keep the catalog order intact.
+An idle main thread can coincide with a hero image still downloading. Once the list is available, wait for a one-time `window` `load` event unless `document.readyState === 'complete'` (including client-side navigation). Then schedule one `requestIdleCallback`, falling back to `setTimeout(..., 0)` where unsupported. On unmount, remove any pending listener and cancel any scheduled callback. Only speculative work waits; visible images and controls keep their normal behavior.
 
-Schedule only the remaining backgrounds at browser idle time (`requestIdleCallback`, or a deferred task where unsupported), without waiting for the first batch to finish. Exclude the early memorial request and skip any background already requested by the visible preview. If the summary is absent, include its design too. Cancel deferred work on unmount.
+Issue all requests in that callback without awaiting responses. On Petsies, request the first `isMemorial` preview first because Yes is the first control. Then request all thumbnails, followed by every other preview in catalog order. Budsies requests all thumbnails followed by all previews in catalog order. Include the selected background like any other design: the browser can reuse it without consulting summary visibility. Leave the picker order intact.
 
 ### Let the browser choose and reuse the image
 
@@ -31,4 +31,4 @@ For each background request use a detached `Image` with `fetchPriority = 'low'`,
 ## Risks / Trade-offs
 
 - Buyers who leave early may download unused designs, including on metered connections. Limit background work to the assigned images in the sizes actually displayed.
-- The browser controls scheduling, cache retention and decoding. A fast buyer or slow connection can outrun background loading. Visible images load normally in that case, and the buyer can continue immediately.
+- The browser controls scheduling, cache retention and decoding. A buyer can click Yes or Next before `load` or before preloading finishes. The visible image then loads on demand and the buyer can continue immediately. A client-side route change on an already loaded document has no new window `load` event, so the idle callback can overlap newly inserted images on that route.
