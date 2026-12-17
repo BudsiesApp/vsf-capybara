@@ -8,7 +8,7 @@ Someone buying a Petsies gift card after a pet loss may want help choosing keeps
 
 - Ask one optional Yes/No question first, above “Already have a budget in mind?”, for every amount and product path.
 - After Yes, append eligible keepsakes to the existing upgrade list, switched off. Include them in “Add our most popular upgrades” without adding a separate introduction or changing the estimate just for answering.
-- Show marked designs first after Yes and preserve the current design. Send each card's answer with the gift.
+- Show marked designs first after Yes. Update both previews to the first design in the current order until the buyer picks one, including the one already shown. Send the selected design and the answer with the gift.
 
 ## Capabilities
 

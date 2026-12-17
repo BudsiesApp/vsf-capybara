@@ -15,5 +15,7 @@ Use the companion app's `gift-card-constructor` change for page behavior and [th
 
 ## 3. Order designs and inspect the page
 
-- [x] 3.1 Derive the picker order independently of default selection and previews. Test an interleaved set on both product and amount paths, checking stable order and the selected ID through Edit, answer changes and submission.
-- [x] 3.2 Compare `/giftcards/` in the development browser with the [storefront mockup](mockups/memorial-gift-card-page.html) at desktop and mobile widths. Check the first question, selected and focus styles, single list and prices, estimate/full-balance guidance, step 2 ordering and retained selection, and mobile action bar clearance.
+- [ ] 3.1 In `useConstructor` derive selection from the manual pick or the first `pickerDesigns` entry. Wire `ConstructorPreviewPanel` to record explicit picks, including activation of the checked radio. Use the resolved selection for both previews, the picker and submission.
+- [x] 3.2 Compare `/giftcards/` in the development browser with the [storefront mockup](mockups/memorial-gift-card-page.html) at desktop and mobile widths. Check the first question, selected and focus styles, single list and prices, estimate/full-balance guidance, step 2 ordering and mobile action bar clearance.
+- [ ] 3.3 Update the existing interleaved case in `memorial.spec.ts` for automatic Yes → No → Yes on product and amount paths. Check the step 1 preview immediately, step 2 selection and preview, and submitted image. Cover no marked design and explicit picks of the current or another design through Back, Edit and later answers.
+- [ ] 3.4 Inspect `/giftcards/` at desktop and mobile widths in development. Verify that opening the picker or focusing a radio leaves selection automatic, while pointer and keyboard activation of the checked design preserve it. Check both previews and the selection border after changing answers.
