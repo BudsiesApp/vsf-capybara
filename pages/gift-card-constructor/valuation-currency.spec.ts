@@ -25,15 +25,19 @@ describe('Gift card constructor page: valuation and currency', () => {
     const switches = () => wrapper.findAll('.constructor-upgrades input').wrappers.map(input => (input.element as HTMLInputElement).checked);
     const popular = () => wrapper.find('[name=constructor-popular]');
     const full = () => wrapper.find('._full-price').text();
+    const count = () => wrapper.find('.constructor-upgrades ._count').text();
     expect(switches()).toEqual([false, false, false]);
+    expect(count()).toBe('0 of 2 selected');
     await popular().setChecked();
     await chooseRadio(wrapper, 'product', 'forevers_24');
     expect(switches()).toEqual([false, true, false, true]);
+    expect(count()).toBe('2 of 3 selected');
     expect(full()).toBe('Full set: $104.00 per plush');
     await wrapper.find('input[value=toeBeans]').setChecked();
     expect(switches()).toEqual([true, true, true, true]);
     await chooseRadio(wrapper, 'product', 'huggables');
     expect(switches()).toEqual([true, true, true]);
+    expect(count()).toBe('2 of 2 selected');
     expect(full()).toBe('Full set: $42.00 per plush');
     expect(wrapper.find('.constructor-summary').text()).not.toContain('Toe Beans');
     await wrapper.find('input[value=weightedPlush]').setChecked(false);
@@ -232,8 +236,7 @@ describe('Gift card constructor page: valuation and currency', () => {
 
   it('shows aggregate upgrades and every summary amount in cents', async () => {
     const wrapper = await renderPage();
-    const upgradesSwitch = () => wrapper.find('._upgrade ._switch-label');
-    expect(upgradesSwitch().text()).toContain('Add Sneak Peek + Design Guarantee');
+    const upgradesSwitch = () => wrapper.find('.constructor-upgrades ._upgrade');
     expect(upgradesSwitch().text()).toContain('+ $69');
     expect(upgradesSwitch().text()).not.toContain('each');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
@@ -296,20 +299,20 @@ describe('Gift card constructor page: valuation and currency', () => {
       row.find('._upgrade-name').text(), row.find('._upgrade-description').text()
     ]);
     expect(rows()).toEqual([
-      ['Add Sneak Peek + Design Guarantee', 'A preview photo before it’s finished, plus a few rounds of changes.'],
-      ['Add Weighted Plush', expect.stringContaining('sewn-in weighted insert')]
+      ['Sneak Peek + Design Guarantee', 'A preview photo before it’s finished, plus a few rounds of changes.'],
+      ['Weighted Plush', expect.stringContaining('sewn-in weighted insert')]
     ]);
     expect(wrapper.find('.constructor-upgrades ._upgrade').text()).toContain('$69.00');
     expect(wrapper.find('.constructor-upgrades ._upgrade img').attributes('alt')).toBe('Sneak Peek + Design Guarantee');
     await chooseRadio(wrapper, 'product', 'golf_head_covers');
-    expect(rows()).toEqual([['Add Sneak Peek', 'Review the finished cover and request a few rounds of changes.']]);
+    expect(rows()).toEqual([['Sneak Peek', 'Review the finished cover and request a few rounds of changes.']]);
     expect(wrapper.find('[name=constructor-popular]').exists()).toBe(false);
     expect(wrapper.find('.constructor-upgrades ._switch-price').text()).toBe('+ $49.00');
     await chooseRadio(wrapper, 'product', 'huggables');
     expect(rows()).toEqual([[
-      'Add Sneak Peek',
+      'Sneak Peek',
       'A preview photo of the finished plush, plus a few rounds of changes. Every Huggable already includes an artwork preview.'
-    ], ['Add Weighted Plush', expect.stringContaining('sewn-in weighted insert')]]);
+    ], ['Weighted Plush', expect.stringContaining('sewn-in weighted insert')]]);
     expect(wrapper.find('.constructor-upgrades ._switch-price').text()).toBe('+ $17.00');
     for (const product of ['pajamas', 'pet_pillows', 'pet_photo_blankets']) {
       await chooseRadio(wrapper, 'product', product);

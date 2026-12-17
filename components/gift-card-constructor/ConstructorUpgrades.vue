@@ -6,45 +6,36 @@
       :title="$t('Make it extra special (optional)')"
     />
 
-    <div
-      class="_box _widget"
-      :class="{ '-on': upgrades.some(option => value.includes(option.preference)) }"
-    >
-      <label v-if="upgrades.length > 1" class="_switch-row">
+    <p class="_help">
+      {{ $t('We’ll add the cost to your gift card. Your friend gets to choose the upgrades when they order.') }}
+    </p>
+
+    <div class="_box _widget">
+      <label v-if="upgrades.length > 1" class="_switch-row _popular">
+        <span class="_copy">
+          <strong id="constructor-popular-title">{{ $t('Add our most popular upgrades') }}</strong>
+          <span id="constructor-popular-count" class="_count" aria-live="polite">
+            {{ $t('{selected} of {total} selected', { selected: selectedCount, total: upgrades.length }) }}
+          </span>
+        </span>
+        <span id="constructor-popular-price" class="_full-price">{{ $t('Full set: {price} per plush', { price: amount }) }}</span>
         <input
           v-model="allSelected"
           type="checkbox"
           role="switch"
           name="constructor-popular"
+          aria-labelledby="constructor-popular-title"
+          aria-describedby="constructor-popular-count constructor-popular-price"
           class="_switch-input"
         >
         <span class="_switch" aria-hidden="true" />
-        <span class="_switch-label">
-          <span>{{ $t('Add most popular') }}</span>
-          <span class="_full-price">{{ $t('Full set: {price} per plush', { price: amount }) }}</span>
-        </span>
       </label>
 
-      <article
+      <label
         v-for="upgrade in upgrades"
         :key="upgrade.sku"
-        class="_upgrade"
+        class="_switch-row _upgrade"
       >
-        <label class="_switch-row">
-          <input
-            v-model="selected"
-            type="checkbox"
-            role="switch"
-            name="constructor-upgrades"
-            :value="upgrade.preference"
-            class="_switch-input"
-          >
-          <span class="_switch" aria-hidden="true" />
-          <span class="_switch-label">
-            <strong class="_upgrade-name">{{ $t('Add {upgrade}', { upgrade: upgrade.name }) }}</strong>
-            <span class="_switch-price">{{ $t(quantity > 1 ? '+ {price} each' : '+ {price}', { price: upgrade.price }) }}</span>
-          </span>
-        </label>
         <BaseImage
           v-if="upgrade.image"
           class="_upgrade-image"
@@ -54,10 +45,23 @@
           object-fit="cover"
         />
 
-        <p class="_upgrade-description">
-          {{ upgrade.description }}
-        </p>
-      </article>
+        <span class="_copy">
+          <strong class="_upgrade-name">{{ upgrade.name }}</strong>
+          <span :id="`description-${upgrade.sku}`" class="_upgrade-description">{{ upgrade.description }}</span>
+        </span>
+        <span :id="`price-${upgrade.sku}`" class="_switch-price">{{ $t(quantity > 1 ? '+ {price} each' : '+ {price}', { price: upgrade.price }) }}</span>
+        <input
+          v-model="selected"
+          type="checkbox"
+          role="switch"
+          name="constructor-upgrades"
+          :aria-label="upgrade.name"
+          :aria-describedby="`price-${upgrade.sku} description-${upgrade.sku}`"
+          :value="upgrade.preference"
+          class="_switch-input"
+        >
+        <span class="_switch" aria-hidden="true" />
+      </label>
     </div>
   </section>
 </template>
@@ -95,13 +99,14 @@ export default defineComponent({
       get: () => props.value,
       set: (value: UpgradePreference[]) => emit('input', value)
     });
+    const selectedCount = computed(() => props.upgrades.filter(option => props.value.includes(option.preference)).length);
     const allSelected = computed({
-      get: () => props.upgrades.every(option => props.value.includes(option.preference)),
+      get: () => selectedCount.value === props.upgrades.length,
       set: (checked: boolean) => {
         selected.value = checked ? [...new Set([...props.value, ...props.upgrades.map(option => option.preference)])] : [];
       }
     });
-    return { selected, allSelected };
+    return { selected, selectedCount, allSelected };
   }
 });
 </script>
@@ -123,20 +128,72 @@ $switch-off: $constructor-border;
   ._box {
     @include constructor-card;
 
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacer-base);
-    padding: 1.25rem;
+    overflow: hidden;
   }
 
   ._switch-row {
-    display: flex;
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: 'image copy price switch';
     align-items: center;
     gap: 0.75rem;
+    padding: 1rem;
+    color: $constructor-text;
+    font-size: 0.9375rem;
+    line-height: 1.35;
     cursor: pointer;
+
+    & + ._switch-row {
+      border-top: 1px solid $constructor-divider-light;
+    }
+  }
+
+  ._popular {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: 'copy price switch';
+    background: #eaf7fc;
+    font-size: 1rem;
+  }
+
+  ._copy {
+    grid-area: copy;
+
+    strong {
+      font-weight: var(--font-bold);
+    }
+  }
+
+  ._upgrade-image {
+    grid-area: image;
+    width: $upgrade-thumbnail-size;
+    overflow: hidden;
+    border-radius: $constructor-image-radius;
+  }
+
+  ._count,
+  ._upgrade-description {
+    display: block;
+    margin-top: 0.25rem;
+    color: $constructor-muted;
+    font-size: 0.875rem;
+    font-weight: var(--font-light);
+  }
+
+  ._full-price,
+  ._switch-price {
+    grid-area: price;
+    font-size: 0.875rem;
+    font-weight: var(--font-bold);
+    color: var(--gift-card-accent);
+  }
+
+  ._switch-price {
+    white-space: nowrap;
   }
 
   ._switch-input {
+    grid-area: switch;
     position: absolute;
     opacity: 0;
     width: 1px;
@@ -144,8 +201,8 @@ $switch-off: $constructor-border;
   }
 
   ._switch {
+    grid-area: switch;
     position: relative;
-    flex: none;
     width: $switch-width;
     height: $switch-height;
     border-radius: $switch-height;
@@ -179,72 +236,21 @@ $switch-off: $constructor-border;
     outline-offset: 2px;
   }
 
-  ._switch-label {
-    display: flex;
-    flex-wrap: wrap;
-    flex: 1;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacer-sm);
-    color: $constructor-text;
-    font-size: 1.0625rem;
-    font-weight: var(--font-bold);
-    line-height: 1.35;
-  }
-
-  ._full-price {
-    font-size: 0.875rem;
-    color: var(--gift-card-accent);
-  }
-
-  ._switch-price {
-    color: var(--gift-card-accent);
-    white-space: nowrap;
-  }
-
-  ._upgrade {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-
-    & + ._upgrade, ._switch-row + & {
-      padding-top: 0.875rem;
-      border-top: 1px solid $constructor-border;
+  @include for-mobile {
+    ._switch-row {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'image copy switch' 'image price switch';
+      gap: 0.25rem 0.625rem;
+      padding: 0.875rem;
     }
 
-    ._switch-row {
-      grid-column: 1 / -1;
+    ._popular {
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: 'copy switch' 'price switch';
     }
 
     ._upgrade-image {
-      flex: none;
-      width: $upgrade-thumbnail-size;
-      overflow: hidden;
-      border-radius: $constructor-image-radius;
-    }
-  }
-
-  ._upgrade-name {
-    color: $constructor-text;
-    font-size: 0.9375rem;
-    font-weight: var(--font-bold);
-    line-height: 1.35;
-  }
-
-  ._upgrade-description {
-    margin: 0.25rem 0 0;
-    color: $constructor-muted;
-    font-size: 0.875rem;
-    font-weight: var(--font-light);
-    line-height: 1.35;
-  }
-
-  @include for-mobile {
-    ._box {
-      gap: 0.75rem;
-      padding: 0.875rem;
-      border-radius: 12px;
+      width: $upgrade-thumbnail-mobile-size;
     }
 
     ._switch {
@@ -259,23 +265,6 @@ $switch-off: $constructor-border;
 
     ._switch-input:checked + ._switch::after {
       transform: translateX(calc(#{$switch-mobile-width} - #{$switch-mobile-height}));
-    }
-
-    ._switch-label {
-      font-size: 0.875rem;
-      row-gap: 0.125rem;
-    }
-
-    ._upgrade {
-      gap: 0.625rem;
-
-      ._upgrade-image {
-        width: $upgrade-thumbnail-mobile-size;
-      }
-    }
-
-    ._upgrade-name {
-      font-size: 0.875rem;
     }
   }
 }
