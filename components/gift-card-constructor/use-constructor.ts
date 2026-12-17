@@ -101,7 +101,7 @@ export function useConstructor () {
   const memorialAnswer = ref<GiftCardMemorialAnswer>('unanswered');
   const amountChoice = ref('');
   const customAmount = ref('');
-  const designId = ref<number>();
+  const pickedDesignId = ref<number>();
   const recipient = ref('');
   const email = ref('');
   const emailToMe = ref(false);
@@ -153,20 +153,16 @@ export function useConstructor () {
   const designs = computed(() =>
     ((cardProduct.value?.gift_card_images_data || []) as GiftCardImage[]).map(adaptGiftCardImage)
   );
-  watch(
-    designs,
-    list => {
-      if (!list.some(image => image.id === designId.value)) {
-        designId.value = list[0]?.id;
-      }
-    },
-    { immediate: true }
-  );
-  // Only the picker follows the answer; the default and the selected design come from the published order.
+  // The answer reorders the picker; until the buyer picks a design, the selection is its first entry.
   const pickerDesigns = computed(() => memorialAnswer.value === 'yes'
     ? [...designs.value.filter(image => image.isMemorial), ...designs.value.filter(image => !image.isMemorial)]
     : designs.value);
-  const selectedDesign = computed(() => designs.value.find(image => image.id === designId.value));
+  const selectedDesign = computed(() =>
+    designs.value.find(image => image.id === pickedDesignId.value) ?? pickerDesigns.value[0]);
+  const designId = computed({
+    get: () => selectedDesign.value?.id,
+    set: (id: number | undefined) => { pickedDesignId.value = id; }
+  });
   const amountError = computed(() => {
     if (amountChoice.value !== 'other') return '';
     const value = Number(customAmount.value);

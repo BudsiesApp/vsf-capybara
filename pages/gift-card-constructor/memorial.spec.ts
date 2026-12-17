@@ -253,40 +253,111 @@ describe('Gift card constructor page: memorial answer', () => {
     wrapper.destroy();
   });
 
-  it('puts memorial designs first after Yes on every path while the selected design and default stay put', async () => {
-    mockGetters['product/getProductBySkuDictionary'] = designs([
-      [1, 'A Holiday'], [2, 'B Memorial', true], [3, 'C Everyday', false], [4, 'D Memorial', true], [5, 'E Plain']
-    ]);
-    const wrapper = await renderPage();
-    const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
-    await wrapper.find('[data-next]').trigger('click');
-    expect(shown()).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
-    expect((wrapper.vm as any).designId).toBe(1);
-    await wrapper.find('._heading button._back').trigger('click');
-    await answer(wrapper, 'yes');
-    expect((wrapper.vm as any).designId).toBe(1);
-    await wrapper.find('[data-next]').trigger('click');
-    expect(shown()).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
-    await chooseRadio(wrapper, 'design', '3');
-    await wrapper.find('._heading button._back').trigger('click');
-    await answer(wrapper, 'no');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(shown()).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
-    expect((wrapper.vm as any).designId).toBe(3);
-    await wrapper.find('._heading button._back').trigger('click');
-    await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
-    await answer(wrapper, 'yes');
-    await wrapper.find('[data-next]').trigger('click');
-    expect(shown()).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
-    const attributes = await (async () => {
+  describe('design selection', () => {
+    const interleaved = () => {
+      mockGetters['product/getProductBySkuDictionary'] = designs([
+        [1, 'A Holiday'], [2, 'B Memorial', true], [3, 'C Everyday', false], [4, 'D Memorial', true], [5, 'E Plain']
+      ]);
+    };
+    const shown = (wrapper: Page) => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
+    // Every card preview on the page, whichever of them is visible in the current state, shows the same design.
+    const previewed = (wrapper: Page) =>
+      [...new Set(wrapper.findAllComponents({ name: 'ConstructorPreview' }).wrappers.map(preview => preview.props('template').id))];
+    const checkedDesign = (wrapper: Page) =>
+      wrapper.findAll('input[name=design]').wrappers.filter(input => (input.element as HTMLInputElement).checked)
+        .map(input => (input.element as HTMLInputElement).value);
+    const back = (wrapper: Page) => wrapper.find('._heading button._back').trigger('click');
+    const next = (wrapper: Page) => wrapper.find('[data-next]').trigger('click');
+    const submittedDesign = async (wrapper: Page) => {
       await wrapper.find('#constructor-recipient').setValue('Alex');
       await wrapper.find('#constructor-email').setValue('alex@example.com');
       await wrapper.find('#constructor-sender').setValue('Sam');
       await wrapper.find('[data-submit]').trigger('click');
       await new Promise(resolve => setTimeout(resolve, 0));
-      return mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd.product_option.extension_attributes;
-    })();
-    expect(attributes.am_giftcard_options.am_giftcard_image).toBe(3);
-    wrapper.destroy();
+      return mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd.product_option
+        .extension_attributes.am_giftcard_options.am_giftcard_image;
+    };
+
+    it('follows the answer in the step 1 preview, the picker and the submitted card until a design is picked', async () => {
+      interleaved();
+      const wrapper = await renderPage();
+      expect(previewed(wrapper)).toEqual([1]);
+      await answer(wrapper, 'yes');
+      expect(previewed(wrapper)).toEqual([2]);
+      await next(wrapper);
+      expect(shown(wrapper)).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
+      expect(checkedDesign(wrapper)).toEqual(['2']);
+      expect(previewed(wrapper)).toEqual([2]);
+      await back(wrapper);
+      await answer(wrapper, 'no');
+      expect(previewed(wrapper)).toEqual([1]);
+      await next(wrapper);
+      expect(shown(wrapper)).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
+      expect(checkedDesign(wrapper)).toEqual(['1']);
+      await back(wrapper);
+      await answer(wrapper, 'yes');
+      await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+      await next(wrapper);
+      expect(checkedDesign(wrapper)).toEqual(['2']);
+      expect(await submittedDesign(wrapper)).toBe(2);
+      wrapper.destroy();
+    });
+
+    it('keeps selection and order when no design is marked', async () => {
+      mockGetters['product/getProductBySkuDictionary'] = designs([[1, 'A'], [2, 'B', false], [3, 'C']]);
+      const wrapper = await renderPage();
+      await answer(wrapper, 'yes');
+      expect(previewed(wrapper)).toEqual([1]);
+      await next(wrapper);
+      expect(shown(wrapper)).toEqual(['A', 'B', 'C']);
+      expect(checkedDesign(wrapper)).toEqual(['1']);
+      wrapper.destroy();
+    });
+
+    it('keeps the automatically selected design once it is activated, even though it is already selected', async () => {
+      interleaved();
+      const wrapper = await renderPage();
+      await answer(wrapper, 'yes');
+      await next(wrapper);
+      await wrapper.find('input[name=design][value="2"]').trigger('click');
+      await back(wrapper);
+      await answer(wrapper, 'no');
+      expect(previewed(wrapper)).toEqual([2]);
+      await next(wrapper);
+      expect(shown(wrapper)).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
+      expect(checkedDesign(wrapper)).toEqual(['2']);
+      expect(await submittedDesign(wrapper)).toBe(2);
+      wrapper.destroy();
+    });
+
+    it('leaves the selection automatic when a design radio is only focused', async () => {
+      interleaved();
+      const wrapper = await renderPage();
+      await answer(wrapper, 'yes');
+      await next(wrapper);
+      await wrapper.find('input[name=design][value="2"]').trigger('focus');
+      await back(wrapper);
+      await answer(wrapper, 'no');
+      expect(previewed(wrapper)).toEqual([1]);
+      wrapper.destroy();
+    });
+
+    it('keeps another picked design through Back, Edit and later answers', async () => {
+      interleaved();
+      const wrapper = await renderPage();
+      await answer(wrapper, 'yes');
+      await next(wrapper);
+      await chooseRadio(wrapper, 'design', '3');
+      for (const choice of ['no', 'yes'] as const) {
+        await back(wrapper);
+        await answer(wrapper, choice);
+        expect(previewed(wrapper)).toEqual([3]);
+        await next(wrapper);
+        expect(checkedDesign(wrapper)).toEqual(['3']);
+      }
+      expect(shown(wrapper)).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
+      expect(await submittedDesign(wrapper)).toBe(3);
+      wrapper.destroy();
+    });
   });
 });
