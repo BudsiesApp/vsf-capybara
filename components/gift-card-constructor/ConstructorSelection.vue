@@ -2,14 +2,46 @@
   <div class="constructor-selection">
     <section class="_block">
       <SfHeading
-        id="constructor-plush-label"
+        id="constructor-amount-label"
         class="_question sf-heading--left sf-heading--no-underline"
         :level="3"
-        :title="$t('What would you like to give?')"
+        :title="$t('Already have a budget in mind?')"
       />
 
       <p class="_help">
-        {{ $t('No drawing or photo needed yet — that’s the fun part for later. We’ll calculate the gift card value for you.') }}
+        {{ $t('Choose your own gift card amount.') }}
+      </p>
+
+      <div class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
+        <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset) ? 'true' : 'false'" @click="amountChoice = String(preset)">
+          {{ '$' + preset }}
+        </button>
+        <button type="button" :aria-pressed="amountChoice === 'other' ? 'true' : 'false'" @click="amountChoice = 'other'">
+          {{ $t('Other amount') }}
+        </button>
+        <label v-if="amountChoice === 'other'" ref="amountAnchor" class="_custom-amount">
+          <span class="_custom-amount-label">{{ $t('Amount in USD') }}</span>
+          <span class="_custom-amount-input">
+            $<input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="amountTouched = true">
+          </span>
+          <span class="_error-slot">
+            <span v-if="shownAmountError" class="_error" role="alert">{{ shownAmountError }}</span>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section class="_block">
+      <SfHeading
+        id="constructor-plush-label"
+        class="_question sf-heading--left sf-heading--no-underline"
+        :level="3"
+        :title="$t('Not sure how much to give?')"
+      />
+
+      <p class="_help">
+        {{ $t('Use our calculator to find out.') }}
+        {{ $t('Your gift card can be used toward anything at budsies.com.') }}
       </p>
 
       <div
@@ -58,34 +90,6 @@
             </template>
           </SfRadio>
         </template>
-      </div>
-
-      <div class="_other">
-        <strong class="_other-title">
-          {{ $t('Prefer to choose your own amount?') }}
-        </strong>
-
-        <div class="_amounts">
-          <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset) ? 'true' : 'false'" @click="amountChoice = String(preset)">
-            {{ '$' + preset }}
-          </button>
-          <button type="button" :aria-pressed="amountChoice === 'other' ? 'true' : 'false'" @click="amountChoice = 'other'">
-            {{ $t('Other amount') }}
-          </button>
-          <label v-if="amountChoice === 'other'" ref="amountAnchor" class="_custom-amount">
-            <span class="_custom-amount-label">{{ $t('Amount in USD') }}</span>
-            <span class="_custom-amount-input">
-              $<input id="constructor-custom-amount" v-model="customAmount" type="number" step="1" :min="minimum" :max="maximum" :aria-label="$t('Amount in USD').toString()" :aria-invalid="!!shownAmountError" @blur="amountTouched = true">
-            </span>
-            <span class="_error-slot">
-              <span v-if="shownAmountError" class="_error" role="alert">{{ shownAmountError }}</span>
-            </span>
-          </label>
-        </div>
-
-        <p class="_help">
-          {{ $t('Your gift card can be used toward anything at budsies.com.') }}
-        </p>
       </div>
     </section>
 
@@ -368,17 +372,6 @@ $stepper-sign-weight: 2px;
     font-size: 0.9375rem;
     font-weight: var(--font-bold);
     color: var(--gift-card-green);
-  }
-
-  ._other {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-    margin-top: var(--spacer-sm);
-
-    ._help {
-      margin: 0;
-    }
   }
 
   ._other-title {

@@ -139,14 +139,18 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
-  it.each([undefined, [25, 500]])('keeps fixed quick picks regardless of indexed presets %j', async presets => {
+  it.each([undefined, [25, 500]])('offers fixed quick picks before the calculator regardless of indexed presets %j', async presets => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
       am_gift_card: { ...mockProducts.am_gift_card, am_gift_card_prices: presets }
     };
     const wrapper = await renderPage();
-    expect(wrapper.findAll('.constructor-selection ._amounts button').wrappers.map(button => button.text()))
+    const blocks = wrapper.findAll('.constructor-selection > ._block');
+    expect(blocks.at(0).find('._question').text()).toBe('Already have a budget in mind?');
+    expect(blocks.at(0).findAll('._amounts button').wrappers.map(button => button.text()))
       .toEqual(['$50', '$100', '$150', 'Other amount']);
+    expect(blocks.at(1).find('._question').text()).toBe('Not sure how much to give?');
+    expect(blocks.at(1).find('._plush-option').exists()).toBe(true);
     wrapper.destroy();
   });
 
