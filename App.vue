@@ -163,6 +163,12 @@ body,
   flex-direction: column;
   min-height: 100%;
 
+  @include for-mobile {
+    &:has(.has-mobile-sticky-bar) {
+      --mobile-sticky-bar-height: 5rem;
+    }
+  }
+
   .content {
     display: flex;
     flex: 1 0 auto;

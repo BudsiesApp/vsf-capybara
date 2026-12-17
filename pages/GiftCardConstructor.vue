@@ -1,5 +1,5 @@
 <template>
-  <main class="gift-card-constructor" :class="{ '-step2': step === 2 }">
+  <main class="gift-card-constructor has-mobile-sticky-bar" :class="{ '-step2': step === 2 }">
     <gift-cards-hero class="_section" :scheduling="schedulingAvailable" />
 
     <section class="_constructor">
@@ -304,7 +304,6 @@ $step-circle-mobile-size: 1.75rem;
 $step-line-width: 3.75rem;
 $step-todo-background: #e2e5ec;
 $back-column-width: 7.5rem;
-$mobile-bar-height: 5rem;
 
 .gift-card-constructor {
   --gift-card-accent: var(--c-blue);
@@ -457,7 +456,7 @@ $mobile-bar-height: 5rem;
 
   @include for-mobile {
     // The fixed bar's clearance follows all page content, so sections keep their own spacing.
-    padding-bottom: $mobile-bar-height;
+    padding-bottom: var(--mobile-sticky-bar-height);
 
     ._constructor {
       gap: var(--spacer-lg);
@@ -532,10 +531,12 @@ $mobile-bar-height: 5rem;
       left: 0;
       right: 0;
       display: flex;
+      box-sizing: border-box;
+      height: var(--mobile-sticky-bar-height);
       align-items: center;
       justify-content: space-between;
-      gap: var(--spacer-base);
-      padding: var(--spacer-sm) var(--spacer-base);
+      gap: 0.75rem;
+      padding: 0 var(--spacer-base);
       border-top: 1px solid $constructor-border;
       background: var(--c-white);
       box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
@@ -558,7 +559,7 @@ $mobile-bar-height: 5rem;
     ._bar-action {
       @include constructor-action;
 
-      min-width: 10.5rem;
+      min-width: min(10.5rem, 50%);
     }
   }
 }
