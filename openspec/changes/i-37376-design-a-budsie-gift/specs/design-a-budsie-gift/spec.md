@@ -14,7 +14,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 - **WHEN** a buyer opens the landing page directly
 - **THEN** the server renders the Christmas headline, gift facts, starting price and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
 - **AND** the gallery opens on a child with the original drawing and finished Budsie, with thumbnails for browsing the gift experience
-- **AND** the headline, prepaid gift facts and price-and-action group have 24 px between groups, with 12 px between facts and between the price block, action and rating
+- **AND** the headline and facts have 24 px between them; facts and the first offer have 32 px between them, with 12 px between facts and 20 px between each offer's price block and action, and between the first action and rating
 - **AND** “How it works” starts 64 px below the top block
 - **AND** the page shows “How it works” below the offer, then reviews, the gift FAQ and another “Personalize Your Gift” link, without a purchase form
 
@@ -22,7 +22,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 - **WHEN** a buyer opens the landing page on a narrow screen
 - **THEN** the centered product name and Christmas headline come first, followed by the gallery spanning the full content width with its thumbnails underneath
 - **AND** the prepaid gift facts follow the gallery, with the price, explanation and personalization link kept together even when reaching them requires scrolling
-- **AND** these groups have 16 px between them, with 8 px between facts and between the price block, action and rating
+- **AND** the facts and first offer have 24 px between them, with 8 px between facts and 16 px between each offer's price block and action, and between the first action and rating
 - **AND** “How it works” starts 40 px below the top block
 
 #### Scenario: Ready to personalize

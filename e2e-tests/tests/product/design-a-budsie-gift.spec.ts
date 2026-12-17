@@ -28,8 +28,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.goto('/design-a-budsie-gift/');
     const mobile = viewport.width < 768;
     await expect(page.locator('.facts')).toHaveCSS('row-gap', mobile ? '8px' : '12px');
-    await expect(page.locator('.details')).toHaveCSS('row-gap', mobile ? '16px' : '24px');
-    await expect(page.locator('.offer').first()).toHaveCSS('row-gap', mobile ? '8px' : '12px');
+    await expect(page.locator('.details')).toHaveCSS('row-gap', mobile ? '24px' : '32px');
+    await expect(page.locator('.offer').first()).toHaveCSS('row-gap', mobile ? '16px' : '20px');
+    await expect(page.locator('.offer').last()).toHaveCSS('row-gap', mobile ? '16px' : '20px');
     await expect(page.locator('.gallery ._thumbnails')).toHaveCSS('margin-top', mobile ? '8px' : '12px');
     const gallery = await page.locator('.gallery').boundingBox();
     const offer = await page.locator('.offer-layout').boundingBox();

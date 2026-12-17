@@ -27,10 +27,10 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 @import '../../components/gift-card-constructor/form';
-.offer { display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.offer { display: flex; flex-direction: column; gap: 20px; text-align: center; }
 .amount { white-space: nowrap; }
 .amount strong { font-size: 2rem; font-weight: 700; color: var(--gift-card-green); }
 .price p { margin: 4px 0 0; font-size: 14px; }
 .action { @include constructor-action; display: block; padding: 16px 24px; color: white; font-weight: 700; text-align: center; text-decoration: none; }
-@media (max-width: 767px) { .offer { gap: 8px; } }
+@media (max-width: 767px) { .offer { gap: 16px; } }
 </style>

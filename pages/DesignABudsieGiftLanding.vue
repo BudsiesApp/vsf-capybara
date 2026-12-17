@@ -96,7 +96,7 @@ export default defineComponent({
 .headline p { margin: 0 0 12px; font-weight: bold; color: var(--gift-card-green); }
 h1, h2 { margin: 0; font-weight: bold; }
 h1 { font-size: 2.5rem; line-height: 1.1; }
-.details { grid-column: 2; display: flex; flex-direction: column; gap: 24px; }
+.details { grid-column: 2; display: flex; flex-direction: column; gap: 32px; }
 .facts { display: flex; flex-direction: column; gap: 12px; padding-left: 24px; margin: 0; }
 .rating { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .rating ::v-deep .storyblok-product-reviews { margin: 0; }
@@ -111,7 +111,7 @@ h1 { font-size: 2.5rem; line-height: 1.1; }
   .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 8px; }
   .headline p { margin-bottom: 8px; }
   h1 { font-size: 1.875rem; }
-  .details { gap: 16px; }
+  .details { gap: 24px; }
   .facts { gap: 8px; }
   .reviews { margin-top: 40px; }
 }

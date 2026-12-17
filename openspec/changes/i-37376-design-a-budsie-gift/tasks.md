@@ -47,7 +47,7 @@
 
 ## 7. Desktop and mobile browser inspection
 
-- [x] 7.1 Inspect the local landing page against the [mockup](mockups/gift.html#landing). Verify 12/24/64 px on desktop and 8/16/40 px on mobile within groups, between groups and before “How it works” respectively. Check both centered price lines, explanation placement and the minimum against one Budsie at the least expensive destination. Browse the gallery, play the video, follow the reviews link, expand the FAQ and follow both personalization links.
+- [x] 7.1 Inspect the local landing page against the [mockup](mockups/gift.html#landing), with the approved first-offer spacing correction: facts-to-offer / within-offer gaps are 32 / 20 px on desktop and 24 / 16 px on mobile. Check both centered price lines, explanation placement and the minimum against one Budsie at the least expensive destination. Browse the gallery, play the video, follow the reviews link, expand the FAQ and follow both personalization links.
 - [x] 7.2 Open the product URL directly and check that personalization starts immediately. Partly fill the form, open “See how it works”, verify the heading is visible below the site header and return to the original tab. Confirm the entries, preview and total remain intact. Inspect the price breakdown, international notice, scheduling controls and both Add to Cart actions at their intended widths.
 
 ## 8. Full-width mobile gallery and playable gift preview
