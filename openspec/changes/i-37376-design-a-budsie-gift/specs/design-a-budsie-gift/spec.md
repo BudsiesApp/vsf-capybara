@@ -22,7 +22,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 #### Scenario: Explore the offer on mobile
 - **WHEN** a buyer opens the landing page on a narrow screen
 - **THEN** the centered product name and Christmas headline come first, followed by the gallery spanning the full content width with its thumbnails underneath
-- **AND** the mobile Christmas artwork decorates the top of the offer
+- **AND** the Christmas artwork shows the lights, gift, tree and snowflakes above the offer when side framing cannot fit
 - **AND** the prepaid gift facts follow the gallery, with the price, explanation and personalization link kept together even when reaching them requires scrolling
 - **AND** the facts and first offer have 24 px between them, with 8 px between facts and 16 px between each offer's price block and action, and between the first action and rating
 - **AND** “How it works” starts 40 px below the top block

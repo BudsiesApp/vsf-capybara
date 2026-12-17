@@ -54,6 +54,23 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   });
 }
 
+for (const width of [390, 900]) {
+  test(`keeps the Christmas artwork clear of content at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/design-a-budsie-gift/');
+    const artwork = page.locator('.offer-background');
+    await expect(artwork).toHaveCSS('background-image', /hero-deco-desktop/);
+    const stripHeight = await artwork.evaluate(element => parseFloat(getComputedStyle(element, '::before').top));
+    expect(stripHeight).toBeCloseTo(width * 573 / 2880, 0);
+    const artworkTop = (await artwork.boundingBox()).y;
+    expect((await page.locator('.offer-layout').boundingBox()).y).toBe(artworkTop);
+    expect((await page.locator('.headline').boundingBox()).y).toBeGreaterThanOrEqual(artworkTop + stripHeight);
+    await page.goto('/p/budsieDigitalGiftVoucher/');
+    await expect(page.locator('.gift-header')).toHaveCSS('background-image', /hero-deco-mobile/);
+    await expect(page.locator('.gift-header h1')).toBeVisible();
+  });
+}
+
 test('opens the story separately without losing an unfinished gift', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/p/budsieDigitalGiftVoucher/');

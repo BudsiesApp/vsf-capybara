@@ -204,9 +204,16 @@ b {
 .sticky {
   display: none;
 }
-@media (max-width: 767px) {
+@media (max-width: 1199px) {
   .gift-header {
     background-image: url('../assets/giftcards/christmas/hero-deco-mobile.avif');
+    background-size: 50% auto;
+    background-repeat: repeat-x;
+    background-position: left top;
+  }
+}
+@media (max-width: 767px) {
+  .gift-header {
     background-size: 100% auto;
     padding: max(64px, 13vw) 0 24px;
   }
