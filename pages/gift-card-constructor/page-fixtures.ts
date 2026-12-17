@@ -17,13 +17,15 @@ export const mockProduct = (id: number, sku: string, regular: number, special: n
 });
 const mockValues = (skus: string[]) => [
   {
+    isEnabled: true,
     optionData: {
       values: skus.map(sku => ({
         sku,
         name: sku,
         description: '<p>description</p>',
         thumbnailUrl: '/image.png',
-        price: 89
+        price: 89,
+        isEnabled: true
       }))
     }
   }
