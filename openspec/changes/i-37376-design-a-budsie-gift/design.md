@@ -4,6 +4,8 @@
 
 See the [proposal](proposal.md) and [gift experience](specs/design-a-budsie-gift/spec.md). The Budsies theme owns both routes and their content. The VSF app provides the product, cart, currency and checkout contracts. Magento's `gift-voucher-purchase` capability supplies a virtual product with native custom options, locks configured lines and preserves the catalog SKU on the order. The existing gift card constructor sells a different product with a different payload.
 
+The [landing page](mockups/gift.html#landing), [mobile landing page](mockups/gift.html#mobile), [product page](mockups/gift.html#product) and [mobile product page](mockups/gift.html#mobile-product) illustrate the layout. Their prices and production estimate are catalog examples. Use the storefront's live values, review widgets, video and purchase controls.
+
 ## Goals / Non-Goals
 
 **Goals:** Reuse the Budsies Services gallery and existing campaign components, share one pricing calculation across both routes and keep gift details local to one form until submission. Align the cart's shipping estimate with checkout for every Budsies cart.
@@ -20,11 +22,15 @@ Use the page's `asyncData` for server rendering and client navigation. Move the 
 
 ### Use the existing gallery and move the campaign components
 
-`/budsies-services/` renders `MZoomGallery` through its slider. Pass the theme's own `ZoomGalleryAsset` entries directly to that gallery with horizontal thumbnails, local image paths for `thumb`, `stage` and `big`, and translated alt text. Lead with `hug.jpg` (the original drawing and its finished Budsie), then show the Character Creator with `creator.png` and supporting campaign imagery. The existing video and illustrations give a closer look without another set of sections. Arrange the gallery and offer as two columns on desktop and a stack on mobile, keeping the facts, price explanation and action together.
+`/budsies-services/` renders `MZoomGallery` through its slider. Pass the theme's own `ZoomGalleryAsset` entries directly to that gallery with horizontal thumbnails, local image paths for `thumb`, `stage` and `big`, and translated alt text. Use `hug.jpg` (the original drawing and its finished Budsie), `creator.png`, `reveal.png`, `workshop.png` and `artist.png` in that order. The existing video and illustrations give a closer look without another set of sections.
+
+Use a responsive grid. On desktop the gallery spans the left column beside the product name and Christmas headline, three prepaid gift facts and purchase group. Below 768 px, center the name and headline above the gallery, then stack the facts and purchase group. Use local gaps rather than adding margins from adjacent components: 12 px between facts and between purchase items, 24 px between groups and 64 px before “How it works”. On mobile use 8, 16 and 40 px respectively. Treat the gallery image and thumbnail strip as one group with the same internal gap.
+
+Use the same centered price block above both full-width personalization links. Keep the smaller “From” and bold, larger formatted amount together on one non-wrapping line. Put the destination explanation and shipping and applicable sales tax inclusion underneath, separated from the amount by 4 px. The price and its explanation count as one item when spacing the link and rating. Repeat the price block and link in the closing panel after the FAQ.
 
 Move the Christmas headline and gift facts out of the `GiftStory.vue` wrapper into the offer. Drop the form slot. Keep `GiftStory` for the four illustrated sections and `GiftVideo` with its existing asset URL resolver. Give the story heading a stable `how-it-works` target in the server HTML, allowing for the site header. Keep the Christmas example while clarifying that the buyer schedules the email and production follows approval.
 
-Reuse `components/storyblok/ProductReviews.vue` twice with artwork-based Budsie ID `11` (`CustomBudsie1_bundle`): `ProductReviewsWidget.PRODUCT_DETAIL_RATING` near the first action and `PRODUCT_REVIEWS` after the story. Label both as Budsies made from drawings. The old static score and the gift card page's store-wide carousel cannot provide this attribution. Follow the reviews with `GiftQuestions` and the closing price and action. Both actions link to the localized `virtual-product` route with `parentSku: VOUCHER_SKU` instead of `#personalize`.
+Reuse `components/storyblok/ProductReviews.vue` twice with artwork-based Budsie ID `11` (`CustomBudsie1_bundle`): `ProductReviewsWidget.PRODUCT_DETAIL_RATING` below the first action and `PRODUCT_REVIEWS` after the story. Link “Reviews for Budsies made from drawings” beside the rating to the matching `#reviews` heading. The old static score and the gift card page's store-wide carousel cannot provide this attribution. Follow the reviews with `GiftQuestions` and the closing price and action. Both actions link to the localized `virtual-product` route with `parentSku: VOUCHER_SKU` instead of `#personalize`.
 
 ### Keep the standard product lifecycle
 
@@ -36,7 +42,9 @@ Keep `useStoryblokReadinessTracker` as the sole page-ready emitter. For the vouc
 
 ### Keep the form mounted while the buyer reads the story
 
-Start `DesignABudsieGift.vue` with one compact H1 naming the gift, the delivery-aware introduction, “See how it works” and the quantity and name fields. Use a normal localized link to `/design-a-budsie-gift/#how-it-works` with `target="_blank"`, `rel="noopener"` and a visible new-tab cue. The router already scrolls to hash targets. The original tab keeps `useGift` and its reactive fields alive, including partial input. Same-tab navigation would unmount the form and require retaining children's names and recipient details elsewhere.
+Start `DesignABudsieGift.vue` with a compact centered “Personalize Your Design-a-Budsie Gift” H1, the delivery-aware introduction and “See how it works” directly above the quantity and name fields. Keep the preview and summary in a right column on desktop and below the fields on mobile. Show “Price per Budsie” in its own row before the larger “Gift total”.
+
+Use a normal localized link to `/design-a-budsie-gift/#how-it-works` with `target="_blank"`, `rel="noopener"` and a visible new-tab cue. The router already scrolls to hash targets. The original tab keeps `useGift` and its reactive fields alive, including partial input. Same-tab navigation would unmount the form and require retaining children's names and recipient details elsewhere.
 
 Move campaign-only imports and styles to the landing page. Keep copy, including the import fees and VAT notice, in theme translations and illustrations in theme assets. Render illustrations with `BaseImage` and an explicit aspect ratio to reserve space before loading. Keep the purchase controls, `GiftPreview` and the sticky bar on the product page only.
 

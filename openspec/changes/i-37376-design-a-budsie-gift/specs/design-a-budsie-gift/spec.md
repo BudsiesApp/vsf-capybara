@@ -13,12 +13,16 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 #### Scenario: Explore the offer on desktop
 - **WHEN** a buyer opens the landing page directly
 - **THEN** the server renders the Christmas headline, gift facts, starting price and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
-- **AND** the buyer can browse a child's drawing alongside the finished Budsie and a view of the Character Creator
+- **AND** the gallery opens on a child with the original drawing and finished Budsie, with thumbnails for browsing the gift experience
+- **AND** the headline, prepaid gift facts and price-and-action group have 24 px between groups, with 12 px between facts and between the price block, action and rating
+- **AND** “How it works” starts 64 px below the top block
 - **AND** the page shows “How it works” below the offer, then reviews, the gift FAQ and another “Personalize Your Gift” link, without a purchase form
 
 #### Scenario: Explore the offer on mobile
 - **WHEN** a buyer opens the landing page on a narrow screen
-- **THEN** the gallery remains browsable and the facts, starting price and first personalization link stay together before the story
+- **THEN** the centered product name and Christmas headline come first, followed by the browsable gallery, prepaid gift facts and price-and-action group
+- **AND** these groups have 16 px between them, with 8 px between facts and between the price block, action and rating
+- **AND** “How it works” starts 40 px below the top block
 
 #### Scenario: Ready to personalize
 - **WHEN** the buyer follows either “Personalize Your Gift” link on desktop or mobile
@@ -27,6 +31,12 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 ### Requirement: Lowest complete starting price
 
 The landing page SHALL show “From” and the current voucher price, including any applicable special price, plus the lowest available destination surcharge for one Budsie, in the active currency. It SHALL show the same starting price by both personalization links and explain that prices vary by destination and include shipping and applicable sales taxes.
+
+#### Scenario: Read the price at either action
+- **GIVEN** a current voucher price of $139 and a lowest destination surcharge of $28
+- **WHEN** a buyer sees either offer on desktop or mobile in US dollars
+- **THEN** “From $167.00” appears on one centered line with a smaller “From” and a bold amount
+- **AND** the centered destination explanation and shipping and sales tax inclusion appear directly below the amount, above “Personalize Your Gift”
 
 #### Scenario: The default destination is not the least expensive
 - **GIVEN** a $190 regular price, a current special price of $140 and surcharges of $63 for the UK, $45 for Australia, $28 for Other International and $36 for the US
@@ -51,6 +61,7 @@ The landing page SHALL retain the four illustrated Christmas story sections and 
 #### Scenario: Check whose reviews these are
 - **WHEN** a buyer sees the rating near the first action or reads the reviews after the story
 - **THEN** both identify Budsies made from drawings and use that product's reviews rather than voucher reviews, store-wide testimonials or a static score
+- **AND** the attribution below the first personalization link takes the buyer to the reviews on this page
 
 #### Scenario: Check what is included and when it arrives
 - **WHEN** a buyer expands and closes individual gift questions
@@ -64,7 +75,8 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 
 #### Scenario: Direct visit
 - **WHEN** a buyer opens `/p/budsieDigitalGiftVoucher/` for the available product
-- **THEN** on desktop and mobile the server response starts the gift layout with a compact product title, short introduction, “See how it works” and the first form controls instead of ordinary product details, description and related products
+- **THEN** on desktop and mobile the server response starts the gift layout with the compact centered title “Personalize Your Design-a-Budsie Gift”, short introduction, “See how it works” and the first form controls instead of ordinary product details, description and related products
+- **AND** the gift preview and summary appear beside the fields on desktop and after the fields on mobile, with the price per Budsie above the gift total
 - **AND** the product page omits the promotion banner, campaign hero, illustrated story, video, reviews and general FAQ
 - **AND** the product metadata, canonical URL and structured data describe the voucher
 
