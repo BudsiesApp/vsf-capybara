@@ -37,6 +37,7 @@ import {
   validConstructorDate
 } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { GiftCardImage } from 'src/modules/gift-card/types/GiftCardImage';
+import { GiftCardMemorialAnswer } from 'src/modules/gift-card/types/GiftCardMemorialAnswer';
 import ServerError from 'src/modules/shared/types/server-error';
 import { ShippingAndTaxRatesEntry } from 'src/modules/gift-card/types/GiftCardState';
 import { useConstructorSummary } from './use-constructor-summary';
@@ -49,6 +50,8 @@ const amountPresets = [50, 100, 150];
 const upgradeDescriptions: Record<string, string> = {
   toe_beans: 'Soft silicone paw pads for their plush. They’ll choose the color when they order.',
   weighted_plushies: 'A sewn-in weighted insert gives their plush a heavier feel when they hug it.',
+  memory_pocket: 'A small pocket sewn into their plush to hold a keepsake.',
+  heartbeat_insert: 'A sound insert that gives their plush a gentle heartbeat.',
   sneak_peek: 'A preview photo before it’s finished, plus a few rounds of changes.',
   golf_cover_sneak_peek: 'Review the finished cover and request a few rounds of changes.',
   sneak_peek_huggables: 'A preview photo of the finished plush, plus a few rounds of changes. Every Huggable already includes an artwork preview.'
@@ -95,6 +98,7 @@ export function useConstructor () {
   const country = ref('US');
   const usState = ref(unknownUsState);
   const preferences = ref<UpgradePreference[]>([]);
+  const memorialAnswer = ref<GiftCardMemorialAnswer>('unanswered');
   const amountChoice = ref('');
   const customAmount = ref('');
   const designId = ref<number>();
@@ -134,10 +138,10 @@ export function useConstructor () {
       return result;
     }, {})
   );
-  const itemFor = (definition: PetsiesConstructorProduct) =>
-    adaptPetsiesConstructorProduct(definition, products.value, prices.value);
+  const itemFor = (definition: PetsiesConstructorProduct, memorial = false) =>
+    adaptPetsiesConstructorProduct(definition, products.value, prices.value, memorial);
   const selectedProduct = computed(() => petsiesProductById(productId.value) as PetsiesConstructorProduct);
-  const item = computed(() => itemFor(selectedProduct.value));
+  const item = computed(() => itemFor(selectedProduct.value, memorialAnswer.value === 'yes'));
   const eligible = computed(() => amountChoice.value ? [] : item.value?.upgrades || []);
   const preferenceFor = (upgrade: ConstructorUpgrade) =>
     petsiesUpgradePreferences[upgrade.option.sku as keyof typeof petsiesUpgradePreferences];
@@ -158,6 +162,10 @@ export function useConstructor () {
     },
     { immediate: true }
   );
+  // Only the picker follows the answer; the default and the selected design come from the published order.
+  const pickerDesigns = computed(() => memorialAnswer.value === 'yes'
+    ? [...designs.value.filter(image => image.isMemorial), ...designs.value.filter(image => !image.isMemorial)]
+    : designs.value);
   const selectedDesign = computed(() => designs.value.find(image => image.id === designId.value));
   const amountError = computed(() => {
     if (amountChoice.value !== 'other') return '';
@@ -328,6 +336,7 @@ export function useConstructor () {
         product_option: {
           extension_attributes: {
             am_giftcard_options: options,
+            budsies_gift_card_memorial_answer: memorialAnswer.value,
             ...(!amountChoice.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
               selectedProduct.value.variantSku,
               quantity.value,
@@ -375,6 +384,7 @@ export function useConstructor () {
     stateOptions,
     selectedStateName,
     preferences,
+    memorialAnswer,
     upgradesEnabled,
     amountChoice,
     customAmount,
@@ -396,6 +406,7 @@ export function useConstructor () {
     item,
     cardProduct,
     designs,
+    pickerDesigns,
     selectedDesign,
     ready,
     ratesStatus,

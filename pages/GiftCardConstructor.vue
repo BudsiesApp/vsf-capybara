@@ -69,7 +69,7 @@
           <constructor-preview-panel
             v-model="designId"
             :template="selectedDesign"
-            :designs="designs"
+            :designs="pickerDesigns"
             :show-designs="step === 2"
             :recipient="recipient"
             :sender="sender"
@@ -234,6 +234,7 @@ export default defineComponent({
         country: state.country.value,
         usState: state.usState.value,
         preferences: state.preferences.value,
+        memorialAnswer: state.memorialAnswer.value,
         amountChoice: state.amountChoice.value,
         customAmount: state.customAmount.value
       }),
@@ -243,6 +244,7 @@ export default defineComponent({
         state.country.value = value.country;
         state.usState.value = value.usState;
         state.preferences.value = value.preferences;
+        state.memorialAnswer.value = value.memorialAnswer;
         state.amountChoice.value = value.amountChoice;
         state.customAmount.value = value.customAmount;
       }

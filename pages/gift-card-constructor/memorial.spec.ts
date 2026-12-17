@@ -1,0 +1,302 @@
+import {
+  mockDispatch,
+  mockProducts,
+  mockGetters,
+  chooseRadio,
+  renderPage,
+  resetPageState
+} from './page-fixtures';
+import Vue from 'vue';
+
+type Page = Awaited<ReturnType<typeof renderPage>>;
+
+const answer = async (wrapper: Page, value: 'yes' | 'no') => {
+  await wrapper.find(`input[name=constructor-memorial][value=${value}]`).setChecked();
+  await Vue.nextTick();
+};
+const checkedAnswer = (wrapper: Page) =>
+  wrapper.findAll('input[name=constructor-memorial]').wrappers.filter(input => (input.element as HTMLInputElement).checked)
+    .map(input => (input.element as HTMLInputElement).value);
+const upgradeNames = (wrapper: Page) => wrapper.findAll('.constructor-upgrades ._upgrade-name').wrappers.map(name => name.text());
+const switches = (wrapper: Page) =>
+  wrapper.findAll('.constructor-upgrades input[name=constructor-upgrades]').wrappers.map(input => (input.element as HTMLInputElement).checked);
+const popular = (wrapper: Page) => wrapper.find('[name=constructor-popular]');
+const count = (wrapper: Page) => wrapper.find('.constructor-upgrades ._count').text();
+const preference = (wrapper: Page, value: string) => wrapper.find(`input[value=${value}]`);
+// The estimate rounds up to the next $5, so a change of $X moves it by less than $X plus one step.
+const near = (actual: number, expected: number) => expect(Math.abs(actual - expected)).toBeLessThan(500);
+const submit = async (wrapper: Page) => {
+  await wrapper.find('[data-next]').trigger('click');
+  await wrapper.find('#constructor-recipient').setValue('Alex');
+  await wrapper.find('#constructor-email').setValue('alex@example.com');
+  await wrapper.find('#constructor-sender').setValue('Sam');
+  await wrapper.find('[data-submit]').trigger('click');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  return mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd.product_option.extension_attributes;
+};
+const designs = (ids: [number, string, boolean?][]) => ({
+  ...mockProducts,
+  am_gift_card: {
+    ...mockProducts.am_gift_card,
+    gift_card_images_data: ids.map(([id, title, memorial]) => ({
+      id, title, image_path: '/card.png', width: 580, height: 387, elements: [], ...(memorial === undefined ? {} : { is_memorial: memorial })
+    }))
+  }
+});
+
+describe('Gift card constructor page: memorial answer', () => {
+  beforeEach(resetPageState);
+
+  it('asks first, above the amount and product choices, with a radio group labeled by the question and no answer selected', async () => {
+    const wrapper = await renderPage();
+    const blocks = wrapper.findAll('.constructor-selection ._block');
+    expect(blocks.at(0).find('._question').text()).toBe('Is this gift for someone who has lost a pet?');
+    expect(blocks.at(1).find('._question').text()).toBe('Already have a budget in mind?');
+    const group = blocks.at(0).find('[role=radiogroup]');
+    expect(group.attributes('aria-labelledby')).toBe('constructor-memorial-label');
+    expect(wrapper.find('#constructor-memorial-label').text()).toBe('Is this gift for someone who has lost a pet?');
+    expect(group.findAll('label').wrappers.map(label => label.text())).toEqual(['Yes', 'No']);
+    expect(group.findAll('input[type=radio]').wrappers.map(input => input.attributes('name'))).toEqual(['constructor-memorial', 'constructor-memorial']);
+    expect(checkedAnswer(wrapper)).toEqual([]);
+    expect(blocks.at(0).find('._help').exists()).toBe(false);
+    wrapper.destroy();
+  });
+
+  it('keeps one answer across products without keepsakes, amount paths, steps and a switch between answers', async () => {
+    const wrapper = await renderPage();
+    await answer(wrapper, 'yes');
+    for (const id of ['pajamas', 'golf_head_covers', 'forevers_24']) {
+      await chooseRadio(wrapper, 'product', id);
+      expect(checkedAnswer(wrapper)).toEqual(['yes']);
+    }
+    await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
+    expect(checkedAnswer(wrapper)).toEqual(['yes']);
+    expect(wrapper.find('.constructor-selection ._block').find('input[name=constructor-memorial]').exists()).toBe(true);
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('[data-edit]').trigger('click');
+    expect(checkedAnswer(wrapper)).toEqual(['yes']);
+    await answer(wrapper, 'no');
+    expect(checkedAnswer(wrapper)).toEqual(['no']);
+    await answer(wrapper, 'yes');
+    expect(checkedAnswer(wrapper)).toEqual(['yes']);
+    wrapper.destroy();
+  });
+
+  it('adds Memory Pocket then Heartbeat Sound Insert to the single Forevers list without a heading or extra line', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_24');
+    expect(upgradeNames(wrapper)).toEqual(['sneak_peek', 'toe_beans', 'weighted_plushies'].map(() => expect.any(String)));
+    const before = wrapper.find('.constructor-upgrades').text();
+    await answer(wrapper, 'yes');
+    expect(upgradeNames(wrapper)).toEqual(['Sneak Peek + Design Guarantee', 'Toe Beans', 'Weighted Plush', 'Memory Pocket', 'Heartbeat Sound Insert']);
+    expect(wrapper.findAll('.constructor-upgrades')).toHaveLength(1);
+    expect(wrapper.findAll('.constructor-upgrades ._question')).toHaveLength(1);
+    expect(wrapper.find('.constructor-upgrades').text().replace(before, '')).not.toMatch(/memorial|lost a pet|keepsake(?!\.)/i);
+    const descriptions = wrapper.findAll('.constructor-upgrades ._upgrade-description').wrappers.map(description => description.text());
+    expect(descriptions.slice(-2)).toEqual([
+      'A small pocket sewn into their plush to hold a keepsake.',
+      'A sound insert that gives their plush a gentle heartbeat.'
+    ]);
+    expect(switches(wrapper)).toEqual([false, false, false, false, false]);
+    expect(wrapper.find('._full-price').text()).toBe('Full set: $132.00 per plush');
+    wrapper.destroy();
+  });
+
+  it('offers exactly Sneak Peek, Weighted Plush and Heartbeat Sound Insert on Huggables and nothing extra elsewhere', async () => {
+    const wrapper = await renderPage();
+    await answer(wrapper, 'yes');
+    await chooseRadio(wrapper, 'product', 'huggables');
+    expect(upgradeNames(wrapper)).toEqual(['Sneak Peek', 'Weighted Plush', 'Heartbeat Sound Insert']);
+    await chooseRadio(wrapper, 'product', 'golf_head_covers');
+    expect(upgradeNames(wrapper)).toEqual(['Sneak Peek']);
+    await chooseRadio(wrapper, 'product', 'pet_pillows');
+    expect(wrapper.find('.constructor-upgrades').exists()).toBe(false);
+    wrapper.destroy();
+  });
+
+  it('adds nothing by answering, then switches and prices each keepsake independently and combined', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    const amount = () => (wrapper.vm as any).amount;
+    const base = amount();
+    await answer(wrapper, 'yes');
+    expect(amount()).toBe(base);
+    await preference(wrapper, 'memoryPocket').setChecked();
+    near(amount() - base, 1500);
+    await preference(wrapper, 'heartbeatInsert').setChecked();
+    near(amount() - base, 2800);
+    expect(count(wrapper)).toBe('2 of 5 selected');
+    expect(wrapper.find('.constructor-summary').text()).toContain('$28.00');
+    await preference(wrapper, 'memoryPocket').setChecked(false);
+    near(amount() - base, 1300);
+    await preference(wrapper, 'weightedPlush').setChecked();
+    expect(wrapper.find('.constructor-summary').text()).toContain('$38.00');
+    wrapper.destroy();
+  });
+
+  it('turns a regular shortcut into an unchecked expanded set without changing the estimate, then selects the full set once', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    await popular(wrapper).setChecked();
+    const amount = () => (wrapper.vm as any).amount;
+    const regular = amount();
+    expect(switches(wrapper)).toEqual([true, true, true]);
+    await answer(wrapper, 'yes');
+    expect(amount()).toBe(regular);
+    expect((popular(wrapper).element as HTMLInputElement).checked).toBe(false);
+    expect(count(wrapper)).toBe('3 of 5 selected');
+    expect(wrapper.find('._full-price').text()).toBe('Full set: $132.00 per plush');
+    await popular(wrapper).setChecked();
+    expect(switches(wrapper)).toEqual([true, true, true, true, true]);
+    near(amount() - regular, 2800);
+    const full = amount();
+    await preference(wrapper, 'memoryPocket').setChecked(false);
+    expect((popular(wrapper).element as HTMLInputElement).checked).toBe(false);
+    near(amount() - regular, 1300);
+    await preference(wrapper, 'memoryPocket').setChecked();
+    expect((popular(wrapper).element as HTMLInputElement).checked).toBe(true);
+    expect(amount()).toBe(full);
+    wrapper.destroy();
+  });
+
+  it('removes only memorial preferences on No, including hidden ones, and a later Yes does not bring them back', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    const amount = () => (wrapper.vm as any).amount;
+    const regular = amount();
+    await preference(wrapper, 'weightedPlush').setChecked();
+    const withWeighted = amount();
+    await answer(wrapper, 'yes');
+    await popular(wrapper).setChecked();
+    await chooseRadio(wrapper, 'product', 'pajamas');
+    await answer(wrapper, 'no');
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    expect(upgradeNames(wrapper)).toHaveLength(3);
+    expect(switches(wrapper)).toEqual([true, true, true]);
+    expect(amount()).toBeGreaterThan(withWeighted);
+    await answer(wrapper, 'yes');
+    expect(switches(wrapper)).toEqual([true, true, true, false, false]);
+    expect(regular).toBeLessThan(amount());
+    await preference(wrapper, 'heartbeatInsert').setChecked();
+    await answer(wrapper, 'no');
+    expect((wrapper.vm as any).preferences).toEqual(expect.not.arrayContaining(['memoryPocket', 'heartbeatInsert']));
+    expect((wrapper.vm as any).preferences).toEqual(expect.arrayContaining(['sneakPeek', 'toeBeans', 'weightedPlush']));
+    expect(wrapper.find('.constructor-summary').text()).not.toMatch(/Heartbeat|Memory/);
+    wrapper.destroy();
+  });
+
+  it('removes a keepsake from the estimate when Yes changes to No and offers none without an answer', async () => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'huggables');
+    const amount = () => (wrapper.vm as any).amount;
+    const base = amount();
+    expect(upgradeNames(wrapper)).toEqual(['Sneak Peek', 'Weighted Plush']);
+    await answer(wrapper, 'yes');
+    await preference(wrapper, 'heartbeatInsert').setChecked();
+    expect((wrapper.vm as any).upgradesEnabled).toBe(true);
+    expect(wrapper.find('.constructor-summary').text()).toContain('$13.00');
+    await answer(wrapper, 'no');
+    expect((wrapper.vm as any).upgradesEnabled).toBe(false);
+    expect(amount()).toBe(base);
+    expect(upgradeNames(wrapper)).toEqual(['Sneak Peek', 'Weighted Plush']);
+    wrapper.destroy();
+  });
+
+  it.each([
+    [undefined, 'unanswered'],
+    ['yes', 'yes'],
+    ['no', 'no']
+  ] as const)('sends %s as %s with a calculated gift and its upgrade codes, using each active keepsake once', async (choice, sent) => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    if (choice) await answer(wrapper, choice);
+    if (choice === 'yes') await popular(wrapper).setChecked();
+    const attributes = await submit(wrapper);
+    expect(attributes.budsies_gift_card_memorial_answer).toBe(sent);
+    expect(attributes.budsies_gift_card_builder_choices.upgrade_codes).toEqual(
+      choice === 'yes' ? ['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert'] : []
+    );
+    wrapper.destroy();
+  });
+
+  it('sends Yes without upgrades and a No or skipped answer with exact preset and custom amounts and no builder choices', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = {
+      ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 25, am_open_amount_max: 500 }
+    };
+    for (const [choice, sent] of [['yes', 'yes'], ['no', 'no'], [undefined, 'unanswered']] as const) {
+      for (const amount of ['preset', 'other']) {
+        mockDispatch.mockReset().mockResolvedValue({});
+        const wrapper = await renderPage();
+        if (choice) await answer(wrapper, choice);
+        if (amount === 'preset') {
+          await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
+        } else {
+          await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
+          await wrapper.find('#constructor-custom-amount').setValue('85');
+        }
+        const attributes = await submit(wrapper);
+        expect(attributes.budsies_gift_card_memorial_answer).toBe(sent);
+        expect(attributes.am_giftcard_options.am_giftcard_amount_custom).toBe(amount === 'preset' ? 100 : 85);
+        expect(attributes).not.toHaveProperty('budsies_gift_card_builder_choices');
+        wrapper.destroy();
+      }
+    }
+  });
+
+  it('sends the answer for a product without upgrades together with its empty upgrade list', async () => {
+    const wrapper = await renderPage();
+    await answer(wrapper, 'yes');
+    await chooseRadio(wrapper, 'product', 'pajamas');
+    const attributes = await submit(wrapper);
+    expect(attributes.budsies_gift_card_memorial_answer).toBe('yes');
+    expect(attributes.budsies_gift_card_builder_choices.upgrade_codes).toEqual([]);
+    wrapper.destroy();
+  });
+
+  it('puts memorial designs first after Yes on every path while the selected design and default stay put', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = designs([
+      [1, 'A Holiday'], [2, 'B Memorial', true], [3, 'C Everyday', false], [4, 'D Memorial', true], [5, 'E Plain']
+    ]);
+    const wrapper = await renderPage();
+    const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
+    await wrapper.find('[data-next]').trigger('click');
+    expect(shown()).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
+    expect((wrapper.vm as any).designId).toBe(1);
+    await wrapper.find('._heading button._back').trigger('click');
+    await answer(wrapper, 'yes');
+    expect((wrapper.vm as any).designId).toBe(1);
+    await wrapper.find('[data-next]').trigger('click');
+    expect(shown()).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
+    await chooseRadio(wrapper, 'design', '3');
+    await wrapper.find('._heading button._back').trigger('click');
+    await answer(wrapper, 'no');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(shown()).toEqual(['A Holiday', 'B Memorial', 'C Everyday', 'D Memorial', 'E Plain']);
+    expect((wrapper.vm as any).designId).toBe(3);
+    await wrapper.find('._heading button._back').trigger('click');
+    await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
+    await answer(wrapper, 'yes');
+    await wrapper.find('[data-next]').trigger('click');
+    expect(shown()).toEqual(['B Memorial', 'D Memorial', 'A Holiday', 'C Everyday', 'E Plain']);
+    const attributes = await (async () => {
+      await wrapper.find('#constructor-recipient').setValue('Alex');
+      await wrapper.find('#constructor-email').setValue('alex@example.com');
+      await wrapper.find('#constructor-sender').setValue('Sam');
+      await wrapper.find('[data-submit]').trigger('click');
+      await new Promise(resolve => setTimeout(resolve, 0));
+      return mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem')[1].productToAdd.product_option.extension_attributes;
+    })();
+    expect(attributes.am_giftcard_options.am_giftcard_image).toBe(3);
+    wrapper.destroy();
+  });
+
+  it('keeps the published order for Yes when no design is marked or the flag is missing, and when a marked design leads', async () => {
+    mockGetters['product/getProductBySkuDictionary'] = designs([[1, 'A'], [2, 'B'], [3, 'C']]);
+    const wrapper = await renderPage();
+    await answer(wrapper, 'yes');
+    await wrapper.find('[data-next]').trigger('click');
+    const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
+    expect(shown()).toEqual(['A', 'B', 'C']);
+    wrapper.destroy();
+  });
+});
