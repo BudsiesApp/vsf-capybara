@@ -27,6 +27,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await page.setViewportSize(viewport);
     await page.goto('/design-a-budsie-gift/');
     const mobile = viewport.width < 768;
+    await expect(page.locator('.offer-background')).toHaveCSS('background-image', /hero-deco-/);
     await expect(page.locator('.facts')).toHaveCSS('row-gap', mobile ? '8px' : '12px');
     await expect(page.locator('.details')).toHaveCSS('row-gap', mobile ? '24px' : '32px');
     await expect(page.locator('.offer').first()).toHaveCSS('row-gap', mobile ? '16px' : '20px');
@@ -83,6 +84,9 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   test(`plays the wrapped gift without losing the form at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto('/p/budsieDigitalGiftVoucher/');
+    await expect(page.locator('.gift-header')).toHaveCSS('background-image', /hero-deco-/);
+    await expect(page.locator('.gift-header h1')).toBeVisible();
+    await expect(page.locator('#personalize')).toBeVisible();
     await page.locator('#gift-recipient').fill('Sam');
     const country = page.locator('.fields .pair .m-multiselect').first();
     await country.click();

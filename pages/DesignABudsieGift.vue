@@ -1,24 +1,28 @@
 <template>
   <div class="gift">
+    <header class="gift-header">
+      <div class="wrap">
+        <SfHeading
+          class="title sf-heading--no-underline"
+          :level="1"
+          :title="$t('Personalize Your Design-a-Budsie Gift').toString()"
+        />
+        <p class="intro">
+          {{ $t('Tell us who it’s for, add a personal note, and choose when the surprise arrives.') }}
+        </p>
+        <p class="subtitle">
+          {{
+            form.delivery === 'christmas'
+              ? $t('Add a little note for your artist to discover on Christmas morning!')
+              : $t('Add a little note for your artist to discover!')
+          }}
+        </p>
+        <p class="story-link">
+          <a :href="localizedRoute('/design-a-budsie-gift/#how-it-works')" target="_blank" rel="noopener">{{ $t('See how it works (opens in a new tab)') }} ↗</a>
+        </p>
+      </div>
+    </header>
     <section id="personalize" class="wrap">
-      <SfHeading
-        class="title sf-heading--no-underline"
-        :level="1"
-        :title="$t('Personalize Your Design-a-Budsie Gift').toString()"
-      />
-      <p class="intro">
-        {{ $t('Tell us who it’s for, add a personal note, and choose when the surprise arrives.') }}
-      </p>
-      <p class="subtitle">
-        {{
-          form.delivery === 'christmas'
-            ? $t('Add a little note for your artist to discover on Christmas morning!')
-            : $t('Add a little note for your artist to discover!')
-        }}
-      </p>
-      <p class="story-link">
-        <a :href="localizedRoute('/design-a-budsie-gift/#how-it-works')" target="_blank" rel="noopener">{{ $t('See how it works (opens in a new tab)') }} ↗</a>
-      </p>
       <ValidationObserver ref="observer" slim>
         <form ref="element" novalidate @submit.prevent="submit">
           <div class="fields">

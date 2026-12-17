@@ -13,6 +13,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 #### Scenario: Explore the offer on desktop
 - **WHEN** a buyer opens the landing page directly
 - **THEN** the server renders the Christmas headline, gift facts, starting price and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
+- **AND** the existing Christmas artwork frames the offer with lights, a gift, tree and snowflakes
 - **AND** the gallery opens on a child with the original drawing and finished Budsie, with thumbnails for browsing the gift experience
 - **AND** the headline and facts have 24 px between them; facts and the first offer have 32 px between them, with 12 px between facts and 20 px between each offer's price block and action, and between the first action and rating
 - **AND** “How it works” starts 64 px below the top block
@@ -21,6 +22,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 #### Scenario: Explore the offer on mobile
 - **WHEN** a buyer opens the landing page on a narrow screen
 - **THEN** the centered product name and Christmas headline come first, followed by the gallery spanning the full content width with its thumbnails underneath
+- **AND** the mobile Christmas artwork decorates the top of the offer
 - **AND** the prepaid gift facts follow the gallery, with the price, explanation and personalization link kept together even when reaching them requires scrolling
 - **AND** the facts and first offer have 24 px between them, with 8 px between facts and 16 px between each offer's price block and action, and between the first action and rating
 - **AND** “How it works” starts 40 px below the top block
@@ -78,6 +80,7 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 - **WHEN** a buyer opens `/p/budsieDigitalGiftVoucher/` for the available product
 - **THEN** on desktop and mobile the server response starts the gift layout with the compact centered title “Personalize Your Design-a-Budsie Gift”, short introduction, “See how it works” and the first form controls instead of ordinary product details, description and related products
 - **AND** the gift preview and summary appear beside the fields on desktop and after the fields on mobile, with the price per Budsie above the gift total
+- **AND** the title and introduction appear in a compact green Christmas banner, with the personalization form on white below
 - **AND** the product page omits the promotion banner, campaign hero, illustrated story, reviews and general FAQ; the initial gift preview is the only video entry point on this page
 - **AND** the product metadata, canonical URL and structured data describe the voucher
 

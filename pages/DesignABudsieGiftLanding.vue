@@ -1,22 +1,24 @@
 <template>
   <main class="landing">
-    <div class="offer-layout wrap">
-      <header class="headline">
-        <p>{{ $t('Design-a-Budsie Gift') }}</p>
-        <h1>{{ $t('The Most Creative Holiday Gift for Kiddos this Christmas!') }}</h1>
-      </header>
-      <MZoomGallery class="gallery" :images="images" :horizontal-thumbnails="true" :lazy-load-stage-image="false" fetch-priority-stage-image="high" />
-      <div class="details">
-        <ul class="facts">
-          <li>{{ $t('A personalized email invitation for a parent or guardian') }}</li>
-          <li>{{ $t('Guided character creation and drawing with the Budsies Character Creator') }}</li>
-          <li>{{ $t('A real Budsie handmade from their design, prepaid and shipped to their home') }}</li>
-        </ul>
-        <GiftOffer :price="minimum">
-          <div class="rating">
-            <ProductReviews :item="rating" /><a href="#reviews">{{ $t('Reviews for Budsies made from drawings') }}</a>
-          </div>
-        </GiftOffer>
+    <div class="offer-background">
+      <div class="offer-layout wrap">
+        <header class="headline">
+          <p>{{ $t('Design-a-Budsie Gift') }}</p>
+          <h1>{{ $t('The Most Creative Holiday Gift for Kiddos this Christmas!') }}</h1>
+        </header>
+        <MZoomGallery class="gallery" :images="images" :horizontal-thumbnails="true" :lazy-load-stage-image="false" fetch-priority-stage-image="high" />
+        <div class="details">
+          <ul class="facts">
+            <li>{{ $t('A personalized email invitation for a parent or guardian') }}</li>
+            <li>{{ $t('Guided character creation and drawing with the Budsies Character Creator') }}</li>
+            <li>{{ $t('A real Budsie handmade from their design, prepaid and shipped to their home') }}</li>
+          </ul>
+          <GiftOffer :price="minimum">
+            <div class="rating">
+              <ProductReviews :item="rating" /><a href="#reviews">{{ $t('Reviews for Budsies made from drawings') }}</a>
+            </div>
+          </GiftOffer>
+        </div>
       </div>
     </div>
     <GiftStory />
@@ -89,7 +91,9 @@ export default defineComponent({
 @import '../components/gift-card-constructor/form';
 .landing { @include constructor-colors; color: $constructor-text; }
 .wrap { max-width: 960px; width: calc(100% - 32px); margin: auto; }
-.offer-layout { padding-top: 40px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 24px; }
+.offer-background { position: relative; background: url('../assets/giftcards/christmas/hero-deco-desktop.avif') center top / min(100%, 90rem) auto no-repeat; }
+.offer-background::before { content: ''; position: absolute; top: 64px; bottom: 0; left: 50%; width: min(100%, 992px); transform: translateX(-50%); background: white; }
+.offer-layout { position: relative; padding-top: 64px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 24px; }
 .gallery { grid-column: 1; grid-row: 1 / span 2; }
 .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 12px; }
 .headline { grid-column: 2; }
@@ -106,7 +110,8 @@ h1 { font-size: 2.5rem; line-height: 1.1; }
 .reviews h2 { font-size: 2rem; }
 .closing { max-width: 420px; margin: 0 auto 80px; }
 @media (max-width: 767px) {
-  .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
+  .offer-background { background-image: url('../assets/giftcards/christmas/hero-deco-mobile.avif'); background-size: 100% auto; }
+  .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: max(64px, 13vw); }
   .headline { text-align: center; }
   .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 8px; }
   .headline p { margin-bottom: 8px; }
