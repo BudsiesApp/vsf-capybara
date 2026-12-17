@@ -330,6 +330,18 @@ describe('Gift card constructor page: memorial answer', () => {
       wrapper.destroy();
     });
 
+    it('keeps the automatically selected design when Space activates it without a click', async () => {
+      interleaved();
+      const wrapper = await renderPage();
+      await answer(wrapper, 'yes');
+      await next(wrapper);
+      await wrapper.find('input[name=design][value="2"]').trigger('keyup', { key: ' ', code: 'Space' });
+      await back(wrapper);
+      await answer(wrapper, 'no');
+      expect(previewed(wrapper)).toEqual([2]);
+      wrapper.destroy();
+    });
+
     it('leaves the selection automatic when a design radio is only focused', async () => {
       interleaved();
       const wrapper = await renderPage();
