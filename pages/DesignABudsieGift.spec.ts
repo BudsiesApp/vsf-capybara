@@ -149,6 +149,7 @@ it('shows both offers and the drawing-based reviews on the landing page', async 
   expect(landing.find('#how-it-works').exists()).toBe(true);
   expect(landing.find('#reviews').exists()).toBe(true);
   expect(landing.findAll('.story section')).toHaveLength(4);
+  expect(form.find('.preview video').attributes('src')).toBe(landing.find('.story video').attributes('src'));
   expect(landing.findAll('.story .base-image').wrappers.every(image => image.classes().includes('-with-placeholder'))).toBe(true);
   const images = landing.findComponent({ name: 'MZoomGallery' }).props('images') as any[];
   expect(images.map(image => image.big.split('/').pop())).toEqual(['hug.jpg', 'creator.png', 'reveal.png', 'workshop.png', 'artist.png']);
@@ -183,9 +184,6 @@ it('opens the story in a new tab without replacing the form', () => {
   expect(link.attributes('rel')).toBe('noopener');
   expect(wrapper.find('input[name="gift-child-1"]').exists()).toBe(true);
   expect(wrapper.find('.preview .reveal').attributes('type')).toBe('button');
-  const storyVideo = mount(GiftVideo, { mocks: { $t: key => key } });
-  expect(wrapper.find('.preview video').attributes('src')).toBe(storyVideo.find('video').attributes('src'));
-  storyVideo.destroy();
   wrapper.destroy();
 });
 
