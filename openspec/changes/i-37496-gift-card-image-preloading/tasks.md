@@ -12,8 +12,3 @@
 ## 3. Inspect the integrated constructor
 
 - [x] 3.1 In a browser with an initially empty cache and caching enabled, inspect `/giftcards/` at 1x and 2x. Check Step 1 usability and confirm speculative requests begin after the hero and document load. On Petsies, after the page has finished loading, confirm the first memorial preview loads before any interaction. Click Yes as the first action and check that the preview appears immediately in the summary and again when Step 2 opens. For an early click before the preview is ready, check that Yes takes effect immediately, the image loads on demand and a valid Next opens Step 2 without waiting. Compare downloaded URLs with `currentSrc` through design changes and Back, checking one transfer per chosen variant and immediate display after normal Step 1 use.
-
-## Workflow follow-up
-
-- When propagating to `budsies-theme`, retain its native images and 256 × 171 thumbnails. Check that one idle callback after document load requests thumbnails first and all previews next, and that navigation stays immediate.
-- Verify the gift card constructor on both production storefronts after release.

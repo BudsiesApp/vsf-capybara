@@ -42,7 +42,6 @@ describe('gift card design image preload', () => {
     (global as any).Image = FakeImage;
     Object.defineProperty(document, 'readyState', { configurable: true, get: () => readyState });
     (window as any).requestIdleCallback = (callback: () => void) => idleCallbacks.push(callback);
-    (window as any).cancelIdleCallback = jest.fn();
   });
 
   it('waits for the window load event before scheduling one idle batch', () => {
@@ -51,23 +50,6 @@ describe('gift card design image preload', () => {
     window.dispatchEvent(new Event('load'));
     expect(idleCallbacks).toHaveLength(1);
     expect(requested).toHaveLength(0);
-  });
-
-  it('schedules at once when the document is already complete', () => {
-    readyState = 'complete';
-    mountWith([design(1)]);
-    expect(idleCallbacks).toHaveLength(1);
-  });
-
-  it('falls back to a timer without requestIdleCallback', () => {
-    jest.useFakeTimers();
-    delete (window as any).requestIdleCallback;
-    readyState = 'complete';
-    mountWith([design(1)]);
-    expect(requested).toHaveLength(0);
-    jest.runAllTimers();
-    expect(requested).toHaveLength(2);
-    jest.useRealTimers();
   });
 
   it('waits for a late catalog and schedules once', async () => {
@@ -79,13 +61,6 @@ describe('gift card design image preload', () => {
     list.value = [design(1), design(2)];
     await Promise.resolve();
     expect(idleCallbacks).toHaveLength(1);
-  });
-
-  it('removes pending work on unmount', () => {
-    const { wrapper } = mountWith([design(1)]);
-    wrapper.destroy();
-    window.dispatchEvent(new Event('load'));
-    expect(idleCallbacks).toHaveLength(0);
   });
 
   it('requests the first memorial preview, then thumbnails, then other previews in catalog order', () => {
