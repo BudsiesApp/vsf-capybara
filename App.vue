@@ -139,6 +139,16 @@ body {
   padding: 0;
   color: var(--c-text);
 
+  @include for-mobile {
+    &:has(.has-mobile-sticky-bar) {
+      --mobile-sticky-bar-height: 5rem;
+
+      #launcher-frame {
+        bottom: var(--mobile-sticky-bar-height) !important;
+      }
+    }
+  }
+
   a {
     text-decoration: none;
     color: var(--c-link);
@@ -162,12 +172,6 @@ body,
   display: flex;
   flex-direction: column;
   min-height: 100%;
-
-  @include for-mobile {
-    &:has(.has-mobile-sticky-bar) {
-      --mobile-sticky-bar-height: 5rem;
-    }
-  }
 
   .content {
     display: flex;
