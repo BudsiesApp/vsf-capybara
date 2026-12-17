@@ -80,7 +80,6 @@
 
 <script lang="ts">
 import { computed, defineComponent, onBeforeUnmount, onMounted, PropType, ref, watch } from 'vue';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import { useI18n } from '@vue-storefront/core/application-services';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 import { adaptGiftCardImage, PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
@@ -91,6 +90,7 @@ import {
   isPetsiesCardFormat,
   usesCardFormat
 } from 'src/modules/gift-card/helpers/card-text-fit';
+import { designBackground, designBackgroundSources } from './design-images';
 import { cardTextParts, loadCardFonts, measureCardGlyph } from './card-glyphs';
 
 type PreviewTemplate = ReturnType<typeof adaptGiftCardImage>;
@@ -137,18 +137,8 @@ export default defineComponent({
       transform: `scale(${scale.value})`,
       visibility: availableWidth.value > 0 ? 'visible' as const : 'hidden' as const
     }));
-    const background = computed(() =>
-      getThumbnailPath(props.template.image, width.value, height.value, 'am_gift_card')
-    );
-    // The card is laid out at its template size, so high-density screens need a double-size image.
-    const backgroundSources = computed(() => {
-      const double = getThumbnailPath(props.template.image, width.value * 2, height.value * 2, 'am_gift_card');
-      return {
-        breakpoint: 9999,
-        aspectRatio: width.value / height.value,
-        srcset: [`${background.value} 1x`, `${double} 2x`]
-      };
-    });
+    const background = computed(() => designBackground(props.template));
+    const backgroundSources = computed(() => designBackgroundSources(props.template));
     let frame: number | undefined;
     const measure = () => {
       availableWidth.value = viewport.value?.clientWidth || 0;
