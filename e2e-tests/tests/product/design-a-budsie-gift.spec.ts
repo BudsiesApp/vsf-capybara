@@ -31,6 +31,10 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
     await expect(page.locator('.details')).toHaveCSS('row-gap', mobile ? '16px' : '24px');
     await expect(page.locator('.offer').first()).toHaveCSS('row-gap', mobile ? '8px' : '12px');
     await expect(page.locator('.gallery ._thumbnails')).toHaveCSS('margin-top', mobile ? '8px' : '12px');
+    const gallery = await page.locator('.gallery').boundingBox();
+    const offer = await page.locator('.offer-layout').boundingBox();
+    if (mobile) expect(gallery.width).toBeCloseTo(offer.width, 0);
+    else expect(gallery.x + gallery.width).toBeLessThan((await page.locator('.details').boundingBox()).x);
     await expect(page.locator('.story-heading')).toHaveCSS('margin-top', mobile ? '40px' : '64px');
     const offers = page.locator('.offer');
     await expect(offers.nth(0).locator('.amount')).toHaveText(await offers.nth(1).locator('.amount').innerText());
@@ -73,6 +77,36 @@ test('opens the story separately without losing an unfinished gift', async ({ pa
   await expect(page.locator('.sticky button')).toBeVisible();
   await story.close();
 });
+
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`plays the wrapped gift without losing the form at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto('/p/budsieDigitalGiftVoucher/');
+    await page.locator('#gift-recipient').fill('Sam');
+    const country = page.locator('.fields .pair .m-multiselect').first();
+    await country.click();
+    await country.locator('.multiselect__option').getByText('United Kingdom', { exact: true }).click();
+    const cart = page.locator('button[aria-label^="Open Cart"]:visible');
+    const cartLabel = await cart.getAttribute('aria-label');
+    const trigger = page.locator('.preview .reveal');
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    const video = page.locator('.preview dialog[open] video');
+    await expect(video).toBeVisible();
+    await expect.poll(() => video.evaluate((element: HTMLVideoElement) => !element.paused)).toBe(true);
+    await page.locator('.preview .close-video').click();
+    await expect(video).toBeHidden();
+    await expect(page.locator('.preview video')).toHaveJSProperty('paused', true);
+    await expect(page.locator('#gift-recipient')).toHaveValue('Sam');
+    await expect(country).toContainText('United Kingdom');
+    await expect(cart).toHaveAttribute('aria-label', cartLabel);
+    await expect(page.locator('#personalize [aria-invalid="true"]')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/p\/budsieDigitalGiftVoucher\/$/);
+    await page.locator('#gift-child-1').fill('Mia');
+    await expect(page.locator('.preview .letter')).toContainText('Mia');
+    await expect(trigger).toHaveCount(0);
+  });
+}
 
 test('matches the landing minimum to the least expensive destination and updates totals', async ({ page }) => {
   await page.goto('/design-a-budsie-gift/');

@@ -108,7 +108,6 @@ h1 { font-size: 2.5rem; line-height: 1.1; }
 @media (max-width: 767px) {
   .offer-layout { display: flex; flex-direction: column; gap: 16px; padding-top: 16px; }
   .headline { text-align: center; }
-  .gallery { width: min(100%, 240px); align-self: center; }
   .gallery.-horizontal ::v-deep ._thumbnails { margin-top: 8px; }
   .headline p { margin-bottom: 8px; }
   h1 { font-size: 1.875rem; }

@@ -182,7 +182,23 @@ it('opens the story in a new tab without replacing the form', () => {
   expect(link.attributes('target')).toBe('_blank');
   expect(link.attributes('rel')).toBe('noopener');
   expect(wrapper.find('input[name="gift-child-1"]').exists()).toBe(true);
-  expect(wrapper.find('video').exists()).toBe(false);
+  expect(wrapper.find('.preview .reveal').attributes('type')).toBe('button');
+  const storyVideo = mount(GiftVideo, { mocks: { $t: key => key } });
+  expect(wrapper.find('.preview video').attributes('src')).toBe(storyVideo.find('video').attributes('src'));
+  storyVideo.destroy();
+  wrapper.destroy();
+});
+
+it('replaces the wrapped gift with the invitation while personalized and restores it when cleared', async () => {
+  const { wrapper, form } = setup();
+  expect(wrapper.find('.preview .reveal').exists()).toBe(true);
+  form.children.splice(0, 1, 'Mia');
+  await Vue.nextTick();
+  expect(wrapper.find('.preview .letter').text()).toContain('Mia');
+  expect(wrapper.find('.preview .reveal').exists()).toBe(false);
+  form.children.splice(0, 1, '');
+  await Vue.nextTick();
+  expect(wrapper.find('.preview .reveal').exists()).toBe(true);
   wrapper.destroy();
 });
 
