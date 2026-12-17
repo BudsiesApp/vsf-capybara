@@ -46,6 +46,7 @@
               class="_design-image"
               :src="thumbnail(design)"
               :aspect-ratio="design.width / design.height"
+              :lazy="false"
               alt=""
             />
 
@@ -62,14 +63,12 @@
 <script lang="ts">
 import { defineComponent, PropType } from 'vue';
 import { SfHeading, SfRadio } from '@storefront-ui/vue';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 import ConstructorPreview from './ConstructorPreview.vue';
+import { designThumbnail } from './design-images';
 import { adaptGiftCardImage } from 'src/modules/gift-card/helpers/amasty-contract';
 
 type ConstructorTemplate = ReturnType<typeof adaptGiftCardImage>;
-
-const THUMBNAIL_WIDTH = 256;
 
 export default defineComponent({
   name: 'ConstructorPreviewPanel',
@@ -106,11 +105,8 @@ export default defineComponent({
     }
   },
   setup () {
-    // Each thumbnail keeps its design's exported proportions, so wide cards are never cropped.
-    const thumbnail = (design: ConstructorTemplate) =>
-      getThumbnailPath(design.image, THUMBNAIL_WIDTH, Math.round(THUMBNAIL_WIDTH * design.height / design.width), 'am_gift_card');
     return {
-      thumbnail
+      thumbnail: designThumbnail
     };
   }
 });
