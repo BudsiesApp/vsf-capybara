@@ -12,11 +12,12 @@
       class="_input"
       :id="inputId"
       v-model="selectedOption"
-      :options="allOptions"
+      :options="displayedOptions"
       :placeholder="placeholder"
       :label="labelField"
       :track-by="idField"
-      :allow-empty="!required"
+      :allow-empty="!required && !preventDeselect"
+      :internal-search="!searchFields"
       :show-labels="false"
       :show-pointer="true"
       :preserve-search="shouldPreserveSearch"
@@ -31,6 +32,7 @@
       ref="multiselect"
       @open="onOpen"
       @close="onClose"
+      @search-change="onSearchChange"
       @autocomplete-option-not-found="onAutocompleteOptionNotFound"
     >
       <template #caret="{ toggle }">
@@ -203,11 +205,24 @@ export default Vue.extend({
     labelledBy: {
       type: String,
       default: undefined
+    },
+    preserveOrder: {
+      type: Boolean,
+      default: false
+    },
+    searchFields: {
+      type: Array as PropType<string[] | undefined>,
+      default: undefined
+    },
+    preventDeselect: {
+      type: Boolean,
+      default: false
     }
   },
   data () {
     return {
       isOpen: false,
+      searchQuery: '',
       instanceId: '',
       customOptions: [] as Option[]
     };
@@ -267,6 +282,10 @@ export default Vue.extend({
     allOptions (): any[] {
       const result = [...this.customOptions, ...this.options];
 
+      if (this.preserveOrder) {
+        return result;
+      }
+
       result.sort((a, b) => {
         if (typeof a === 'string' && b === 'string') {
           return a.localeCompare(b);
@@ -276,6 +295,21 @@ export default Vue.extend({
       });
 
       return result;
+    },
+    displayedOptions (): any[] {
+      const query = this.searchQuery.trim().toLowerCase();
+
+      const searchFields = this.searchFields;
+
+      if (!searchFields || !query) {
+        return this.allOptions;
+      }
+
+      return this.allOptions.filter((option) =>
+        searchFields.some((field) =>
+          String(option[field] ?? '').toLowerCase().includes(query)
+        )
+      );
     },
     shouldPreserveSearch (): boolean {
       return this.allowFreeText;
@@ -314,6 +348,9 @@ export default Vue.extend({
 
       searchInput.removeAttribute('aria-invalid');
       searchInput.removeAttribute('aria-describedby');
+    },
+    onSearchChange (query: string): void {
+      this.searchQuery = query;
     },
     onAutocompleteOptionNotFound (value: string): void {
       logAutocompleteOptionNotFound(this.autocomplete, value);
