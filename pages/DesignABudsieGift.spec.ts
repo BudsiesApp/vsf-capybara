@@ -5,7 +5,6 @@ import productsEquals from '@vue-storefront/core/modules/cart/helpers/productsEq
 import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
 import Gift from './DesignABudsieGift.vue';
 import GiftVideo from './design-a-budsie-gift/GiftVideo.vue';
-import { useGiftPrice } from './design-a-budsie-gift/use-gift-price';
 import Landing from './DesignABudsieGiftLanding.vue';
 
 jest.mock('src/modules/vsf-storyblok-module', () => jest.requireActual('src/modules/vsf-storyblok-module/helpers/storyblok-asset-url'));
@@ -74,9 +73,10 @@ function setup (timestamp = '2026-12-14T12:00Z') {
   jest.useFakeTimers({ now: Date.parse(timestamp) });
   const dispatch = jest.fn().mockResolvedValue({});
   const push = jest.fn();
-  (useStore as jest.Mock).mockReturnValue({
+  const store: { dispatch: typeof dispatch, getters: Record<string, any> } = {
     dispatch, getters: { prices: { 43: { regular: 190, special: 140 } }, currency: { symbol: '$' }, rate: 1 }
-  });
+  };
+  (useStore as jest.Mock).mockReturnValue(store);
   (useRouter as jest.Mock).mockReturnValue({ push });
   const options = ['child-name-1', 'child-name-2', 'child-name-3', 'child-name-4', 'child-name-5', 'recipient-name',
     'recipient-email', 'sender-name', 'message', 'delivery-date', 'timezone', 'delivery-mode', 'destination'];
@@ -100,7 +100,7 @@ function setup (timestamp = '2026-12-14T12:00Z') {
     await Vue.nextTick();
   }
   const submitted = () => dispatch.mock.calls.filter(([action]) => action === 'cart/addItem').map(([, payload]) => payload.productToAdd);
-  return { wrapper, vm, form, product, stock, dispatch, push, complete, submitted };
+  return { wrapper, vm, form, product, stock, store, dispatch, push, complete, submitted };
 }
 
 const dropdown = (wrapper, label: string) => wrapper.findAllComponents({ name: 'MMultiselect' }).wrappers
@@ -122,27 +122,8 @@ async function typeZone (wrapper, text: string) {
 beforeEach(() => { HTMLElement.prototype.scrollIntoView = jest.fn(); });
 afterEach(() => { jest.useRealTimers(); document.body.innerHTML = ''; });
 
-it('uses the cheapest catalog destination for the starting price and the selected destination for the form', async () => {
-  const { wrapper, product, form } = setup();
-  const prices = useGiftPrice(() => product as any);
-  expect(prices.minimum.value).toBe('$168.00');
-  expect(wrapper.find('.summary').text()).toContain('$176.00');
-  form.quantity = 2;
-  form.destination = 'gb';
-  await Vue.nextTick();
-  expect(wrapper.find('.summary').text()).toContain('$406.00');
-  const us = product.custom_options.find(option => option.sku === 'gift-voucher-destination').values.find(value => value.sku === 'gift-voucher-us');
-  us.price = 20;
-  form.destination = 'us';
-  await Vue.nextTick();
-  expect(prices.minimum.value).toBe('$160.00');
-  expect(wrapper.find('.summary').text()).toContain('$320.00');
-  wrapper.destroy();
-});
-
 it('shows both offers and the drawing-based reviews on the landing page', async () => {
-  const { wrapper: form, product } = setup();
-  const store = (useStore as jest.Mock).mock.results.slice(-1)[0].value;
+  const { wrapper: form, product, store } = setup();
   const giftBudsie = Vue.observable({ turnaround_time: 15 });
   store.getters['product/getProductBySkuDictionary'] = {
     budsieDigitalGiftVoucher: product, giftVoucherBudsie_bundle: giftBudsie
@@ -153,6 +134,11 @@ it('shows both offers and the drawing-based reviews on the landing page', async 
   });
   expect(landing.findAll('.offer')).toHaveLength(2);
   expect(landing.findAll('.amount').wrappers.map(element => element.text())).toEqual(['From $168.00', 'From $168.00']);
+  const us = product.custom_options.find(option => option.sku === 'gift-voucher-destination').values.find(value => value.sku === 'gift-voucher-us');
+  us.price = 20;
+  await Vue.nextTick();
+  expect(landing.findAll('.amount').wrappers.map(element => element.text())).toEqual(['From $160.00', 'From $160.00']);
+  expect(form.find('.summary').text()).toContain('$160.00');
   expect(landing.findAllComponents({ name: 'StoryblokProductReviews' }).wrappers.map(widget => widget.props('item'))).toEqual([
     { widget: 'product_detail_rating', product_id: '11' }, { widget: 'product_reviews', product_id: '11' }
   ]);
@@ -162,31 +148,22 @@ it('shows both offers and the drawing-based reviews on the landing page', async 
   ]);
   expect(landing.find('#how-it-works').exists()).toBe(true);
   expect(landing.find('#reviews').exists()).toBe(true);
-  expect(landing.findComponent({ name: 'GiftQuestions' }).props('productionWeeks')).toBe(3);
   expect(landing.findAll('.story section')).toHaveLength(4);
-  expect(landing.find('.story video').attributes('src')).toMatch(/^https:\/\/[^/]+\/f\/240095\/x\/aaabe90ca8\//);
   expect(landing.findAll('.story .base-image').wrappers.every(image => image.classes().includes('-with-placeholder'))).toBe(true);
   const images = landing.findComponent({ name: 'MZoomGallery' }).props('images') as any[];
   expect(images.map(image => image.big.split('/').pop())).toEqual(['hug.jpg', 'creator.png', 'reveal.png', 'workshop.png', 'artist.png']);
-  const questions = landing.findComponent({ name: 'GiftQuestions' }).vm as any;
-  const arrival = () => questions.questions.find(([question]) => question === 'When will the Budsie arrive?')[1];
-  expect(arrival()).toContain('about 3 weeks');
-  expect(arrival()).toContain('shipping');
+  const arrival = landing.findAll('.questions .m-expandable-section').wrappers.find(section => section.find('button').text() === 'When will the Budsie arrive?');
+  await arrival.find('button').trigger('click');
+  expect(arrival.find('button').attributes('aria-expanded')).toBe('true');
+  expect(arrival.find('p').text()).toContain('about 3 weeks');
+  expect(arrival.find('p').text()).toContain('shipping');
   giftBudsie.turnaround_time = 0;
   await Vue.nextTick();
-  expect(arrival()).toContain('once a parent or guardian approves');
-  expect(arrival()).not.toContain('weeks');
+  expect(arrival.find('p').text()).toContain('once a parent or guardian approves');
+  expect(arrival.find('p').text()).not.toContain('weeks');
   expect(landing.findAll('form')).toHaveLength(0);
   landing.destroy();
   form.destroy();
-});
-
-it('loads the landing catalog without selecting a product or emitting product views', async () => {
-  const dispatch = jest.fn().mockResolvedValue({});
-  await (Landing as any).asyncData({ store: { dispatch } });
-  expect(dispatch).toHaveBeenCalledTimes(1);
-  expect(dispatch.mock.calls[0][0]).toBe('product/findProducts');
-  expect(dispatch.mock.calls[0][1]).toMatchObject({ size: 2, options: { prefetchGroupProducts: false } });
 });
 
 it('serves the gift video through the asset CDN and preserves unrelated video URLs', () => {

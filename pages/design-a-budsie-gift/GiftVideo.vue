@@ -2,7 +2,6 @@
   <div class="gift-video">
     <button type="button" class="reveal" aria-haspopup="dialog" @click="play">
       <BaseImage
-        v-if="!compact"
         src="/assets/design-a-budsie-gift/reveal.png"
         :aspect-ratio="408 / 282"
         alt=""
@@ -40,8 +39,7 @@ export default defineComponent({
     src: {
       type: String,
       default: 'https://a.storyblok.com/f/240095/x/aaabe90ca8/character-creator-video-horizontal-1920x1080-2026-12-02-2315.mp4'
-    },
-    compact: { type: Boolean, default: false }
+    }
   },
   setup (props) {
     const dialog = ref<HTMLDialogElement>();

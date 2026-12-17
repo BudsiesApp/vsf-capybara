@@ -118,7 +118,6 @@ export default defineComponent({
 }
 .story-heading {
   margin-top: 64px;
-  scroll-margin-top: 130px;
   --heading-title-font-size: 2.5rem;
   padding: clamp(18px, 2vw, 28px) 16px;
   text-align: center;

@@ -1,6 +1,6 @@
 <template>
   <div class="gift">
-    <section id="personalize" class="wrap" tabindex="-1">
+    <section id="personalize" class="wrap">
       <SfHeading
         class="title sf-heading--no-underline"
         :level="1"

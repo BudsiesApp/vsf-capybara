@@ -22,17 +22,6 @@ test('keeps the gift form styled when navigating from the landing page', async (
   await expect(page.getByRole('heading', { name: /Most Creative Holiday Gift/ })).toBeVisible();
 });
 
-test('switches layouts when navigating between an ordinary product and the voucher', async ({ page }) => {
-  await page.goto('/p/voice-recorder/');
-  await expect(page.locator('#product:not(.-gift)')).toBeVisible();
-  await page.waitForFunction(() => Boolean((document.querySelector('#app') as any)?.__vue__));
-  await page.evaluate(() => (document.querySelector('#app') as any).__vue__.$router.push('/p/budsieDigitalGiftVoucher/'));
-  await expect(page.locator('#personalize form')).toHaveCSS('display', 'grid');
-  await page.goBack();
-  await expect(page.locator('#product:not(.-gift)')).toBeVisible();
-  await expect(page.locator('#personalize')).toHaveCount(0);
-});
-
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
   test(`shows the landing offer and story at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);

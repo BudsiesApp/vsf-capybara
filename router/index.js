@@ -496,7 +496,7 @@ let routes = [
   },
   { name: 'recover-cart', path: '/alerts/recover/cart/id/:id/code/:code/', component: CartRecovery },
   { name: 'gift-cards', path: '/giftcards/', component: GiftCardConstructor },
-  { name: 'design-a-budsie-gift', path: '/design-a-budsie-gift/', component: GiftLanding, meta: { title: 'Design-a-Budsie Gift' } },
+  { name: 'design-a-budsie-gift', path: '/design-a-budsie-gift/', component: GiftLanding },
   {
     name: 'giftbox',
     path: '/gift-box/',
