@@ -123,6 +123,16 @@ body {
   padding: 0;
   color: var(--c-text);
 
+  @include for-mobile {
+    &:has(.has-mobile-sticky-bar) {
+      --mobile-sticky-bar-height: 5rem;
+
+      #launcher-frame {
+        bottom: var(--mobile-sticky-bar-height) !important;
+      }
+    }
+  }
+
   a {
     text-decoration: none;
     color: var(--c-link);
