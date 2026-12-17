@@ -80,8 +80,14 @@ describe('Gift card constructor page: selection and amounts', () => {
     );
     expect(selection.findAll('._product-badge').wrappers.map(badge => badge.text())).toEqual(['Most Popular']);
     expect(selection.findAll('._product-option').at(1).find('._product-badge').exists()).toBe(true);
-    expect(selection.find('._question').text()).toBe('What would you like your gift card to cover?');
-    expect(selection.findAll('._help').at(0).text()).toBe('Pick a product and we’ll calculate how much to give. Your friend can still choose anything they love at mypetsies.com.');
+    const blocks = selection.findAll('._block');
+    expect(blocks.at(0).find('._question').text()).toBe('Already have a budget in mind?');
+    expect(blocks.at(0).find('._help').text()).toBe('Choose your own gift card amount.');
+    expect(blocks.at(0).findAll('._amounts button').wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
+    expect(blocks.at(1).find('._question').text()).toBe('Not sure how much to give?');
+    expect(blocks.at(1).find('._help').text().replace(/\s+/g, ' ')).toBe('Use our calculator to find out. Your friend can still choose anything they love at mypetsies.com.');
+    expect(blocks.at(1).findAll('._product-option')).toHaveLength(8);
+    expect(selection.text()).not.toContain('Prefer to choose your own amount?');
     expect(selection.text()).not.toContain('No pet photos needed');
     expect(selection.find('del').exists()).toBe(false);
     expect((wrapper.vm as any).productId).toBe('forevers_10');
