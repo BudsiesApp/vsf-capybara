@@ -16,10 +16,7 @@ Make the question the first block in `ConstructorSelection`, immediately above �
 
 ### Eligibility does not select anything
 
-Use the app's catalog adapter with memorial options enabled only for Yes on a calculated gift. Render one list in `ConstructorUpgrades` with the usual row layout, price and image mapping. Append Memory Pocket then Heartbeat Sound Insert on Forevers; Huggables appends only Heartbeat Sound Insert after Sneak Peek and Weighted Plush. Use these translated row descriptions without a new heading or introductory line:
-
-- Memory Pocket: “A zippered pocket sewn into their plush, to keep a little keepsake close.”
-- Heartbeat Sound Insert: “A heart-shaped sound insert that gives their plush a heartbeat.”
+Use the app's catalog adapter with memorial options enabled only for Yes on a calculated gift. Render the ordered options from the app's `gift-card-constructor` contract in `ConstructorUpgrades` with the usual row layout, price and image mapping. Translate the [keepsake row descriptions](specs/petsies-memorial-gifts/spec.md#scenario-read-the-keepsake-descriptions) without adding a heading or introductory line.
 
 Continue deriving `eligible` from the current product and `active` from `eligible` plus `preferences`. Keep `eligible` empty for amounts. `ConstructorUpgrades` receives the eligible list and full set price; valuation, recap and submitted codes use `active` only. Keep the existing weighted shipping test on the active SKU.
 
@@ -36,7 +33,7 @@ In the shared `submit` path include `budsies_gift_card_memorial_answer` under `p
 ## Risks / Trade-offs
 
 - Existing selection and preview components handle the interaction (cost rung 2). The page needs a small amount of new logic (rung 4) for clearing hidden preferences and stable ordering. No extra store or API request is needed.
-- A1 and A2 already come first. Use interleaved marked and unmarked designs to verify changes in both directions while a different design stays selected.
+- Magento publishes the December holiday design first and moves Everyday first in January. Keep the picker independent of dates. Use interleaved marked and unmarked designs to verify changes in both directions while a different design stays selected.
 
 ## Migration Plan
 

@@ -228,7 +228,7 @@
         <li>After Yes, the upgrades the catalog already offers for the product join the end of the upgrade list, switched off: Memory Pocket, then Heartbeat Sound Insert on Forevers, and Heartbeat Sound Insert on Huggables. There is no separate section or extra line. Yes alone never changes the price.</li>
         <li>"Add our most popular upgrades" includes the added upgrades after Yes. No removes them and their price.</li>
         <li>Step 2: after Yes, memorial designs come first. The selected design stays selected.</li>
-        <li>A1 and A2 already lead the approved order. Tick "Also mark B2" to see a visible reorder.</li>
+        <li>December starts with A3 Snowfall and ends with A1 and A2. In January, staff move B3 Turquoise to the front. Tick "Also mark B2" to try an interleaved set.</li>
       </ul>
     </div>
   </div>
@@ -250,9 +250,9 @@ const UPGRADES = {
   weightedPlush: { code: 'weighted_plushies', name: 'Weighted Plush', price: 25, img: 'Weighted Plush',
     text: 'A sewn-in weighted insert gives their plush a heavier feel when they hug it.' },
   memoryPocket: { code: 'memory_pocket', name: 'Memory Pocket', price: 15, img: 'Memory Pocket', memorial: true,
-    text: 'A zippered pocket sewn into their plush, to keep a little keepsake close.' },
+    text: 'A small pocket sewn into their plush to hold a keepsake.' },
   heartbeat: { code: 'heartbeat_insert', name: 'Heartbeat Sound Insert', price: 13, img: 'Heartbeat Sound Insert', memorial: true,
-    text: 'A heart-shaped sound insert that gives their plush a heartbeat.' }
+    text: 'A sound insert that gives their plush a gentle heartbeat.' }
 };
 const pref = key => UPGRADES[key].pref || key;
 
@@ -266,7 +266,8 @@ const PRODUCTS = [
   { id: 'pillows', name: 'Pet Pillows', variant: '18"', caption: 'A familiar face on a soft, custom-shaped pillow', price: 69, up: [], mem: [] },
   { id: 'blankets', name: 'Pet Photo Blankets', variant: 'Woven 50" × 60"', caption: 'A cozy woven blanket made from a pet’s photo', price: 89, up: [], mem: [] }
 ];
-const DESIGNS = ASSETS.designs.map((d, i) => ({ id: 'img-' + (101 + i), title: d.title, src: d.src, ink: i === 3 ? '#fff' : '', memorial: i < 2 }));
+const templates = ASSETS.designs.map((d, i) => ({ id: 'img-' + (101 + i), title: d.title, src: d.src, ink: i === 3 ? '#fff' : '', memorial: i < 2 }));
+const DESIGNS = [2, 3, 7, 4, 6, 5, 0, 1].map(i => templates[i]); // December assignment; preserve the original image IDs.
 const PRESETS = [50, 100, 150];
 
 const initial = () => ({ step: 1, amount: '', custom: '', product: 'forevers_16', qty: 1, answer: 'unanswered', prefs: [], design: DESIGNS[0].id,

@@ -14,7 +14,7 @@ Someone buying a Petsies gift card after a pet loss may want help choosing keeps
 
 ### New Capabilities
 
-- `petsies-memorial-gifts`: Question, answer transitions, upgrade controls, design picker and submission on the Petsies gift card page.
+- `petsies-memorial-gifts`: Accessible answer chips and keepsake row presentation. The companion app's `gift-card-constructor` defines page behavior, including the answer, eligibility, design order and submission.
 
 ### Modified Capabilities
 
