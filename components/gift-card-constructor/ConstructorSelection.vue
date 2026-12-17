@@ -1,5 +1,25 @@
 <template>
   <div class="constructor-selection">
+    <section class="_block _memorial">
+      <SfHeading
+        id="constructor-memorial-label"
+        class="_question sf-heading--left sf-heading--no-underline"
+        :level="3"
+        :title="$t('Is this gift for someone who has lost a pet?')"
+      />
+
+      <div class="_answers" role="radiogroup" aria-labelledby="constructor-memorial-label">
+        <label class="_answer">
+          <input v-model="memorialAnswer" type="radio" name="constructor-memorial" value="yes" class="_answer-input">
+          {{ $t('Yes') }}
+        </label>
+        <label class="_answer">
+          <input v-model="memorialAnswer" type="radio" name="constructor-memorial" value="no" class="_answer-input">
+          {{ $t('No') }}
+        </label>
+      </div>
+    </section>
+
     <section class="_block _amount">
       <SfHeading
         id="constructor-amount-label"
@@ -228,7 +248,9 @@ import { computed, defineComponent, PropType, ref, watch } from 'vue';
 import { SfButton, SfHeading, SfInput, SfRadio } from '@storefront-ui/vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
+import { memorialUpgradePreferences } from 'src/modules/gift-card/helpers/petsies-constructor-products';
 import type { UpgradePreference } from 'src/modules/gift-card/helpers/petsies-constructor-products';
+import type { GiftCardMemorialAnswer } from 'src/modules/gift-card/types/GiftCardMemorialAnswer';
 import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 
@@ -238,6 +260,7 @@ export interface GiftSelection {
   country: string;
   usState: string;
   preferences: UpgradePreference[];
+  memorialAnswer: GiftCardMemorialAnswer;
   amountChoice: string;
   customAmount: string;
 }
@@ -355,7 +378,18 @@ export default defineComponent({
       quantity: field('quantity'),
       country: field('country'),
       usState: field('usState'),
-      preferences: field('preferences')
+      preferences: field('preferences'),
+      // A No removes the suggested keepsakes, including ones hidden by the current product, in one update.
+      memorialAnswer: computed({
+        get: () => props.value.memorialAnswer,
+        set: (answer: GiftCardMemorialAnswer) => emit('input', {
+          ...props.value,
+          memorialAnswer: answer,
+          preferences: answer === 'no'
+            ? props.value.preferences.filter(preference => !memorialUpgradePreferences.includes(preference))
+            : props.value.preferences
+        })
+      })
     };
   }
 });
@@ -499,8 +533,49 @@ $stepper-sign-weight: 2px;
     padding-top: 0.25rem;
   }
 
-  ._amount ._amounts {
+  ._amount ._amounts,
+  ._memorial ._answers {
     margin-top: var(--spacer-sm);
+  }
+
+  ._answers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  ._answer {
+    position: relative;
+    display: inline-flex;
+    justify-content: center;
+    min-width: 4.5rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid $constructor-border;
+    border-radius: $constructor-image-radius;
+    background: var(--c-white);
+    color: $constructor-text;
+    font-size: 0.875rem;
+    font-weight: var(--font-bold);
+    line-height: 1.35;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border-color: var(--gift-card-accent);
+      box-shadow: inset 0 0 0 2px var(--gift-card-accent);
+      background: $constructor-selected-background;
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--gift-card-accent);
+      outline-offset: 2px;
+    }
+  }
+
+  ._answer-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
   }
 
   ._other-title {
@@ -742,7 +817,8 @@ $stepper-sign-weight: 2px;
       font-size: 1.0625rem;
     }
 
-    ._amounts button {
+    ._amounts button,
+    ._answer {
       padding: 0.5rem 0.75rem;
       font-size: 0.8125rem;
     }

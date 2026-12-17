@@ -11,7 +11,7 @@
           :title="$t('For your favorite pet person')"
         />
         <p class="_sub">
-          {{ $t('Your friend picks a photo. We handcraft a plush of their pet.') }}
+          {{ $t('Your friend uploads their photos. We handcraft a plush of their pet.') }}
         </p>
         <p class="_delivery">
           {{ scheduling ? $t('We’ll email the gift card in minutes or on the date you choose.') : $t('We’ll email the gift card in minutes.') }}

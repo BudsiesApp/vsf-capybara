@@ -272,6 +272,7 @@ describe('Gift card constructor page: cart payload', () => {
                 am_giftcard_recipient_name: 'Alex Smith',
                 am_giftcard_sender_name: 'Sam Lee'
               }),
+              budsies_gift_card_memorial_answer: 'unanswered',
               budsies_gift_card_builder_choices: {
                 product_sku: 'simpleForeversDog_small',
                 quantity: 1,

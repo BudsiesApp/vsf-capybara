@@ -37,6 +37,8 @@
         name="design"
         class="_design-option"
         @input="$emit('input', Number($event))"
+        @click.native="$emit('input', design.id)"
+        @keyup.native.space="$emit('input', design.id)"
       >
         <template #label>
           <div class="_design">

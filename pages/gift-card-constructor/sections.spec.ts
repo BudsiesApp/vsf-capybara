@@ -10,9 +10,9 @@ describe('Gift card constructor page: marketing sections', () => {
     expect(sections).toEqual(['gift-cards-hero', 'gift-cards-how-it-works', 'gift-cards-reviews', 'gift-cards-faq']);
     expect(wrapper.find('main > ._constructor').element.previousElementSibling?.classList).toContain('gift-cards-hero');
     expect(wrapper.find('.gift-cards-hero h1').text()).toBe('For your favorite pet person');
-    expect(wrapper.find('.gift-cards-how-it-works h2').text()).toBe('From a favorite photo to a familiar face');
+    expect(wrapper.find('.gift-cards-how-it-works h2').text()).toBe('From favorite photos to a familiar face');
     expect(wrapper.findAll('.gift-cards-how-it-works h3').wrappers.map(title => title.text()))
-      .toEqual(['You send a gift card', 'Your friend picks a photo', 'We make the plush']);
+      .toEqual(['You send a gift card', 'Your friend uploads their photos', 'We make the plush']);
     expect(wrapper.find('.gift-cards-reviews h2').text()).toBe('Meet the pets behind the plushies');
     expect(wrapper.find('.gift-cards-reviews ._all-reviews').attributes('href')).toBe('/reviews/');
     expect(wrapper.find('.gift-cards-reviews [data-fera-widget]').attributes('data-fera-widget')).toBe('testimonial_carousel');

@@ -376,6 +376,7 @@ describe('Gift card constructor page: valuation and currency', () => {
             product_option: {
               extension_attributes: {
                 am_giftcard_options: expect.objectContaining({ am_giftcard_amount_custom: 155 }),
+                budsies_gift_card_memorial_answer: 'unanswered',
                 budsies_gift_card_builder_choices: expect.any(Object)
               }
             }

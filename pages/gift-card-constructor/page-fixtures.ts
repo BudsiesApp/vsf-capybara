@@ -17,13 +17,15 @@ export const mockProduct = (id: number, sku: string, regular: number, special: n
 });
 const mockValues = (skus: string[]) => [
   {
+    isEnabled: true,
     optionData: {
       values: skus.map(sku => ({
         sku,
         name: sku,
         description: '<p>description</p>',
         thumbnailUrl: '/image.png',
-        price: 89
+        price: 89,
+        isEnabled: true
       }))
     }
   }
@@ -32,7 +34,7 @@ export const mockProducts: any = {
   ForeversDog_bundle: {
     ...mockProduct(1, 'ForeversDog_bundle', 199),
     image: '/forevers.png',
-    customizations: mockValues(['sneak_peek', 'toe_beans', 'weighted_plushies'])
+    customizations: mockValues(['sneak_peek', 'toe_beans', 'weighted_plushies', 'memory_pocket', 'heartbeat_insert'])
   },
   simpleForeversDog_small: mockProduct(11, 'simpleForeversDog_small', 169, 139),
   simpleForeversDog_medium: mockProduct(12, 'simpleForeversDog_medium', 249),
@@ -44,7 +46,7 @@ export const mockProducts: any = {
   simpleGolfHeadCoversDog: mockProduct(14, 'simpleGolfHeadCoversDog', 79),
   petsiesHuggables_bundle: {
     ...mockProduct(3, 'petsiesHuggables_bundle', 179),
-    customizations: mockValues(['sneak_peek_huggables', 'weighted_plushies'])
+    customizations: mockValues(['sneak_peek_huggables', 'weighted_plushies', 'heartbeat_insert'])
   },
   simplePetsiesHuggables: mockProduct(15, 'simplePetsiesHuggables', 159.95, 129.95),
   customPajamas_bundle: mockProduct(4, 'customPajamas_bundle', 20),
@@ -56,6 +58,8 @@ export const mockProducts: any = {
   sneak_peek: mockProduct(40, 'sneak_peek', 69),
   toe_beans: mockProduct(43, 'toe_beans', 10),
   weighted_plushies: mockProduct(44, 'weighted_plushies', 25),
+  memory_pocket: mockProduct(45, 'memory_pocket', 20, 15),
+  heartbeat_insert: mockProduct(46, 'heartbeat_insert', 13),
   golf_cover_sneak_peek: mockProduct(41, 'golf_cover_sneak_peek', 49),
   sneak_peek_huggables: mockProduct(42, 'sneak_peek_huggables', 17),
   am_gift_card: {
