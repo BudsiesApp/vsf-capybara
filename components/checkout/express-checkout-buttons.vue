@@ -180,6 +180,8 @@ export default defineComponent({
     }
 
     function onPaymentErrorEventHandler (hideNotification?: boolean) {
+      EventBus.$emit('notification-progress-stop');
+
       if (hideNotification) return;
       applicationStore.dispatch('notification/spawnNotification', {
         type: 'danger',
@@ -321,7 +323,9 @@ export default defineComponent({
         CHECKOUT_UPDATE_PAYMENT_DETAILS_MUTATION,
         { paymentMethod: data.paymentMethod }
       );
+    };
 
+    async function validateAddresses (): Promise<void> {
       try {
         const shippingAddress = applicationStore.getters['checkout/getShippingDetails'];
         const paymentAddress = applicationStore.getters['checkout/getPaymentDetails'];
@@ -352,13 +356,12 @@ export default defineComponent({
             Logger.warn('Express checkout: User cancelled billing address validation, proceeding with original address', 'express-checkout-validation')();
           }
         }
-
-        completeValidation();
       } catch (error) {
         Logger.error('Express checkout: Address validation error - ' + error, 'express-checkout-validation')();
+      } finally {
         completeValidation();
       }
-    };
+    }
 
     const onPaymentStarted = (): void => {
       EventBus.$emit(CartEvents.BEGIN_CHECKOUT, true);
@@ -369,6 +372,8 @@ export default defineComponent({
       isPlacing.value = true;
 
       try {
+        await validateAddresses();
+
         registerModule(OrderModule);
 
         const paymentMethod = applicationStore.getters['checkout/getPaymentDetails'].paymentMethod;
@@ -378,10 +383,7 @@ export default defineComponent({
           ? { amazon_session_id: applicationStore.getters[AMAZON_SESSION_ID_GETTER] }
           : { payment_method_nonce: applicationStore.getters['braintree/paymentMethodNonce'] }
         );
-        if (!order) {
-          EventBus.$emit('notification-progress-stop');
-          return;
-        }
+        if (!order) return;
         if (isAmazonPay) {
           applicationStore.commit(CLEAR_AMAZON_SESSION_ID_MUTATION);
         } else {

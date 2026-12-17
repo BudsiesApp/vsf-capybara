@@ -4,6 +4,7 @@ import { shallowMount } from '@vue/test-utils';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { useStore } from '@vue-storefront/core/application-services';
 import CartEvents from 'src/modules/shared/types/cart-events';
+import addressKeys from '@vue-storefront/core/modules/checkout/types/address-keys';
 import ExpressCheckoutButtons from './express-checkout-buttons.vue';
 
 jest.mock('@vue-storefront/core/application-services', () => ({
@@ -11,15 +12,27 @@ jest.mock('@vue-storefront/core/application-services', () => ({
 }));
 jest.mock('@vue-storefront/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 jest.mock('@vue-storefront/core/modules/checkout', () => ({
-  ...jest.requireActual('@vue-storefront/core/modules/checkout/composables/use-order-creation')
+  ...jest.requireActual('@vue-storefront/core/modules/checkout/composables/use-order-creation'),
+  CHECKOUT_UPDATE_SHIPPING_DETAILS_MUTATION: 'update-shipping',
+  CHECKOUT_UPDATE_PAYMENT_DETAILS_MUTATION: 'update-payment'
 }));
 jest.mock('@vue-storefront/core/lib/modules', () => ({ registerModule: jest.fn() }));
-jest.mock('@vue-storefront/core/lib/multistore', () => ({}));
-jest.mock('@vue-storefront/core/lib/logger', () => ({}));
+jest.mock('@vue-storefront/core/lib/multistore', () => ({
+  currentStoreView: () => ({ i18n: { defaultCountry: 'US' } })
+}));
+jest.mock('@vue-storefront/core/lib/logger', () => ({
+  Logger: { error: () => () => {} }
+}));
 jest.mock('@vue-storefront/core/modules/order', () => ({ OrderModule: {} }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({}));
 jest.mock('@storefront-ui/vue', () => ({ SfButton: {} }));
-jest.mock('src/modules/address', () => ({ useAddressValidation: () => ({}) }));
+const mockValidateAddress = jest.fn();
+jest.mock('src/modules/address', () => ({
+  useAddressValidation: () => ({
+    validateAddress: (...args) => mockValidateAddress(...args),
+    completeValidation: () => {}
+  })
+}));
 jest.mock('src/modules/persisted-customer-data', () => ({}));
 jest.mock('src/modules/payment-braintree', () => ({
   PaymentPayPal: { name: 'PaymentPayPal', render: (h) => h('div') },
@@ -40,6 +53,83 @@ jest.mock('src/modules/shared', () => ({
 }));
 
 Vue.use(Vuex);
+
+beforeEach(() => {
+  mockValidateAddress.mockReset().mockResolvedValue(true);
+});
+
+const address = Object.fromEntries(addressKeys.map(key => [key, '']));
+
+function mountWithStore () {
+  const placeOrder = jest.fn();
+  const store = new Vuex.Store({
+    state: { user: { current: null }, cart: { cartItems: [], cartServerToken: 'quote', platformTotals: { base_grand_total: 0, quote_currency_code: 'USD' } } },
+    getters: {
+      'cart/getPaymentTotals': s => s.cart.platformTotals,
+      'cart/isVirtualCart': () => true,
+      'checkout/getPersonalDetails': () => ({}),
+      'checkout/getShippingDetails': () => address,
+      'checkout/getPaymentDetails': () => address,
+      'checkout/getPaymentMethods': () => [{ code: 'paypal' }],
+      'braintree/braintreeClient': () => ({}),
+      'braintree/paymentMethodNonce': () => 'payment-data'
+    },
+    mutations: {
+      'clear-nonce': () => {},
+      'update-shipping': () => {},
+      'update-payment': () => {}
+    },
+    actions: {
+      'braintree/createBraintreeClient': () => {},
+      'checkout/placeOrder': placeOrder
+    }
+  });
+  jest.mocked(useStore).mockReturnValue(store as any);
+  const wrapper = shallowMount(ExpressCheckoutButtons, { provide: { WindowObject: window } });
+
+  return { wrapper, vm: wrapper.vm as any, placeOrder };
+}
+
+describe('address validation timing', () => {
+  it('finishes authorization without starting address validation', async () => {
+    const { wrapper, vm } = mountWithStore();
+
+    await vm.onExpressCheckoutAuthorized({
+      shippingDetails: address, paymentDetails: address, paymentMethod: 'paypal'
+    });
+
+    expect(mockValidateAddress).not.toHaveBeenCalled();
+    wrapper.destroy();
+  });
+
+  it('submits the order only after the customer decision', async () => {
+    const { wrapper, vm, placeOrder } = mountWithStore();
+    let answer: (value: boolean) => void = () => {};
+    mockValidateAddress.mockReturnValueOnce(new Promise<boolean>(resolve => { answer = resolve; }));
+
+    const pending = vm.onPaymentSuccess();
+    await Vue.nextTick();
+    expect(mockValidateAddress).toHaveBeenCalledTimes(1);
+    expect(placeOrder).not.toHaveBeenCalled();
+
+    answer(true);
+    await pending;
+    expect(placeOrder).toHaveBeenCalledTimes(1);
+    wrapper.destroy();
+  });
+
+  it('stops progress on a payment error', () => {
+    const { wrapper } = mountWithStore();
+    const onStop = jest.fn();
+    EventBus.$on('notification-progress-stop', onStop);
+
+    EventBus.$emit('payment_error_event', true);
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+    EventBus.$off('notification-progress-stop', onStop);
+    wrapper.destroy();
+  });
+});
 
 it.each([['paypal', 'clear-nonce', 'payment_method_nonce'], ['amazon', 'clear-session', 'amazon_session_id']])(
   'requires current totals for %s before showing payment buttons and before consuming payment data',
