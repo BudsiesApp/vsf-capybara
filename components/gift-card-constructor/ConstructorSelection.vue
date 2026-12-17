@@ -214,7 +214,7 @@
 
     <constructor-upgrades
       v-if="!amountChoice && upgrades.length"
-      v-model="upgradesEnabled"
+      v-model="preferences"
       class="_block"
       :quantity="quantity"
       :upgrades="upgrades"
@@ -228,6 +228,7 @@ import { computed, defineComponent, PropType, ref, watch } from 'vue';
 import { SfButton, SfHeading, SfInput, SfRadio } from '@storefront-ui/vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import ConstructorUpgrades from './ConstructorUpgrades.vue';
+import type { UpgradePreference } from 'src/modules/gift-card/helpers/petsies-constructor-products';
 import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 
@@ -236,7 +237,7 @@ export interface GiftSelection {
   quantity: number;
   country: string;
   usState: string;
-  upgradesEnabled: boolean;
+  preferences: UpgradePreference[];
   amountChoice: string;
   customAmount: string;
 }
@@ -253,6 +254,7 @@ export interface ProductOption {
 }
 
 export interface UpgradeOption {
+  preference: UpgradePreference;
   sku: string;
   name: string;
   image?: string;
@@ -353,7 +355,7 @@ export default defineComponent({
       quantity: field('quantity'),
       country: field('country'),
       usState: field('usState'),
-      upgradesEnabled: field('upgradesEnabled')
+      preferences: field('preferences')
     };
   }
 });

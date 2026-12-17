@@ -108,6 +108,16 @@ describe('Gift card constructor page: recipient US state', () => {
     wrapper.destroy();
   });
 
+  it('uses the selected state from the weighted estimate for both goods and shipping', async () => {
+    setEntry('simpleForeversDog_small:US:weighted_plushies', { 1: 2000 }, { 12: pair(10, 5) });
+    const wrapper = await renderPage();
+    await selectValue(wrapper, 'constructor-state', california);
+    await wrapper.find('input[value=weightedPlush]').setChecked();
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$20.00', '$17.40']);
+    expect((wrapper.vm as any).amount).toBe(20500);
+    wrapper.destroy();
+  });
+
   it('keeps placeholders while rates are pending and applies the chosen pair once they arrive', async () => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_small:US', { status: 'loading' });
     const wrapper = await renderPage();

@@ -32,7 +32,7 @@ export const mockProducts: any = {
   ForeversDog_bundle: {
     ...mockProduct(1, 'ForeversDog_bundle', 199),
     image: '/forevers.png',
-    customizations: mockValues(['sneak_peek'])
+    customizations: mockValues(['sneak_peek', 'toe_beans', 'weighted_plushies'])
   },
   simpleForeversDog_small: mockProduct(11, 'simpleForeversDog_small', 169, 139),
   simpleForeversDog_medium: mockProduct(12, 'simpleForeversDog_medium', 249),
@@ -44,7 +44,7 @@ export const mockProducts: any = {
   simpleGolfHeadCoversDog: mockProduct(14, 'simpleGolfHeadCoversDog', 79),
   petsiesHuggables_bundle: {
     ...mockProduct(3, 'petsiesHuggables_bundle', 179),
-    customizations: mockValues(['sneak_peek_huggables'])
+    customizations: mockValues(['sneak_peek_huggables', 'weighted_plushies'])
   },
   simplePetsiesHuggables: mockProduct(15, 'simplePetsiesHuggables', 159.95, 129.95),
   customPajamas_bundle: mockProduct(4, 'customPajamas_bundle', 20),
@@ -54,6 +54,8 @@ export const mockProducts: any = {
   petsiesCustomCutOutBlankets_bundle: mockProduct(6, 'petsiesCustomCutOutBlankets_bundle', 20),
   petsies_blankets_woven_size_50x60: mockProduct(18, 'petsies_blankets_woven_size_50x60', 89),
   sneak_peek: mockProduct(40, 'sneak_peek', 69),
+  toe_beans: mockProduct(43, 'toe_beans', 10),
+  weighted_plushies: mockProduct(44, 'weighted_plushies', 25),
   golf_cover_sneak_peek: mockProduct(41, 'golf_cover_sneak_peek', 49),
   sneak_peek_huggables: mockProduct(42, 'sneak_peek_huggables', 17),
   am_gift_card: {
@@ -363,6 +365,8 @@ export function resetPageState () {
     Object.entries(shippingPrices).flatMap(([sku, countries]) =>
       Object.entries(countries).map(([country, prices]) => [`${sku}:${country}`, makeEntry(prices)]))
   ));
+  Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_medium:US:weighted_plushies',
+    makeEntry([1950, 2985, 4175, 5365, 6555]));
   mockGetters['backend-settings/getSettingByCompositeKey'] = (key: string) =>
     key === 'giftCard' ? mockSettings : undefined;
   mockDispatch.mockReset().mockResolvedValue({});

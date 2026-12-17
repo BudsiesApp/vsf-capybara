@@ -10,6 +10,7 @@ import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/cur
 import { PERSISTED_CUSTOMER_FIRST_NAME, PERSISTED_CUSTOMER_LAST_NAME } from 'src/modules/persisted-customer-data';
 import {
   adaptPetsiesConstructorProduct,
+  ConstructorUpgrade,
   constructorValuation,
   getCatalogPrice
 } from 'src/modules/gift-card/helpers/constructor-catalog';
@@ -19,10 +20,13 @@ import {
   petsiesConstructorProducts,
   petsiesConstructorSkus,
   petsiesProductById,
+  petsiesUpgradePreferences,
+  UpgradePreference,
   petsiesUpgradeNames
 } from 'src/modules/gift-card/helpers/petsies-constructor-products';
 import { adaptGiftCardImage, makeBuilderChoices, makeConstructorCardOptions } from 'src/modules/gift-card/helpers/amasty-contract';
 import { shippingCountries } from 'src/modules/gift-card/helpers/constructor-shipping';
+import { shippingRatesKey } from 'src/modules/gift-card/helpers/constructor-shipping-and-tax-rates';
 import {
   ConstructorTimezoneOption,
   canonicalTimezone,
@@ -43,6 +47,8 @@ const unknownUsState = 'unknown';
 const giftCardSku = 'am_gift_card';
 const amountPresets = [50, 100, 150];
 const upgradeDescriptions: Record<string, string> = {
+  toe_beans: 'Soft silicone paw pads for their plush. They’ll choose the color when they order.',
+  weighted_plushies: 'A sewn-in weighted insert gives their plush a heavier feel when they hug it.',
   sneak_peek: 'A preview photo before it’s finished, plus a few rounds of changes.',
   golf_cover_sneak_peek: 'Review the finished cover and request a few rounds of changes.',
   sneak_peek_huggables: 'A preview photo of the finished plush, plus a few rounds of changes. Every Huggable already includes an artwork preview.'
@@ -88,7 +94,7 @@ export function useConstructor () {
   const quantity = ref(1);
   const country = ref('US');
   const usState = ref(unknownUsState);
-  const upgradesEnabled = ref(false);
+  const preferences = ref<UpgradePreference[]>([]);
   const amountChoice = ref('');
   const customAmount = ref('');
   const designId = ref<number>();
@@ -132,6 +138,13 @@ export function useConstructor () {
     adaptPetsiesConstructorProduct(definition, products.value, prices.value);
   const selectedProduct = computed(() => petsiesProductById(productId.value) as PetsiesConstructorProduct);
   const item = computed(() => itemFor(selectedProduct.value));
+  const eligible = computed(() => amountChoice.value ? [] : item.value?.upgrades || []);
+  const preferenceFor = (upgrade: ConstructorUpgrade) =>
+    petsiesUpgradePreferences[upgrade.option.sku as keyof typeof petsiesUpgradePreferences];
+  const active = computed(() => eligible.value.filter(upgrade => preferences.value.includes(preferenceFor(upgrade))));
+  const upgradesEnabled = computed(() => active.value.length > 0);
+  const upgradeSku = computed(() => active.value.some(upgrade => upgrade.option.sku === 'weighted_plushies')
+    ? 'weighted_plushies' : undefined);
   const cardProduct = computed(() => products.value[giftCardSku]);
   const designs = computed(() =>
     ((cardProduct.value?.gift_card_images_data || []) as GiftCardImage[]).map(adaptGiftCardImage)
@@ -156,8 +169,9 @@ export function useConstructor () {
   });
   const selectedAmount = computed(() => amountChoice.value === 'other' ? Number(customAmount.value) : Number(amountChoice.value));
   const ready = computed(() => !!cardProduct.value && !!selectedDesign.value && (amountChoice.value ? true : !!item.value));
+  const ratesKey = computed(() => shippingRatesKey(selectedProduct.value.shippingSku, country.value, upgradeSku.value));
   const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
-    store.getters['giftCard/shippingAndTaxRates'][`${selectedProduct.value.shippingSku}:${country.value}`]);
+    store.getters['giftCard/shippingAndTaxRates'][ratesKey.value]);
   const ratesStatus = computed(() => {
     const entry = ratesEntry.value;
     if (!entry || entry.status === 'loading') return 'loading';
@@ -180,7 +194,7 @@ export function useConstructor () {
     if (shipping === null) return undefined;
     const regionRates = selectedStateName.value ? entry.rates.regionTaxRates[Number(usState.value)] : undefined;
     const taxRates = regionRates || entry.rates;
-    return constructorValuation(item.value, quantity.value, upgradesEnabled.value, shipping,
+    return constructorValuation({ ...item.value, upgrades: active.value }, quantity.value, upgradesEnabled.value, shipping,
       taxRates.goodsTaxRate, taxRates.shippingTaxRate);
   });
   const amount = computed(() => amountChoice.value
@@ -189,9 +203,9 @@ export function useConstructor () {
   const countryOptions = countries.filter(option => shippingCountries.includes(option.code));
   const formatDisplay = (usd: number) => `${store.getters[GET_ACTIVE_CURRENCY].symbol}${(usd * store.getters[GET_CURRENCY_EXCHANGE_RATE]).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const finalPrice = (price: { regular: number; special: number | null }) => price.special ?? price.regular;
-  const upgradesPrice = computed(() =>
-    (item.value?.upgrades || []).reduce((sum, upgrade) => sum + Math.round(finalPrice(upgrade.price) * 100), 0) / 100
-  );
+  const upgradeTotal = (list: ConstructorUpgrade[]) =>
+    list.reduce((sum, upgrade) => sum + Math.round(finalPrice(upgrade.price) * 100), 0) / 100;
+  const upgradesPrice = computed(() => upgradeTotal(active.value));
   const formatWhole = (usd: number) => formatDisplay(usd).replace(/\.00$/, '');
   const upgradeThumbnail = (image: string) =>
     /^https?:\/\//.test(image) ? image : getThumbnailPath(image, 210, 210, '');
@@ -220,18 +234,19 @@ export function useConstructor () {
     })
   );
   const upgradeOptions = computed(() =>
-    (item.value?.upgrades || []).map(upgrade => {
+    eligible.value.map(upgrade => {
       const sku = upgrade.option.sku as string;
       return {
         sku,
         name: translate(petsiesUpgradeNames[sku]),
+        preference: preferenceFor(upgrade),
         image: upgrade.option.thumbnailUrl ? upgradeThumbnail(upgrade.option.thumbnailUrl) : undefined,
         description: translate(upgradeDescriptions[sku]),
         price: formatDisplay(finalPrice(upgrade.price))
       };
     })
   );
-  const upgradeName = computed(() => upgradeOptions.value[0]?.name || '');
+  const upgradeName = computed(() => active.value.map(upgrade => translate(petsiesUpgradeNames[upgrade.option.sku as string])).join(', '));
   const summaryRows = useConstructorSummary({ amountChoice, item, quantity, productLabel: computed(() => productLabel(selectedProduct.value)),
     upgradeName, country, selectedStateName, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
@@ -257,6 +272,13 @@ export function useConstructor () {
     });
     loadRates();
     watch(country, loadRates);
+    watch(ratesKey, () => {
+      if (upgradeSku.value) {
+        store.dispatch('giftCard/loadShippingAndTaxRates', {
+          sku: selectedProduct.value.shippingSku, countryId: country.value, upgradeSku: upgradeSku.value
+        });
+      }
+    }, { immediate: true });
     updateSender();
     events.forEach(event => EventBus.$on(event, updateSender));
     if (giftCardSettings.value?.deliveryTime && constructorTimezoneOptions.value.length) {
@@ -309,9 +331,7 @@ export function useConstructor () {
             ...(!amountChoice.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
               selectedProduct.value.variantSku,
               quantity.value,
-              upgradesEnabled.value
-                ? item.value.upgrades.map(upgrade => upgrade.option.sku as string)
-                : [],
+              active.value.map(upgrade => upgrade.option.sku as string),
               country.value
             ) } : {})
           }
@@ -354,6 +374,7 @@ export function useConstructor () {
     showUsState,
     stateOptions,
     selectedStateName,
+    preferences,
     upgradesEnabled,
     amountChoice,
     customAmount,
@@ -383,7 +404,7 @@ export function useConstructor () {
     countryOptions,
     formatDisplay,
     formatWhole,
-    upgradesPrice: computed(() => formatDisplay(upgradesPrice.value)),
+    upgradesPrice: computed(() => formatDisplay(upgradeTotal(eligible.value))),
     shippingAmount: computed(() => valuation.value ? formatDisplay(valuation.value.shippingCents / 100) : ''),
     taxesAmount: computed(() => valuation.value ? formatDisplay(valuation.value.taxCents / 100) : ''),
     submit,

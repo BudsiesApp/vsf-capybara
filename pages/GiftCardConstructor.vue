@@ -233,7 +233,7 @@ export default defineComponent({
         quantity: state.quantity.value,
         country: state.country.value,
         usState: state.usState.value,
-        upgradesEnabled: state.upgradesEnabled.value,
+        preferences: state.preferences.value,
         amountChoice: state.amountChoice.value,
         customAmount: state.customAmount.value
       }),
@@ -242,7 +242,7 @@ export default defineComponent({
         state.quantity.value = value.quantity;
         state.country.value = value.country;
         state.usState.value = value.usState;
-        state.upgradesEnabled.value = value.upgradesEnabled;
+        state.preferences.value = value.preferences;
         state.amountChoice.value = value.amountChoice;
         state.customAmount.value = value.customAmount;
       }

@@ -23,7 +23,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     }
     const { key, values } = constructorQuantityPhrase(state.selectedProduct.value.id, state.quantity.value);
     const product = t(key, values);
-    if (!state.upgradeName.value) return stateRecap(product);
+    if (!state.upgradeOptions.value.length) return stateRecap(product);
     return stateRecap(t(state.upgradesEnabled.value ? '{product} · {upgrade}' : '{product} · no upgrades', {
       product,
       upgrade: state.upgradeName.value

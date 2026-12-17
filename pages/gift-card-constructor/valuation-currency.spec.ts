@@ -20,6 +20,69 @@ const summaryAmounts = (wrapper: Page) => [
 describe('Gift card constructor page: valuation and currency', () => {
   beforeEach(resetPageState);
 
+  it('keeps hidden preferences until the shortcut clears them, and prices the eligible set independently', async () => {
+    const wrapper = await renderPage();
+    const switches = () => wrapper.findAll('.constructor-upgrades input').wrappers.map(input => (input.element as HTMLInputElement).checked);
+    const popular = () => wrapper.find('[name=constructor-popular]');
+    const full = () => wrapper.find('._full-price').text();
+    expect(switches()).toEqual([false, false, false]);
+    await popular().setChecked();
+    await chooseRadio(wrapper, 'product', 'forevers_24');
+    expect(switches()).toEqual([false, true, false, true]);
+    expect(full()).toBe('Full set: $104.00 per plush');
+    await wrapper.find('input[value=toeBeans]').setChecked();
+    expect(switches()).toEqual([true, true, true, true]);
+    await chooseRadio(wrapper, 'product', 'huggables');
+    expect(switches()).toEqual([true, true, true]);
+    expect(full()).toBe('Full set: $42.00 per plush');
+    expect(wrapper.find('.constructor-summary').text()).not.toContain('Toe Beans');
+    await wrapper.find('input[value=weightedPlush]').setChecked(false);
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    expect(switches()).toEqual([false, true, true, false]);
+    await popular().setChecked();
+    await chooseRadio(wrapper, 'product', 'huggables');
+    await popular().setChecked(false);
+    await chooseRadio(wrapper, 'product', 'forevers_24');
+    expect(switches()).toEqual([false, false, false, false]);
+    mockGetters['currency/getCurrencyExchangeRate'] = 0.86;
+    mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
+    await Vue.nextTick();
+    expect(full()).toBe('Full set: €89.44 per plush');
+    wrapper.destroy();
+  });
+
+  it('uses only current weighted rates and never dispatches for quantity or virtual upgrades', async () => {
+    const wrapper = await renderPage();
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
+    const weighted = () => wrapper.find('input[value=weightedPlush]');
+    const requests = () => mockDispatch.mock.calls.filter(([action, params]) => action === 'giftCard/loadShippingAndTaxRates' && params.upgradeSku);
+    const blocked = () => wrapper.find('[data-next]').attributes('aria-disabled') === 'true';
+    await weighted().setChecked();
+    expect(blocked()).toBe(true);
+    await weighted().setChecked(false);
+    Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'failed' });
+    await Vue.nextTick();
+    expect(blocked()).toBe(false);
+    await weighted().setChecked();
+    expect(blocked()).toBe(true);
+    Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'loaded', rates: { ...entries['simpleForeversDog_small:US'].rates, prices: { 1: null } } });
+    await Vue.nextTick();
+    expect(blocked()).toBe(true);
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    expect(blocked()).toBe(false);
+    await wrapper.find('input[value=toeBeans]').setChecked();
+    await wrapper.find('input[value=sneakPeek]').setChecked();
+    for (const price of ['$19.50', '$29.85', '$41.75', '$53.65', '$65.55']) {
+      expect(summaryAmounts(wrapper)).toContain(price);
+      await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    }
+    expect(requests()).toHaveLength(3);
+    await selectValue(wrapper, 'constructor-country', 'CA');
+    expect(requests()[3][1]).toEqual({ sku: 'simpleForeversDog_medium', countryId: 'CA', upgradeSku: 'weighted_plushies' });
+    expect(blocked()).toBe(true);
+    wrapper.destroy();
+  });
+
   it('distinguishes loading, failed, unavailable and available shipping and tax rates', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleForeversDog_small:US'];
@@ -172,7 +235,7 @@ describe('Gift card constructor page: valuation and currency', () => {
 
   it('shows aggregate upgrades and every summary amount in cents', async () => {
     const wrapper = await renderPage();
-    const upgradesSwitch = () => wrapper.find('.constructor-upgrades ._switch-label');
+    const upgradesSwitch = () => wrapper.find('._upgrade ._switch-label');
     expect(upgradesSwitch().text()).toContain('Add Sneak Peek + Design Guarantee');
     expect(upgradesSwitch().text()).toContain('+ $69');
     expect(upgradesSwitch().text()).not.toContain('each');
@@ -236,18 +299,20 @@ describe('Gift card constructor page: valuation and currency', () => {
       row.find('._upgrade-name').text(), row.find('._upgrade-description').text()
     ]);
     expect(rows()).toEqual([
-      ['Sneak Peek + Design Guarantee', 'A preview photo before it’s finished, plus a few rounds of changes.']
+      ['Add Sneak Peek + Design Guarantee', 'A preview photo before it’s finished, plus a few rounds of changes.'],
+      ['Add Weighted Plush', expect.stringContaining('sewn-in weighted insert')]
     ]);
-    expect(wrapper.find('.constructor-upgrades ._upgrade').text()).not.toContain('$');
+    expect(wrapper.find('.constructor-upgrades ._upgrade').text()).toContain('$69.00');
     expect(wrapper.find('.constructor-upgrades ._upgrade img').attributes('alt')).toBe('Sneak Peek + Design Guarantee');
     await chooseRadio(wrapper, 'product', 'golf_head_covers');
-    expect(rows()).toEqual([['Sneak Peek', 'Review the finished cover and request a few rounds of changes.']]);
+    expect(rows()).toEqual([['Add Sneak Peek', 'Review the finished cover and request a few rounds of changes.']]);
+    expect(wrapper.find('[name=constructor-popular]').exists()).toBe(false);
     expect(wrapper.find('.constructor-upgrades ._switch-price').text()).toBe('+ $49.00');
     await chooseRadio(wrapper, 'product', 'huggables');
     expect(rows()).toEqual([[
-      'Sneak Peek',
+      'Add Sneak Peek',
       'A preview photo of the finished plush, plus a few rounds of changes. Every Huggable already includes an artwork preview.'
-    ]]);
+    ], ['Add Weighted Plush', expect.stringContaining('sewn-in weighted insert')]]);
     expect(wrapper.find('.constructor-upgrades ._switch-price').text()).toBe('+ $17.00');
     for (const product of ['pajamas', 'pet_pillows', 'pet_photo_blankets']) {
       await chooseRadio(wrapper, 'product', product);

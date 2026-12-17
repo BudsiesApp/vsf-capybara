@@ -8,21 +8,20 @@
 
     <div
       class="_box _widget"
-      :class="{ '-on': value }"
+      :class="{ '-on': upgrades.some(option => value.includes(option.preference)) }"
     >
-      <label class="_switch-row">
+      <label v-if="upgrades.length > 1" class="_switch-row">
         <input
+          v-model="allSelected"
           type="checkbox"
           role="switch"
-          name="constructor-upgrades"
+          name="constructor-popular"
           class="_switch-input"
-          :checked="value"
-          @change="onToggle"
         >
         <span class="_switch" aria-hidden="true" />
         <span class="_switch-label">
-          <span>{{ $t('Add {upgrade}', { upgrade: upgrades[0].name }) }}</span>
-          <span class="_switch-price">{{ upgradePrice }}</span>
+          <span>{{ $t('Add most popular') }}</span>
+          <span class="_full-price">{{ $t('Full set: {price} per plush', { price: amount }) }}</span>
         </span>
       </label>
 
@@ -31,6 +30,21 @@
         :key="upgrade.sku"
         class="_upgrade"
       >
+        <label class="_switch-row">
+          <input
+            v-model="selected"
+            type="checkbox"
+            role="switch"
+            name="constructor-upgrades"
+            :value="upgrade.preference"
+            class="_switch-input"
+          >
+          <span class="_switch" aria-hidden="true" />
+          <span class="_switch-label">
+            <strong class="_upgrade-name">{{ $t('Add {upgrade}', { upgrade: upgrade.name }) }}</strong>
+            <span class="_switch-price">{{ $t(quantity > 1 ? '+ {price} each' : '+ {price}', { price: upgrade.price }) }}</span>
+          </span>
+        </label>
         <BaseImage
           v-if="upgrade.image"
           class="_upgrade-image"
@@ -40,15 +54,9 @@
           object-fit="cover"
         />
 
-        <div>
-          <strong class="_upgrade-name">
-            {{ upgrade.name }}
-          </strong>
-
-          <p class="_upgrade-description">
-            {{ upgrade.description }}
-          </p>
-        </div>
+        <p class="_upgrade-description">
+          {{ upgrade.description }}
+        </p>
       </article>
     </div>
   </section>
@@ -57,7 +65,7 @@
 <script lang="ts">
 import { computed, defineComponent, PropType } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
-import { useI18n } from '@vue-storefront/core/application-services';
+import type { UpgradePreference } from 'src/modules/gift-card/helpers/petsies-constructor-products';
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 import type { UpgradeOption } from './ConstructorSelection.vue';
 
@@ -66,7 +74,7 @@ export default defineComponent({
   components: { SfHeading, BaseImage },
   props: {
     value: {
-      type: Boolean,
+      type: Array as PropType<UpgradePreference[]>,
       required: true
     },
     quantity: {
@@ -83,12 +91,17 @@ export default defineComponent({
     }
   },
   setup (props, { emit }) {
-    const i18n = useI18n();
-    const onToggle = (event: Event) => emit('input', (event.target as HTMLInputElement).checked);
-    const upgradePrice = computed(() => i18n.t(
-      props.quantity > 1 ? '+ {price} each' : '+ {price}', { price: props.amount }
-    ).toString());
-    return { upgradePrice, onToggle };
+    const selected = computed({
+      get: () => props.value,
+      set: (value: UpgradePreference[]) => emit('input', value)
+    });
+    const allSelected = computed({
+      get: () => props.upgrades.every(option => props.value.includes(option.preference)),
+      set: (checked: boolean) => {
+        selected.value = checked ? [...new Set([...props.value, ...props.upgrades.map(option => option.preference)])] : [];
+      }
+    });
+    return { selected, allSelected };
   }
 });
 </script>
@@ -168,6 +181,7 @@ $switch-off: $constructor-border;
 
   ._switch-label {
     display: flex;
+    flex-wrap: wrap;
     flex: 1;
     align-items: center;
     justify-content: space-between;
@@ -178,15 +192,30 @@ $switch-off: $constructor-border;
     line-height: 1.35;
   }
 
+  ._full-price {
+    font-size: 0.875rem;
+    color: var(--gift-card-accent);
+  }
+
   ._switch-price {
     color: var(--gift-card-accent);
     white-space: nowrap;
   }
 
   ._upgrade {
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr;
     align-items: center;
-    gap: var(--spacer-base);
+    gap: 0.5rem 0.75rem;
+
+    & + ._upgrade, ._switch-row + & {
+      padding-top: 0.875rem;
+      border-top: 1px solid $constructor-border;
+    }
+
+    ._switch-row {
+      grid-column: 1 / -1;
+    }
 
     ._upgrade-image {
       flex: none;
@@ -234,6 +263,7 @@ $switch-off: $constructor-border;
 
     ._switch-label {
       font-size: 0.875rem;
+      row-gap: 0.125rem;
     }
 
     ._upgrade {

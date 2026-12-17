@@ -21,6 +21,41 @@ jest.mock('theme/components/gift-card-constructor/card-glyphs', () => ({
 describe('Gift card constructor page: cart payload', () => {
   beforeEach(resetPageState);
 
+  it.each([true, false])('prices two Forevers and saves eligible upgrades in display order (weighted: %s)', async weighted => {
+    const wrapper = await renderPage();
+    await chooseRadio(wrapper, 'product', 'forevers_16');
+    await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
+    await wrapper.find('[name=constructor-popular]').setChecked();
+    await wrapper.find('input[value=sneakPeek]').setChecked(false);
+    const summary = () => wrapper.find('.constructor-summary').text();
+    expect(summary()).toContain('$70.00');
+    expect(summary()).toContain('$29.85');
+    expect(summary()).toContain('$600.00');
+    expect(wrapper.find('._full-price').text()).toBe('Full set: $104.00 per plush');
+    if (weighted) {
+      await wrapper.find('input[value=toeBeans]').setChecked(false);
+      await wrapper.find('input[value=toeBeans]').setChecked();
+    } else {
+      await wrapper.find('input[value=weightedPlush]').setChecked(false);
+      expect(summary()).toContain('$20.00');
+      expect(summary()).toContain('$18.95');
+      expect(summary()).toContain('$540.00');
+    }
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('.constructor-mini-summary').text()).toContain(weighted ? 'Toe Beans, Weighted Plush' : 'Toe Beans');
+    await wrapper.find('#constructor-recipient').setValue('Alex');
+    await wrapper.find('#constructor-email').setValue('alex@example.com');
+    await wrapper.find('#constructor-sender').setValue('Sam');
+    await wrapper.find('[data-submit]').trigger('click');
+    await jest.runAllTimersAsync();
+    const add = mockDispatch.mock.calls.find(call => call[0] === 'cart/addItem');
+    expect(add[1].productToAdd.product_option.extension_attributes).toMatchObject({
+      am_giftcard_options: { am_giftcard_amount_custom: weighted ? 600 : 540 },
+      budsies_gift_card_builder_choices: { quantity: 2, upgrade_codes: weighted ? ['toe_beans', 'weighted_plushies'] : ['toe_beans'] }
+    });
+    wrapper.destroy();
+  });
+
   it.each([
     ['forevers_16', 'simpleForeversDog_medium', ['sneak_peek'], 33500],
     ['golf_head_covers', 'simpleGolfHeadCoversDog', ['golf_cover_sneak_peek'], 13500],
@@ -30,9 +65,13 @@ describe('Gift card constructor page: cart payload', () => {
     ['pet_photo_blankets', 'petsies_blankets_woven_size_50x60', [], 10000]
   ])('submits %s with its variant SKU and only its own upgrade', async (product, sku, upgrades, amount) => {
     const wrapper = await renderPage();
+    if (product !== 'forevers_16') {
+      await chooseRadio(wrapper, 'product', 'forevers_16');
+      await wrapper.find('input[value=toeBeans]').setChecked();
+    }
     await chooseRadio(wrapper, 'product', product);
-    await wrapper.find('input[name=constructor-upgrades]').exists() &&
-      await wrapper.find('input[name=constructor-upgrades]').setChecked();
+    const sneakPeek = wrapper.find('input[value=sneakPeek]');
+    if (sneakPeek.exists()) await sneakPeek.setChecked();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
@@ -86,7 +125,7 @@ describe('Gift card constructor page: cart payload', () => {
 
   it('submits a quick pick as a custom amount without remembered product choices', async () => {
     const wrapper = await renderPage();
-    await wrapper.find('input[name=constructor-upgrades]').setChecked();
+    await wrapper.find('input[name=constructor-popular]').setChecked();
     await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
