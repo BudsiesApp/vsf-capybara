@@ -2,33 +2,51 @@
 
 ## Context
 
-See the [proposal](proposal.md) and [purchase behavior](specs/design-a-budsie-gift/spec.md). This is a Budsies theme change. The VSF app provides the product, cart, currency and checkout contracts. Magento's `gift-voucher-purchase` capability supplies a virtual product with native custom options, locks configured lines and preserves the catalog SKU on the order. The existing gift card constructor sells a different product with a different payload.
+See the [proposal](proposal.md) and [gift experience](specs/design-a-budsie-gift/spec.md). The Budsies theme owns both routes and their content. The VSF app provides the product, cart, currency and checkout contracts. Magento's `gift-voucher-purchase` capability supplies a virtual product with native custom options, locks configured lines and preserves the catalog SKU on the order. The existing gift card constructor sells a different product with a different payload.
 
 ## Goals / Non-Goals
 
-**Goals:** Use one product load, one local gift form and one mapping between catalog options and saved gift details. Keep ordinary product and cart line behavior intact. Align the cart's shipping estimate with checkout for every Budsies cart.
+**Goals:** Reuse the Budsies Services gallery and existing campaign components, share one pricing calculation across both routes and keep gift details local to one form until submission. Align the cart's shipping estimate with checkout for every Budsies cart.
 
-**Non-Goals:** A layout registry, a second product loader, a separate gift store or checkout, changes to shared cart identity, or a new CMS content model.
+**Non-Goals:** A layout registry, a separate gift store or checkout, changes to shared cart identity, a new CMS content model or a draft persistence mechanism.
 
 ## Decisions
 
+### Give the offer a public theme route
+
+Register `/design-a-budsie-gift/` next to `/giftcards/` in `router/index.js` as a lazy page with its own title and the default shell. The offer needs live voucher options, a production estimate and existing Vue components. A theme page can compose these directly without creating CMS blocks, copying the Budsies Services page or changing the app router. Keep both routes in this theme change.
+
+Use the page's `asyncData` for server rendering and client navigation. Move the SKU lookup out of `GiftQuestions.vue` and dispatch one `product/findProducts` query for `VOUCHER_SKU` and `giftVoucherBudsie_bundle` (size two, no grouped-product prefetch). Read the results from `product/getProductBySkuDictionary`. The voucher supplies the price and destination options. Pass the gift Budsie’s positive `turnaround_time` to the FAQ as weeks rounded up from days; keep the answer without a duration when unavailable. The FAQ no longer fetches on mount. Render prices from loaded data only. Emit the usual `emitPageRenderedEvent` on mount as in `GiftCardConstructor.vue`; leave current product selection, stock checks and product view events to `Product.vue`.
+
+### Use the existing gallery and move the campaign components
+
+`/budsies-services/` renders `MZoomGallery` through its slider. Pass the theme's own `ZoomGalleryAsset` entries directly to that gallery with horizontal thumbnails, local image paths for `thumb`, `stage` and `big`, and translated alt text. Lead with `hug.jpg` (the original drawing and its finished Budsie), then show the Character Creator with `creator.png` and supporting campaign imagery. The existing video and illustrations give a closer look without another set of sections. Arrange the gallery and offer as two columns on desktop and a stack on mobile, keeping the facts, price explanation and action together.
+
+Move the Christmas headline and gift facts out of the `GiftStory.vue` wrapper into the offer. Drop the form slot. Keep `GiftStory` for the four illustrated sections and `GiftVideo` with its existing asset URL resolver. Give the story heading a stable `how-it-works` target in the server HTML, allowing for the site header. Keep the Christmas example while clarifying that the buyer schedules the email and production follows approval.
+
+Reuse `components/storyblok/ProductReviews.vue` twice with artwork-based Budsie ID `11` (`CustomBudsie1_bundle`): `ProductReviewsWidget.PRODUCT_DETAIL_RATING` near the first action and `PRODUCT_REVIEWS` after the story. Label both as Budsies made from drawings. The old static score and the gift card page's store-wide carousel cannot provide this attribution. Follow the reviews with `GiftQuestions` and the closing price and action. Both actions link to the localized `virtual-product` route with `parentSku: VOUCHER_SKU` instead of `#personalize`.
+
 ### Keep the standard product lifecycle
 
-In `pages/Product.vue`, branch on the loaded SKU after `ProductStructuredData`. Replace the details, description and related products together for this SKU. Load the gift layout asynchronously with its own artwork imports so other products need neither. Pass the loaded product and stock through; apply the same loading, availability and managed-stock constraints as `m-product-add-to-cart.vue` to both actions. A separate route would duplicate server rendering, visibility checks, metadata, canonical URL and navigation handling.
+In `pages/Product.vue`, branch on the loaded SKU after `ProductStructuredData`. Replace the details, description and related products together for this SKU. Load the gift form asynchronously, independently of the landing page. Pass the loaded product and stock through; apply the same loading, availability and managed-stock constraints as `m-product-add-to-cart.vue` to both actions. A separate purchase route would duplicate server rendering, visibility checks, metadata, canonical URL and navigation handling.
 
 Keep `useStoryblokReadinessTracker` as the sole page-ready emitter. For the voucher, substitute a gift layout readiness key for the absent description dependency. Signal that key from the mounted layout via `onStoryRendered`. Empty dependencies could fire before the async component loads. The tracker resets on SKU changes; form changes and external review rendering are not new page visits.
 
 `layouts/Default.vue` already renders the promotion banner separately from navigation and the header. Omit that banner for this product using a local condition on the standard product route and voucher SKU. Keep the rest of the shell and other routes intact. No promotion configuration is needed.
 
-### Reuse the theme's content and form components
+### Keep the form mounted while the buyer reads the story
 
-Keep the campaign copy, including the import fees and VAT notice, in theme translations. Package the supplied illustrations, including the provisional ones, as replaceable theme assets. Render them with `BaseImage` and an explicit aspect ratio so the page does not move as they load; a replacement with other proportions needs its ratio updated. Use the existing accordion and `components/storyblok/ProductReviews.vue` with `ProductReviewsWidget.PRODUCT_REVIEWS` and the established artwork-based Budsie product ID `11` (`CustomBudsie1_bundle`). The gift card page's testimonial carousel is store-wide and would show the wrong reviews.
+Start `DesignABudsieGift.vue` with one compact H1 naming the gift, the delivery-aware introduction, “See how it works” and the quantity and name fields. Use a normal localized link to `/design-a-budsie-gift/#how-it-works` with `target="_blank"`, `rel="noopener"` and a visible new-tab cue. The router already scrolls to hash targets. The original tab keeps `useGift` and its reactive fields alive, including partial input. Same-tab navigation would unmount the form and require retaining children's names and recipient details elsewhere.
+
+Move campaign-only imports and styles to the landing page. Keep copy, including the import fees and VAT notice, in theme translations and illustrations in theme assets. Render illustrations with `BaseImage` and an explicit aspect ratio to reserve space before loading. Keep the purchase controls, `GiftPreview` and the sticky bar on the product page only.
 
 Share one Vue 2.7 composable across the responsive sections. Start with one Budsie and the US destination. Derive the active names, preview, instructions and summary from its fields. Render entered text as text, retaining message line breaks. Use the existing quantity selector, Storefront UI inputs, radios, buttons and headings, and `m-multiselect.vue` for the destination and time zone. The zone field accepts free text because browsers omit valid IANA aliases from their list. Take colors and control styles from the gift card constructor's shared `_form.scss`, so both gift pages change together. Use one vee-validate v3 form and submit handler, with field-level feedback and a focus target for the first invalid control. Count characters consistently with Magento's 100-character single-line and 240-character message limits; never silently truncate. The numbered names are optional in catalog metadata but required up to the selected quantity.
 
 ### Resolve prices and purchase options from the same product
 
-Use the app's base-currency `PRODUCT_PRICE_DICTIONARY` and `PriceHelper.getFinalPrice`, add the selected option value's fixed price, then multiply by quantity before converting and formatting once using the active currency. Use that result for every page total. The cart and checkout use their existing server line totals, including any discounts. The theme never supplies a price override.
+Extract the calculation in `use-gift.ts` into shared theme pricing logic, independent of form state. Read the voucher's base-currency price from `PRODUCT_PRICE_DICTIONARY` by product ID and apply `PriceHelper.getFinalPrice`. Add the numeric fixed surcharge from `gift-voucher-destination` to get the complete unit price. Multiply by quantity before applying the active exchange rate and formatting to two decimals. Calculate totals from unrounded amounts, never from a formatted unit price.
+
+The landing page uses quantity one and the minimum numeric surcharge across the same `us`, `gb`, `au` and `other` choices offered by the form. Reuse the result at both links with a translated “From” label. Do not assume the first option, US default or bare voucher price is the minimum. The form keeps the selected destination, shows its unit price with the quantity and shares one exact total across fields, summary and sticky action. The cart and checkout use their existing server line totals, including any discounts. The theme never supplies a price override.
 
 Match `custom_options` and their `values` by SKU, not editable titles, positions or database IDs. Resolve `option_id` and the selected `option_type_id` at runtime. The following suffixes all use the `gift-voucher-` prefix:
 
@@ -49,13 +67,13 @@ In `pages/design-a-budsie-gift/use-gift.ts`, derive one minimum date per `update
 
 Use the minimum for the date input, validation alongside `validConstructorDate`, and delivery instructions. The preset is available exactly when the minimum is `christmasDate`. This replaces the Christmas-only check: the same cutoff now applies every day and to both choices. Refresh on mount, date or zone edits and both submit paths through the existing shared handler. Do not rely on the browser's date picker to reject typed or stale values.
 
-Default to Christmas morning while available. Otherwise, on load or when replacing an expired preset, select “Pick another date” and clear the date, including any previously hidden selection. Keep a buyer's explicit custom date when still valid. If a zone change or submission invalidates a selected send time, mark the date field, ask for a later date and stop submission. Use the existing invalid-field focus behavior for both purchase actions. The form subheading and recipient instructions follow the selected choice; the hero, price strip and four story sections keep their Christmas copy.
+Default to Christmas morning while available. Otherwise, on load or when replacing an expired preset, select “Pick another date” and clear the date, including any previously hidden selection. Keep a buyer's explicit custom date when still valid. If a zone change or submission invalidates a selected send time, mark the date field, ask for a later date and stop submission. Use the existing invalid-field focus behavior for both purchase actions. Only the form subheading and recipient instructions follow the selected choice. The landing page keeps its Christmas headline and story independently of the cutoff.
 
 Restoring immediate delivery requires a separate storefront change and release when requested. There is no date-based switch or configuration setting to restore it.
 
 ### Use the normal cart with a fresh option list per submission
 
-Build a new product copy with `qty` and `product_option.extension_attributes.custom_options` entries (`option_id`, `option_value`), using string values and consistent option order. This is the native shape produced by `product/setCustomOptions` without writing personal data into the shared current product or carrying removed fields into the next gift. Dispatch `cart/addItem` once, handle stock notifications and server rejections as in `use-constructor.ts`, and navigate to `detailed-cart` only on success.
+Build a new product copy with `qty` and `product_option.extension_attributes.custom_options` entries (`option_id`, `option_value`), using string values and consistent option order. This is the native shape produced by `product/setCustomOptions` without writing personal data into the shared current product or carrying removed fields into the next gift. Wait for pending cart synchronization, dispatch `cart/addItem` once and handle stock notifications and server rejections as in `use-constructor.ts`. On success, wait for refreshed totals before navigating to `detailed-cart`.
 
 `prepareProductsToAdd`, `productChecksum` and `productsEquals` already distinguish custom options. Keep a single submission in flight and rely on Magento to reject duplicates. A checksum match attempts a quantity update; a different option order after restoration can instead trigger a new add. `processUpdateServerItemResponse` restores the quantity or removes the rejected new line respectively. Let normal cart handling show Magento's error in either case. A separate checksum pre-check would miss reordered options.
 
@@ -77,7 +95,8 @@ Keep that single reactive condition for both the block and the `blocks/cart_ship
 
 ## Risks / Trade-offs
 
-- **Campaign wording and artwork can change** → Theme changes require a storefront release. Keep the supplied notice pending Scott or Frankie's wording confirmation before release; replace provisional illustrations by swapping files.
+- **Campaign wording and artwork can change** → Theme changes require a storefront release. Keep the existing import fees and VAT notice and reuse the supplied assets.
+- **Returning to the form means switching tabs** → Identify the new tab at the link. The original tab holds the work; opening a new form from the landing page, refreshing or closing the original tab does not restore a draft.
 - **The email time is a campaign assumption** → Both choices use 07:00 in the recipient's zone to match the voucher invitation schedule. A schedule change requires coordinating that cutoff; the gift card setting is unrelated.
 - **A page can stay open past 07:00** → Recheck when the buyer edits the schedule or submits. No background timer is needed.
 - **The restriction ends at Add to Cart** → Magento still accepts both modes and does not enforce the Christmas minimum. A same-day gift added before 07:00 but purchased after 07:00 can send immediately after checkout. This is accepted; no new checkout validation or cart migration is required.

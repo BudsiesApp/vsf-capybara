@@ -2,13 +2,14 @@
 
 ## Why
 
-Buyers need to understand, personalize and purchase a Design-a-Budsie Gift before Christmas. Magento already sells a virtual voucher, but the standard product layout cannot explain the experience, collect a first name for each child or preview the gift.
+Buyers need to see that the Design-a-Budsie Gift pays for both a child's creative experience and a handmade Budsie, and what the gift costs. Buyers ready to order should reach personalization immediately, without scrolling through the Christmas story.
 
 ## What Changes
 
-- Give `budsieDigitalGiftVoucher` its own desktop and mobile layout at `/p/budsieDigitalGiftVoucher/`, retaining the standard product page lifecycle.
-- Explain how the child designs a Budsie and how the family follows its progress. Include artwork-based Budsie reviews and gift questions.
-- Let buyers personalize one gift for up to five children, preview it and see one destination-dependent total throughout the page.
+- Introduce the gift at `/design-a-budsie-gift/` with the Christmas headline, a browsable gallery, gift facts and the lowest complete one-Budsie price. Explain destination pricing and link directly to personalization.
+- Put the illustrated “How it works” story, video, reviews for Budsies made from drawings and expandable gift FAQ on the landing page. Repeat the price and personalization link at the end.
+- Deliver the landing page and the purchase form together on desktop and mobile. Open `/p/budsieDigitalGiftVoucher/` directly at the form, retaining the standard product page lifecycle. Let buyers consult the story without losing work.
+- Let buyers personalize one gift for up to five children, preview it and see the exact total for their destination and quantity before adding it to the cart.
 - Offer only scheduled email delivery for new gifts: Christmas morning or a chosen date no earlier than December 25, 2026. The 7:00 AM send time must still be ahead in the recipient's time zone when adding the gift. Immediate delivery stays off until explicitly requested again.
 - Carry the gift through the regular cart and checkout. Show each gift's details separately and let the buyer remove the whole gift rather than change its quantity.
 - Show “Estimated Shipping & Handling” in the Budsies cart exactly when checkout requires shipping. This applies to every cart, including e-gift cards and mixed orders, so virtual purchases do not appear to carry extra shipping charges.
@@ -17,7 +18,7 @@ Buyers need to understand, personalize and purchase a Design-a-Budsie Gift befor
 
 ### New Capabilities
 
-- `design-a-budsie-gift`: The Budsies storefront purchase experience from the voucher product page through order placement.
+- `design-a-budsie-gift`: The Budsies storefront experience from gift discovery and personalization through order placement.
 
 ### Modified Capabilities
 
@@ -25,4 +26,6 @@ None.
 
 ## Impact
 
-The Budsies theme owns the product layout, copy, illustrations, personalization and cart and checkout presentation. It uses the existing Magento voucher catalog and purchase options, VSF cart, checkout and product reviews. The delivery restriction applies only to the storefront form. Existing gifts keep their saved delivery details, and checkout does not recheck the 7:00 AM cutoff. No new route, public API, dependency, Magento change or change to other brands is needed. Navigation placements, listings, invitation emails, redemption, fulfillment and a post-Christmas redesign are outside this change.
+The Budsies theme owns one new landing route, the voucher layout, campaign content and cart and checkout presentation. Both pages use the existing Magento catalog and VSF services. The delivery restriction applies only to the storefront form. Existing gifts keep their saved delivery details, and checkout does not recheck the 7:00 AM cutoff.
+
+No new public API, dependency, Magento change or change to other brands is needed. Site navigation, promotional placements, new media, seasonal automation, saved drafts, changes to pricing rules, checkout processing, invitation delivery and the family's design, approval and tracking experience are outside this change.

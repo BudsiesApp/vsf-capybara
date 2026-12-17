@@ -2,9 +2,61 @@
 
 ## Purpose
 
-Let a buyer give one family a prepaid Budsie design experience, personalize the invitation for each child and buy the gift through the regular Budsies checkout.
+Help buyers discover the prepaid design experience and handmade Budsie, see the price, personalize an invitation for one family and buy the gift through the regular Budsies checkout.
 
 ## ADDED Requirements
+
+### Requirement: Christmas gift landing page
+
+Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/` with “The Most Creative Holiday Gift for Kiddos this Christmas!” and a browsable gallery. The offer SHALL explain that the prepaid gift includes a personalized email invitation for a grown-up, guided character creation and drawing in the Budsies Character Creator and a real Budsie handmade from the child's design.
+
+#### Scenario: Explore the offer on desktop
+- **WHEN** a buyer opens the landing page directly
+- **THEN** the server renders the Christmas headline, gift facts, starting price and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
+- **AND** the buyer can browse a child's drawing alongside the finished Budsie and a view of the Character Creator
+- **AND** the page shows “How it works” below the offer, then reviews, the gift FAQ and another “Personalize Your Gift” link, without a purchase form
+
+#### Scenario: Explore the offer on mobile
+- **WHEN** a buyer opens the landing page on a narrow screen
+- **THEN** the gallery remains browsable and the facts, starting price and first personalization link stay together before the story
+
+#### Scenario: Ready to personalize
+- **WHEN** the buyer follows either “Personalize Your Gift” link on desktop or mobile
+- **THEN** `/p/budsieDigitalGiftVoucher/` opens directly at personalization
+
+### Requirement: Lowest complete starting price
+
+The landing page SHALL show “From” and the current voucher price, including any applicable special price, plus the lowest available destination surcharge for one Budsie, in the active currency. It SHALL show the same starting price by both personalization links and explain that prices vary by destination and include shipping and applicable sales taxes.
+
+#### Scenario: The default destination is not the least expensive
+- **GIVEN** a $190 regular price, a current special price of $140 and surcharges of $63 for the UK, $45 for Australia, $28 for Other International and $36 for the US
+- **WHEN** a buyer views the offer in US dollars and proceeds to the form
+- **THEN** both landing page prices read “From $168.00” and the form initially shows $176.00 for one US Budsie
+- **AND** selecting Other International for one Budsie shows $168.00 on the form
+
+#### Scenario: The lowest surcharge changes
+- **GIVEN** a current voucher price of $140, a US surcharge of $36 and a lowest surcharge of $28 for Other International
+- **WHEN** the catalog changes the US surcharge to $20
+- **THEN** both starting prices become “From $160.00” and the form shows $160.00 for one US Budsie
+
+### Requirement: Gift story, reviews and questions
+
+The landing page SHALL retain the four illustrated Christmas story sections and video under “How it works”, followed by reviews for Budsies made from drawings and an expandable gift FAQ. It SHALL distinguish the scheduled invitation from the later delivery of the handmade Budsie. “Budsies Character Creator Experience” SHALL refer to the full journey from the first idea to the finished Budsie.
+
+#### Scenario: Follow the journey
+- **WHEN** a buyer visits `/design-a-budsie-gift/#how-it-works` on desktop or mobile
+- **THEN** the “How it works” heading comes into view and the buyer can play the video
+- **AND** the story shows the grown-up opening the emailed invitation with the child, the child designing and drawing, the grown-up approving, the family following workshop progress and the finished Budsie arriving home
+
+#### Scenario: Check whose reviews these are
+- **WHEN** a buyer sees the rating near the first action or reads the reviews after the story
+- **THEN** both identify Budsies made from drawings and use that product's reviews rather than voucher reviews, store-wide testimonials or a static score
+
+#### Scenario: Check what is included and when it arrives
+- **WHEN** a buyer expands and closes individual gift questions
+- **THEN** the answers cover what is prepaid, who receives the invitation and when, and how a child can start without drawing experience or upload a drawing
+- **AND** the arrival answer measures production from adult approval, shows the gift Budsie’s catalog estimate in weeks when available and allows extra time for shipping
+- **AND** without an estimate it still explains approval and shipping without quoting a duration
 
 ### Requirement: Gift layout on the standard product page
 
@@ -12,7 +64,8 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 
 #### Scenario: Direct visit
 - **WHEN** a buyer opens `/p/budsieDigitalGiftVoucher/` for the available product
-- **THEN** the server response contains the gift layout instead of the ordinary product details, description and related products
+- **THEN** on desktop and mobile the server response starts the gift layout with a compact product title, short introduction, “See how it works” and the first form controls instead of ordinary product details, description and related products
+- **AND** the product page omits the promotion banner, campaign hero, illustrated story, video, reviews and general FAQ
 - **AND** the product metadata, canonical URL and structured data describe the voucher
 
 #### Scenario: Product navigation and analytics
@@ -24,18 +77,14 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 - **WHEN** the voucher is missing, hidden or out of stock
 - **THEN** the storefront follows the corresponding standard product behavior and prevents purchase
 
-### Requirement: Gift explanation and reviews
+### Requirement: Consult the story during personalization
 
-On desktop and mobile the page SHALL present a Christmas introduction, “Personalize your gift”, four illustrated “HOW IT WORKS” sections, reviews and an expandable gift FAQ with a link back to the form. It SHALL use the campaign copy and illustrations and the existing reviews for the artwork-based Budsie.
+“See how it works” SHALL open the landing page at “How it works” in a clearly indicated new tab, leaving the in-progress gift in the original tab. The link SHALL NOT carry personal details or save a draft for a later visit.
 
-The page SHALL use “Design-a-Budsie Gift” for the prepaid product, “Budsies Character Creator” for the guided character creation and drawing app, and “Budsies Character Creator Experience” for the full journey from the first idea to the finished Budsie.
-
-#### Scenario: Buyer explores the experience
-- **WHEN** a buyer reads the page on either screen size
-- **THEN** the four sections explain how the child designs a Budsie online and the family follows it as it is made
-- **AND** the reviews come from the artwork-based Budsie product rather than the voucher, store-wide testimonials or a static selection
-- **AND** the buyer can open and close individual gift questions
-- **AND** “When will the Budsie arrive?” explains that production starts after adult approval, shows the gift Budsie’s catalog estimate in weeks when available and allows extra time for shipping
+#### Scenario: Return to an unfinished gift
+- **GIVEN** the buyer has entered names, contact details, a message, a destination and a schedule
+- **WHEN** the buyer follows “See how it works” and returns to the original tab
+- **THEN** the same form values, preview and total are present without submitting the gift
 
 ### Requirement: Personalization for one family
 
@@ -66,7 +115,12 @@ The preview SHALL reflect the active children's names, recipient and message as 
 
 ### Requirement: Destination pricing and import notice
 
-The page SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one total: (current Magento base price including any applicable special price + selected fixed surcharge) × quantity. The form and summary SHALL show the import fees and VAT notice only when the selected shipping country is outside the US.
+The form SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one exact total: (current Magento price including any applicable special price + selected fixed surcharge) × quantity. The form and summary SHALL show the import fees and VAT notice only for destinations outside the US.
+
+#### Scenario: Review the purchase before adding it
+- **WHEN** the buyer checks the purchase controls
+- **THEN** the summary shows quantity, destination, price per Budsie for that destination and gift total, with shipping and applicable sales taxes included
+- **AND** the form explains that the grown-up receives the scheduled email and supplies the shipping address later, and that production and shipping follow approval
 
 #### Scenario: Change quantity and destination
 - **GIVEN** a base price of $139 and surcharges of $36 for the US and $62 for the UK
@@ -76,7 +130,7 @@ The page SHALL offer United States, United Kingdom, Australia and Other Internat
 
 #### Scenario: Magento price update
 - **WHEN** the storefront receives a revised base price or destination surcharge from Magento
-- **THEN** the page uses the revised amount without a storefront release
+- **THEN** the landing page starting price and product page totals use the revised amounts without a storefront release
 
 ### Requirement: Gift email delivery in the recipient's time zone
 
@@ -107,7 +161,7 @@ The form SHALL offer Christmas morning while available and “Pick another date�
 
 #### Scenario: Seasonal copy and delivery instructions
 - **WHEN** the buyer chooses another date or Christmas morning is no longer available
-- **THEN** the hero, price strip and four “The gift” sections retain their Christmas copy
+- **THEN** the landing page retains its Christmas headline and illustrated story
 - **AND** the form subheading and delivery instructions refer to Christmas morning only when the preset is selected
 
 #### Scenario: New gifts always carry a schedule
@@ -116,7 +170,7 @@ The form SHALL offer Christmas morning while available and “Pick another date�
 
 ### Requirement: Mobile purchase action
 
-The mobile page SHALL keep the current total and Add to Cart action available in a sticky bar. Both purchase actions SHALL validate and submit the same gift.
+The mobile product page SHALL keep the current total and Add to Cart action available in a sticky bar. Both purchase actions SHALL validate and submit the same gift.
 
 #### Scenario: Incomplete gift on mobile
 - **WHEN** the buyer taps the sticky action with incomplete or invalid details

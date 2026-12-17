@@ -3,15 +3,15 @@
 ## 1. Product page and campaign content
 
 - [x] 1.1 Select the async gift layout by loaded SKU in `pages/Product.vue`, retain the product shell and stock checks and connect layout readiness to the existing tracker. Cover server rendering, ordinary product navigation and one page-ready signal per visit with focused tests.
-- [x] 1.2 Build the Christmas introduction, four illustrated sections, personalization area and expandable FAQ with theme copy and replaceable artwork. Omit the separate promotion banner only for this product. Confirm the full page renders with the standard header and footer.
+- [x] 1.2 Build the Christmas story, four illustrated sections, personalization area and expandable FAQ with theme copy and replaceable artwork. Omit the separate promotion banner only for the voucher product. Confirm the standard header and footer render.
 - [x] 1.3 Reuse the artwork-based Budsie product reviews widget. Verify that its target is the existing Budsie product, not the voucher or store-wide carousel.
 
 ## 2. Personalization, price and delivery
 
 - [x] 2.1 Resolve option and choice IDs by SKU and compute one localized total from the product price, destination surcharge and quantity. Test changed IDs, labels and prices, all four destinations and a multi-child total.
 - [x] 2.2 Build the shared form and live preview. Test quantity changes from one to five and back, required names, recipient email, message limits and line breaks, empty message removal, recipient instructions and the absence of a preview price or buyer email field.
-- [x] 2.3 Bind the introduction, form, summary and mobile sticky action to the same total. Check that changing destination and quantity updates all four and shows the supplied import fees and VAT notice only outside the US.
-- [x] 2.4 Limit the voucher form to Christmas morning and “Pick another date”. Keep the browser default and searchable named zones. Update `DesignABudsieGift.spec.ts` to check the absence of immediate delivery, the Christmas default, the empty required date after the cutoff, choice-specific form text and unchanged seasonal content.
+- [x] 2.3 Bind the form, summary and mobile sticky action to the same total. Check that changing destination and quantity updates all three and shows the supplied import fees and VAT notice only outside the US.
+- [x] 2.4 Limit the voucher form to Christmas morning and “Pick another date”. Keep the browser default and searchable named zones. Update `DesignABudsieGift.spec.ts` to check the absence of immediate delivery, the Christmas default, the empty required date after the cutoff and choice-specific form text.
 - [x] 2.5 Drive the preset, picker minimum, instructions and validation from the first eligible 07:00 in the recipient's zone, no earlier than December 25, 2026. With a controlled clock test a pre-Christmas date, 06:59 versus 07:00 on December 25 and a later day, and a zone change across the cutoff. Check that expired preset and custom selections mark the delivery field, request a later date and cannot enter the cart on submission.
 
 ## 3. Add to cart and review
@@ -30,3 +30,22 @@
 - [x] 4.4 Repeat a configured gift once after cart reload. Check that the normal Magento rejection is visible and the synchronized cart retains only the original gift with unchanged quantity and options.
 - [x] 4.5 Refresh the theme translations for the revised form and date errors, lint changed files and run the affected tests. Inspect the desktop and mobile form in the local Budsies storefront: check both scheduling choices, the earliest selectable date, feedback for an invalid date through both Add to Cart actions and the scheduled gift summary.
 - [x] 4.6 Inspect the Budsies cart in a browser with an e-gift card, then add and remove a physical item. Confirm the estimate appears exactly when checkout offers Shipping and disappears when the cart returns to virtual-only.
+
+## 5. Landing page and shared pricing
+
+- [ ] 5.1 Extract voucher unit price, total and active-currency formatting from `use-gift.ts`. Use the same destination choices for the minimum and the form. Extend the existing price fixture to check the $140 special price gives a $168 minimum, $176 US default and $406 two-UK total; change the cheapest option and verify both calculations follow the catalog.
+- [ ] 5.2 Register the lazy `/design-a-budsie-gift/` page with its own title. Load both SKUs through `asyncData` and pass the production estimate into `GiftQuestions` instead of fetching there. Verify the server-rendered price and client navigation without setting a current product or firing product view events.
+- [ ] 5.3 Build the responsive offer with the Christmas headline, `MZoomGallery`, the drawing and finished Budsie, Character Creator imagery, prepaid gift facts, starting price, destination and inclusion copy, and “Personalize Your Gift”. Check the offer links to `/p/budsieDigitalGiftVoucher/` and has no purchase controls.
+- [ ] 5.4 Move the four illustrated sections and video under `#how-it-works`, the reviews and expandable FAQ onto the landing page. Use product `11` for the rating near the first link and reviews after the story, both attributed to Budsies made from drawings. Check section order, widget targets and approval-to-shipping answers with and without a catalog estimate. Move the Christmas story, video URL and illustration sizing coverage to the landing page where applicable.
+- [ ] 5.5 Repeat the starting price and “Personalize Your Gift” after the FAQ. Check that both offers show the same price and lead to the same product URL.
+
+## 6. Form-first product page
+
+- [ ] 6.1 Remove the story wrapper, slot, reviews, FAQ, return anchor and campaign-only styles and imports from the product layout. Start with a compact H1, delivery-aware introduction and a clearly marked new-tab “See how it works” link. In `DesignABudsieGift.spec.ts`, verify the destination and target, first form controls and absence of promotional sections, retaining the scheduling and preview checks.
+- [ ] 6.2 Show the selected destination's unit price alongside quantity and exact total in the summary. Check quantity and destination changes against the fields and sticky total, the non-US notice, email timing and later shipping instructions. Retain the single submission path and existing stock, validation and cart behavior.
+- [ ] 6.3 In the UI container, run `yarn update-i18n-files` and inspect the translation diff for both pages. Lint changed sources and run the affected landing, product, readiness and voucher tests.
+
+## 7. Desktop and mobile browser inspection
+
+- [ ] 7.1 Open the local Budsies landing page at desktop and mobile widths. Compare the gallery and offer layout with `/budsies-services/`. Browse the images, play the video, check review attribution and FAQ expansion, and follow each personalization link. Verify the starting price matches one Budsie at the least expensive destination.
+- [ ] 7.2 Open the product URL directly and check that personalization starts immediately. Partly fill the form, open “See how it works”, verify the heading is visible below the site header and return to the original tab. Confirm the entries, preview and total remain intact. Inspect the price breakdown, international notice, scheduling controls and both Add to Cart actions at their intended widths.
