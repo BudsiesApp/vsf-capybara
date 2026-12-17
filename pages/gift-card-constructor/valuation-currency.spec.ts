@@ -145,8 +145,8 @@ describe('Gift card constructor page: valuation and currency', () => {
     const calls = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
     expect(calls()).toHaveLength(8);
     expect(calls().map(call => call[1].sku)).toEqual([
-      'simpleForeversDog_small', 'simpleForeversDog_medium', 'simpleForeversDog_large', 'simpleGolfHeadCoversDog',
-      'simplePetsiesHuggables', 'pajamas_plaid', 'simplePillow_large', 'cutOutBlankets_no_background'
+      'simpleForeversDog_small', 'simpleForeversDog_medium', 'simpleForeversDog_large', 'simplePetsiesHuggables',
+      'simpleGolfHeadCoversDog', 'pajamas_plaid', 'simplePillow_large', 'cutOutBlankets_no_background'
     ]);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();

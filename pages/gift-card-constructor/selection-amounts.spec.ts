@@ -56,18 +56,18 @@ describe('Gift card constructor page: selection and amounts', () => {
     const wrapper = await renderPage();
     const selection = wrapper.find('.constructor-selection');
     const groups = selection.findAll('._products-group');
-    expect(groups.wrappers.map(group => group.findAll('._product-option').length)).toEqual([5, 3]);
+    expect(groups.wrappers.map(group => group.findAll('._product-option').length)).toEqual([4, 4]);
     expect(groups.at(1).find('._other-title').text()).toBe('Looking for something different?');
     expect(groups.at(0).find('._other-title').exists()).toBe(false);
     expect(selection.findAll('._product-name').wrappers.map(name => name.text())).toEqual([
-      'Forevers 10"', 'Forevers 16"', 'Forevers 24"', 'Golf Head Covers', 'Huggables',
+      'Forevers 10"', 'Forevers 16"', 'Forevers 24"', 'Huggables', 'Golf Head Covers',
       'Pajamas', 'Pet Pillows', 'Pet Photo Blankets'
     ]);
     expect(selection.findAll('._product-variant').wrappers.map(name => name.text())).toEqual([
       'Short Shirt & Shorts set', '18"', 'Woven 50" × 60"'
     ]);
     expect(selection.findAll('._product-price').wrappers.map(price => price.text())).toEqual([
-      '$139.00', '$249.00', '$369.00', '$79.00', '$129.95', '$59.00', '$69.00', '$89.00'
+      '$139.00', '$249.00', '$369.00', '$129.95', '$79.00', '$59.00', '$69.00', '$89.00'
     ]);
     expect(selection.findAll('._product-caption').wrappers.slice(0, 3).map(caption => caption.text())).toEqual([
       'Best for small pets & taking everywhere!', 'A great size for all pets!', 'Great for larger pets & bigger hugs!'

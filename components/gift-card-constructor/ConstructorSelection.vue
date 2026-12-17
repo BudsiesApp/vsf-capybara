@@ -341,8 +341,8 @@ export default defineComponent({
         amountTouched.value = true;
         amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
-      // The first five products are the main choices; the rest follow under their own heading.
-      productGroups: computed(() => [props.productOptions.slice(0, 5), props.productOptions.slice(5)]),
+      // The first four products are the main choices; the rest follow under their own heading.
+      productGroups: computed(() => [props.productOptions.slice(0, 4), props.productOptions.slice(4)]),
       product: computed({
         get: () => props.value.product,
         set: (value: string) => emit('input', { ...props.value, product: value, amountChoice: '' })
@@ -374,7 +374,7 @@ $stepper-sign-weight: 2px;
   ._products {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: 1rem;
 
     &.-amount-selected ._product-option {
       --radio-checkmark-transition: none;
@@ -385,11 +385,14 @@ $stepper-sign-weight: 2px;
   ._products-group {
     display: flex;
     flex-direction: column;
-    gap: 0.625rem;
+    gap: 0.75rem;
 
-    // Same spacing as the amount block below, so every divider has the same space around it.
     + ._products-group {
-      margin-top: var(--spacer-sm);
+      margin-top: 1.5rem;
+
+      ._products {
+        margin-top: 0;
+      }
     }
   }
 
@@ -404,12 +407,26 @@ $stepper-sign-weight: 2px;
     ::v-deep .sf-radio__checkmark {
       display: none;
     }
+
+    // Cards in a row share their height, so prices can sit on the bottom edge.
+    ::v-deep .sf-radio__container,
+    ::v-deep .sf-radio__content {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+    }
+
+    ::v-deep .sf-radio__content {
+      align-self: stretch;
+    }
   }
 
   ._product {
     display: flex;
-    gap: 0.875rem;
+    gap: 0.75rem;
     align-items: flex-start;
+    flex: 1;
+    min-width: 0;
     text-align: left;
   }
 
@@ -448,6 +465,8 @@ $stepper-sign-weight: 2px;
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    align-self: stretch;
+    flex: 1;
     min-width: 0;
     line-height: 1.35;
   }
@@ -474,6 +493,8 @@ $stepper-sign-weight: 2px;
     font-size: 0.9375rem;
     font-weight: var(--font-bold);
     color: var(--gift-card-accent);
+    margin-top: auto;
+    padding-top: 0.25rem;
   }
 
   ._amount ._amounts {
@@ -482,15 +503,9 @@ $stepper-sign-weight: 2px;
 
   ._other-title {
     grid-column: 1 / -1;
-    padding-top: 0.875rem;
-    border-top: 1px solid $constructor-divider-light;
     font-size: 1rem;
     font-weight: var(--font-bold);
     color: $constructor-text;
-  }
-
-  ._product-option:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
   }
 
   ._amounts {
