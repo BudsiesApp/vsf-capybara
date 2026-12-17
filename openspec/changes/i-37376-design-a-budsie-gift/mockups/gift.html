@@ -23,19 +23,20 @@ button:disabled{opacity:.42;cursor:default}h1,h2,h3,p,figure{margin:0}h1,h2,h3{l
 header{position:sticky;top:var(--toolbar);background:white;z-index:3;box-shadow:0 1px 9px #11192d0c}nav,.navicons,nav .links,.row,.price,.end,.item,.stars,.thumbs,.qty,.sticky,.option{display:flex;align-items:center}
 nav{height:var(--head);max-width:1300px;padding:0 32px;margin:auto;justify-content:space-between;font-weight:500;color:#505055;font-size:15px}nav img{width:88px}nav .links{flex:auto;justify-content:space-evenly;font-weight:700}.navicons{gap:26px}.navicons svg,.hamburger{width:22px;height:22px;fill:none;stroke:#62656d;stroke-width:1.6}.hamburger{display:none}
 main,.wrap{width:min(960px,100% - 32px);margin:auto}main{padding:42px 0 60px}footer{padding:28px 16px;background:#f6f7f8;text-align:center;font-size:13px;font-weight:400}footer img{margin:0 auto 12px;width:86px}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:0 36px;align-items:center}.headline{align-self:end}.headline span{color:var(--green)}.headline p{color:var(--green);font-size:17px;font-weight:700;margin-bottom:9px}.offer{align-self:start}
+#discovery{--section:24px;--within:12px;padding-top:40px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:var(--section) 36px;align-items:center}.headline{align-self:end}.headline span{color:var(--green)}.headline p{color:var(--green);font-size:17px;font-weight:700;margin-bottom:8px}.offer{align-self:start;display:grid;gap:var(--section)}
 .gallery{grid-area:1/1/3/2;min-width:0}.stage{position:relative;display:grid;place-items:center;aspect-ratio:1;overflow:hidden;border-radius:16px;background:#f7f8f6}.stage img{width:100%;height:100%;object-fit:contain;position:absolute}.stage img.inset{width:89%;height:89%}
 .stage button{color:white;background:#20263285;position:absolute;width:37px;height:37px;border-radius:50%;display:grid;place-items:center;left:12px}.stage button:hover{background:#202632cc}.stage button:last-child{left:auto;right:12px}.stage svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8}
-.thumbs{gap:9px;margin-top:12px}.thumbs button{flex:1;min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fafafa}.thumbs img{width:100%;height:100%;object-fit:contain}.thumbs [aria-pressed=true]{outline:2px solid var(--green);outline-offset:1px}
-.intro{margin-top:14px;font-size:17px;font-weight:400}.facts{padding:0;margin:18px 0 20px;list-style:none}.facts li{margin-top:12px;padding-left:23px;position:relative}.facts li:before{content:'';position:absolute;left:0;top:6px;width:11px;height:11px;background:#ffc400;border:2px solid #fff;box-shadow:0 0 0 1px #c5e1ef;border-radius:50%}
-.price{gap:14px;border-top:1px solid #e4e6eb;padding-top:16px}.amount{font-weight:700;font-size:27px;line-height:1.1;white-space:nowrap}.amount small{font-size:16px;display:block;margin-bottom:3px}.price p,.help,.summary p,.counter{font-size:14px;color:var(--muted)}
-.cta{display:block;width:100%;background:var(--green);color:white;text-align:center;padding:16px;border-radius:10px;font:500 18px/1.25 Gotham,sans-serif;text-transform:uppercase;text-decoration:none}.cta:hover,.watch:hover{background:#085a2d}.offer .cta{margin:16px 0 13px}
+.thumbs{gap:var(--within);margin-top:var(--within)}.thumbs button{flex:1;min-width:0;aspect-ratio:1;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fafafa}.thumbs img{width:100%;height:100%;object-fit:contain}.thumbs [aria-pressed=true]{outline:2px solid var(--green);outline-offset:1px}
+.intro{font-size:17px}.facts{display:grid;gap:var(--within);padding:0;margin:var(--within) 0 0;list-style:none}.facts li{padding-left:24px;position:relative}.facts li:before{content:'';position:absolute;left:0;top:5px;width:11px;height:11px;background:#ffc400;border:2px solid #fff;box-shadow:0 0 0 1px #c5e1ef;border-radius:50%}
+.purchase-group,.end{display:grid;justify-items:center;gap:var(--within)}.price{flex-direction:column;text-align:center;gap:4px}.amount{font-weight:700;font-size:30px;line-height:1.12;white-space:nowrap}.amount small{font-size:.75em;font-weight:500}.price p,.help,.summary p,.counter{font-size:14px;color:var(--muted)}.price p{font-weight:400;text-wrap:balance}
+.cta{display:block;width:100%;background:var(--green);color:white;text-align:center;padding:16px;border-radius:10px;font:500 18px/1.25 Gotham,sans-serif;text-transform:uppercase;text-decoration:none}.cta:hover,.watch:hover{background:#085a2d}
 .stars{justify-content:center;gap:8px;font-size:13px;color:var(--muted);font-weight:400}.stars span,.rating{font:21px/1 Arial;color:#ffbc18;letter-spacing:1px}.stars a{color:inherit;font-weight:400}
-#how-it-works,#reviews,form label{scroll-margin-top:calc(var(--toolbar) + var(--head) + 18px)}#how-it-works{margin-top:62px;text-align:center}
+#how-it-works,#reviews,form label{scroll-margin-top:calc(var(--toolbar) + var(--head) + 18px)}#how-it-works{margin-top:64px;text-align:center}
 .story section{display:flex;align-items:center;justify-content:space-between;gap:48px;margin:40px 0}.story p{margin-top:12px}.story section>img,.story figure{width:40%;flex:none}.story .creator,.story .hug{border-radius:22px;padding:36px;background:#e9f7fc}.story .hug{background:var(--green);color:white;padding:28px}.hug img{max-width:280px;border-radius:17px}.watch{margin:12px auto 0;background:var(--green);border-radius:32px;display:block;color:white;padding:11px 20px;font-weight:500}
 #reviews,.questions{margin-top:64px}.review-body{margin:18px 0;display:grid;grid-template-columns:1fr 1fr;gap:22px}.review-body div{padding:20px;border:1px solid var(--line);border-radius:10px}.review-body i{height:9px;display:block;margin:11px 0 0;background:#e5e8ed;border-radius:6px}.review-body i:last-child{width:64%}.demo{font:13px/1.4 system-ui;color:#5a6370}
 .questions h2{margin-bottom:20px}summary{display:flex;justify-content:space-between;align-items:center;gap:15px;font-size:17px;font-weight:500;border:1px solid var(--line);border-radius:8px;padding:17px;margin-top:12px}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:21px}details[open] summary:after{content:'−'}details p{padding:14px 18px 6px;color:var(--muted);font-size:15px}
-.end{margin-top:48px;gap:36px;padding:26px 30px;background:#f3f6eb;border-radius:18px}.end .cta{max-width:330px}.end .price{border:none;padding:0}
+.end{margin-top:48px;padding:28px;background:#f3f6eb;border-radius:18px}.end .cta{max-width:420px}
 #purchase{padding-top:32px}.lead{text-align:center;margin-bottom:32px}.lead h1{font-size:34px}.lead p{margin:8px 0 4px;font-weight:400}.lead a{font-size:14px}
 form{display:grid;grid-template-columns:minmax(0,560fr) minmax(0,360fr);gap:40px;overflow-wrap:anywhere}form h2{font-size:20px}form p{margin:8px 0 12px;font-size:14px}.row{justify-content:space-between;gap:12px}.qty{border:1px solid var(--ink);flex:none}.qty button,.qty b{width:31px;height:31px;display:grid;place-items:center;font-size:16px;font-weight:400}.qty b{width:44px;border-inline:1px solid var(--ink)}
 .fields>h2{margin-top:26px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 24px;margin-top:16px}.wide{grid-column:1/-1}label{display:block;font-weight:700;min-width:0}input,select,textarea{width:100%;min-width:0;background:white;display:block;border:0;border-bottom:1px solid #8f967f;border-radius:0;margin-top:4px;padding:6px 0;font:300 16px/1.3 Gotham,sans-serif;height:37px}
@@ -44,12 +45,12 @@ aside h2{font-size:18px;margin-bottom:12px}.preview-placeholder{width:100%}.lett
 .summary{border:1px solid var(--line);border-radius:10px;padding:20px;margin-top:20px}.item{gap:12px;font-size:15px}.item img{width:72px}.item p{margin:4px 0 0}.summary .row{margin-top:14px;font-size:18px}.summary .row b,.sticky b{font-size:28px;color:var(--green)}.summary .breakdown{border-bottom:1px solid var(--line);padding-bottom:10px;font-size:14px}.summary .instructions{font-weight:700;color:var(--green);text-align:center;margin:12px 0 0}.summary .important{color:var(--ink);font-weight:500}.sticky{display:none}
 dialog{max-width:min(440px,92vw);border:0;border-radius:16px;text-align:center;color:inherit;padding:24px}dialog::backdrop{background:#15202e90}dialog p{margin:14px 0}dialog img{max-height:42vh;margin:0 auto}dialog button{margin-top:18px}
 @media(max-width:767px){:root{--head:60px;--toolbar:0px}#tools{display:none}}
-@container(max-width:900px){.hero{gap:0 24px}h1{font-size:30px}.facts{font-size:15px}.price p{font-size:13px}.stars{flex-wrap:wrap;gap:5px}.stars span{font-size:18px}form{gap:24px}.end{gap:20px}.end .cta{max-width:270px}}
+@container(max-width:900px){.hero{column-gap:24px}h1{font-size:30px}.facts{font-size:15px}.price p{font-size:13px}.stars{flex-wrap:wrap;gap:4px}.stars span{font-size:18px}form{gap:24px}}
 @container(max-width:767px){
  nav{padding:0 16px;font-size:13px}nav img{width:65px}nav .links{display:none}.hamburger{display:block}.navicons{gap:17px}.navicons svg{width:20px;height:20px}
- main{max-width:520px;padding:22px 0 40px}.hero{display:block}.headline{text-align:center}.headline p{font-size:14px;margin-bottom:6px}h1{font-size:clamp(23px,6.6cqw,30px)}h2{font-size:28px}h3{font-size:21px}
- .gallery{width:min(78%,255px);margin:12px auto}.stage{border-radius:12px}.stage button{width:32px;height:32px;left:8px}.stage button:last-child{right:8px}.thumbs{gap:8px;margin-top:8px}.thumbs button{border-radius:6px}.intro{font-size:15px;margin-top:12px}.facts{font-size:14px;margin:9px 0 12px}.facts li{margin-top:7px;padding-left:21px}.facts li:before{top:3px}
- .price{padding-top:12px;gap:12px}.price p{font-size:13px}.amount{font-size:23px}.amount small{font-size:14px}.cta{font-size:15px;padding:14px}.offer .cta{margin:13px 0}.stars{font-size:12px;text-align:center}.stars span{font-size:16px}.end{display:block;margin-top:28px;padding:18px 14px}.end .cta{max-width:none;margin-top:16px}
+ main{max-width:520px;padding:24px 0 40px}#discovery{--section:16px;--within:8px;padding-top:20px}.hero{grid-template-columns:1fr}.headline{text-align:center}.headline p{font-size:14px;margin-bottom:4px}h1{font-size:clamp(23px,6.6cqw,30px)}h2{font-size:28px}h3{font-size:21px}
+ .gallery{grid-area:auto;width:min(78%,240px);margin:auto}.stage{border-radius:12px}.stage button{width:32px;height:32px;left:8px}.stage button:last-child{right:8px}.thumbs button{border-radius:6px}.intro{font-size:15px}.facts{font-size:14px}.facts li{padding-left:20px}.facts li:before{top:3px}
+ .amount{font-size:25px}.cta{font-size:15px;padding:14px}.stars{font-size:12px;text-align:center}.stars span{font-size:16px}.end{margin-top:32px;padding:20px 12px}
  #how-it-works,#reviews,.questions{margin-top:40px}.story section{flex-direction:column;margin:24px 0;gap:16px;font-size:15px}.story section>img,.story figure{width:90%}.story .creator,.story .hug{padding:16px}.story .hug img{width:220px}.story .workshop,.story .hug{text-align:center}.review-body{grid-template-columns:1fr;gap:12px}summary{font-size:15px;padding:14px}details p{padding:12px}
  #purchase{padding:24px 0 36px}.lead{margin-bottom:24px}.lead h1{font-size:25px}.lead p{font-size:15px}.lead a{font-size:13px}form{display:block}.pair{grid-template-columns:minmax(0,1fr)}form h2{font-size:18px}.qty button,.qty b{width:28px;height:30px}.qty b{width:38px}aside{margin-top:26px}.summary{padding:16px}.summary .row b{font-size:24px}
  .sticky{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:4;justify-content:space-between;gap:8px;background:white;padding:12px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -3px 14px #0001;font-size:14px;margin:auto}.sticky b{display:block;font-size:21px}.sticky .cta{width:56%}.phone .sticky{max-width:390px}#purchase:not([hidden])+footer{padding-bottom:110px}
@@ -73,15 +74,19 @@ dialog{max-width:min(440px,92vw);border:0;border-radius:16px;text-align:center;c
     <div class="thumbs"></div>
    </div>
    <div class="offer">
-    <p class="intro"><strong>Your prepaid gift includes:</strong></p>
-    <ul class="facts">
-     <li>A personalized email invitation for a parent or guardian, sent on the date you choose.</li>
-     <li>A guided adventure in the Budsies Character Creator, where your kiddo dreams up and draws a new friend.</li>
-     <li>A 16″ Budsie we’ll make by hand from that drawing once a grown-up approves it.</li>
-    </ul>
-    <div class="price"><div class="amount"><small>From</small> $167.00</div><p>Price varies by destination. Shipping and applicable sales taxes included.</p></div>
-    <a class="cta buy" href="#product">Personalize Your Gift</a>
-    <div class="stars"><span aria-label="Sample rating">★★★★★</span><a href="#reviews">Reviews for Budsies made from drawings</a></div>
+    <div>
+     <p class="intro"><strong>Your prepaid gift includes:</strong></p>
+     <ul class="facts">
+      <li>A personalized email invitation for a parent or guardian, sent on the date you choose.</li>
+      <li>Guided drawing in the Budsies Character Creator, where kids invent a new friend.</li>
+      <li>A 16″ Budsie we’ll make by hand from that drawing once a grown-up approves it.</li>
+     </ul>
+    </div>
+    <div class="purchase-group">
+     <div class="price"><div class="amount"><small>From</small> $167.00</div><p>Price varies by destination.<br>Shipping and applicable sales taxes included.</p></div>
+     <a class="cta buy" href="#product">Personalize Your Gift</a>
+     <div class="stars"><span aria-label="Sample rating">★★★★★</span><a href="#reviews">Reviews for Budsies made from drawings</a></div>
+    </div>
    </div>
   </section>
   <h2 id="how-it-works">How it works</h2>
@@ -111,7 +116,7 @@ dialog{max-width:min(440px,92vw);border:0;border-radius:16px;text-align:center;c
    <details><summary>Will the family pay anything?</summary><p>Shipping and applicable sales taxes are included. Import fees or VAT may apply outside the US.</p></details>
    <details><summary>How can we follow our Budsie?</summary><p>The whole family can check in on their Budsie’s progress page. We’ll send updates from the workshop by email, too.</p></details>
   </section>
-  <section class="end"><div class="price"><div class="amount"><small>From</small> $167.00</div><p>Price varies by destination. Shipping and applicable sales taxes included.</p></div><a class="cta buy" href="#product">Personalize Your Gift</a></section>
+  <section class="end"><div class="price"><div class="amount"><small>From</small> $167.00</div><p>Price varies by destination.<br>Shipping and applicable sales taxes included.</p></div><a class="cta buy" href="#product">Personalize Your Gift</a></section>
  </main>
  <main id="purchase" hidden>
   <div class="lead"><h1>Personalize Your Design-a-Budsie Gift</h1><p id="subhead"></p><a id="explain" target="_blank" rel="noopener" href="#how-it-works">See how it works ↗ <small>(opens in a new tab)</small></a></div>
