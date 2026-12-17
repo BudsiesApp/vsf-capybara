@@ -57,6 +57,8 @@
           :upgrades-amount="upgradesPrice"
           :shipping-label="shippingLabel"
           :shipping-amount="shippingAmount"
+          :taxes-label="taxesLabel"
+          :taxes-amount="taxesAmount"
           :presets="amountPresets"
           :minimum="Number(cardProduct && cardProduct.am_open_amount_min)"
           :maximum="Number(cardProduct && cardProduct.am_open_amount_max)"

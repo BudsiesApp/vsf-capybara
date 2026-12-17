@@ -29,7 +29,10 @@ const shownStateField = (wrapper: Page) => {
   return field;
 };
 const shownName = (wrapper: Page) => shownStateField(wrapper).find('.multiselect__single').text();
-const shippingAndTaxes = (wrapper: Page) => wrapper.find('._shipping').text();
+const destinationRows = (wrapper: Page) => wrapper.findAll('._shipping-row').wrappers.map(row => [
+  row.find('._shipping-label').text().replace(/:.*$/, ''),
+  row.find('._shipping-price').text()
+]);
 const loadRequests = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
 
 describe('Gift card constructor page: recipient US state', () => {
@@ -69,22 +72,22 @@ describe('Gift card constructor page: recipient US state', () => {
     const wrapper = await renderPage();
     const requests = loadRequests().length;
     await selectValue(wrapper, 'constructor-state', california);
-    expect(shippingAndTaxes(wrapper)).toContain('Shipping & taxes to California');
+    expect(destinationRows(wrapper).map(row => row[0])).toEqual(['Shipping to California', 'Estimated taxes to California']);
     expect(wrapper.find('.constructor-summary').text()).toContain('Shipping · California');
     expect(wrapper.find('.constructor-summary').text()).toContain('Estimated taxes · California');
-    expect(shippingAndTaxes(wrapper)).toContain('$32.29');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$15.95', '$16.34']);
     expect((wrapper.vm as any).amount).toBe(17500);
     await selectValue(wrapper, 'constructor-state', georgia);
-    expect(shippingAndTaxes(wrapper)).toContain('$29.90');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$15.95', '$13.95']);
     expect((wrapper.vm as any).amount).toBe(17000);
     await selectValue(wrapper, 'constructor-state', 'unknown');
-    expect(shippingAndTaxes(wrapper)).toContain('Shipping & taxes to the United States');
+    expect(destinationRows(wrapper).map(row => row[0])).toEqual(['Shipping to the United States', 'Estimated taxes to the United States']);
     expect(wrapper.find('.constructor-summary').text()).toContain('Shipping · US');
     expect(wrapper.find('.constructor-summary').text()).toContain('Estimated taxes · US');
-    expect(shippingAndTaxes(wrapper)).toContain('$34.16');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$15.95', '$18.21']);
     expect((wrapper.vm as any).amount).toBe(17500);
     await selectValue(wrapper, 'constructor-state', noTaxRegion);
-    expect(shippingAndTaxes(wrapper)).toContain('$15.95');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$15.95', '$0.00']);
     expect((wrapper.vm as any).amount).toBe(15500);
     await selectValue(wrapper, 'constructor-state', texas);
     expect((wrapper.vm as any).amount).toBe(17500);
@@ -109,12 +112,12 @@ describe('Gift card constructor page: recipient US state', () => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_small:US', { status: 'loading' });
     const wrapper = await renderPage();
     await selectValue(wrapper, 'constructor-state', california);
-    expect(shippingAndTaxes(wrapper)).toContain('—');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['—', '—']);
     expect((wrapper.vm as any).amount).toBeUndefined();
     setEntry('simpleForeversDog_small:US', budsiePrices, { 12: pair(11.75, 0) });
     await Vue.nextTick();
     expect((wrapper.vm as any).amount).toBe(17500);
-    expect(shippingAndTaxes(wrapper)).toContain('$32.29');
+    expect(destinationRows(wrapper).map(row => row[1])).toEqual(['$15.95', '$16.34']);
     wrapper.destroy();
   });
 

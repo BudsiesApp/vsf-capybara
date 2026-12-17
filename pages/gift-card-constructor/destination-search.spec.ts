@@ -54,7 +54,8 @@ describe('Gift card constructor page: searchable destinations', () => {
     expect((wrapper.vm as any).amount).toBe(17500);
     await clickMatch(wrapper, 'constructor-state', 'New York');
     expect((wrapper.vm as any).usState).toBe(String(newYork));
-    expect(wrapper.find('._shipping').text()).toContain('Shipping & taxes to New York');
+    expect(wrapper.find('._shipping').text()).toContain('Shipping to New York');
+    expect(wrapper.find('._shipping').text()).toContain('Estimated taxes to New York');
     expect((wrapper.vm as any).amount).toBe(17000);
     wrapper.destroy();
   });

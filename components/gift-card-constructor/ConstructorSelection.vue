@@ -186,13 +186,25 @@
       </template>
 
       <div class="_shipping">
-        <span class="_shipping-label">
-          {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
-        </span>
+        <div class="_shipping-row">
+          <span class="_shipping-label">
+            {{ shippingLabel }}<span class="mobile-only">: {{ shippingAmount || '—' }}</span>
+          </span>
 
-        <span class="_shipping-price desktop-only">
-          {{ shippingAmount || '—' }}
-        </span>
+          <span class="_shipping-price desktop-only">
+            {{ shippingAmount || '—' }}
+          </span>
+        </div>
+
+        <div class="_shipping-row">
+          <span class="_shipping-label">
+            {{ taxesLabel }}<span class="mobile-only">: {{ taxesAmount || '—' }}</span>
+          </span>
+
+          <span class="_shipping-price desktop-only">
+            {{ taxesAmount || '—' }}
+          </span>
+        </div>
       </div>
     </section>
 
@@ -290,6 +302,14 @@ export default defineComponent({
       required: true
     },
     shippingAmount: {
+      type: String,
+      required: true
+    },
+    taxesLabel: {
+      type: String,
+      required: true
+    },
+    taxesAmount: {
       type: String,
       required: true
     },
@@ -658,11 +678,17 @@ $stepper-sign-weight: 2px;
 
   ._shipping {
     display: flex;
-    justify-content: space-between;
-    gap: var(--spacer-sm);
+    flex-direction: column;
+    gap: var(--spacer-xs);
     margin-top: var(--spacer-xs);
     font-size: 0.875rem;
     color: $constructor-muted;
+  }
+
+  ._shipping-row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacer-sm);
   }
 
   ._shipping-label {

@@ -58,7 +58,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'product', 'huggables');
     expect(summaryAmounts(wrapper)).toEqual(['€111.76', '€5.98', '€13.84', '€133.30']);
-    expect(wrapper.find('._shipping').text()).toContain('€19.81');
+    expect(wrapper.findAll('._shipping-row ._shipping-price').wrappers.map(price => price.text())).toEqual(['€5.98', '€13.84']);
     expect(wrapper.text()).not.toContain('balance covers');
     expect((wrapper.vm as any).amount).toBe(15500);
     expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(8);
