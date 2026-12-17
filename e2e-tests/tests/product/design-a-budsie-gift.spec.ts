@@ -54,7 +54,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   });
 }
 
-for (const width of [390, 900]) {
+for (const width of [390, 900, 1200, 1280, 1439]) {
   test(`keeps the Christmas artwork clear of content at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/design-a-budsie-gift/');
@@ -66,10 +66,23 @@ for (const width of [390, 900]) {
     expect((await page.locator('.offer-layout').boundingBox()).y).toBe(artworkTop);
     expect((await page.locator('.headline').boundingBox()).y).toBeGreaterThanOrEqual(artworkTop + stripHeight);
     await page.goto('/p/budsieDigitalGiftVoucher/');
-    await expect(page.locator('.gift-header')).toHaveCSS('background-image', /hero-deco-mobile/);
+    await expect(page.locator('.gift-header')).toHaveCSS('background-image', width < 1200 ? /hero-deco-mobile/ : /hero-deco-desktop/);
     await expect(page.locator('.gift-header h1')).toBeVisible();
   });
 }
+
+test('starts side framing at 1440px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/design-a-budsie-gift/');
+  const artwork = page.locator('.offer-background');
+  await expect(artwork).toHaveCSS('background-image', /hero-deco-desktop/);
+  const panel = await artwork.evaluate(element => {
+    const style = getComputedStyle(element, '::before');
+    return { top: parseFloat(style.top), width: parseFloat(style.width) };
+  });
+  expect(panel.top).toBe(64);
+  expect(panel.width).toBe(992);
+});
 
 test('opens the story separately without losing an unfinished gift', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });

@@ -109,7 +109,7 @@ h1 { font-size: 2.5rem; line-height: 1.1; }
 .reviews { margin-top: 64px; scroll-margin-top: 130px; }
 .reviews h2 { font-size: 2rem; }
 .closing { max-width: 420px; margin: 0 auto 80px; }
-@media (max-width: 1199px) {
+@media (max-width: 1439px) {
   .offer-background { background-size: 100% auto; }
   .offer-background::before { top: calc(100vw * 573 / 2880); }
   .offer-layout { padding-top: calc(100vw * 573 / 2880 + 16px); }
