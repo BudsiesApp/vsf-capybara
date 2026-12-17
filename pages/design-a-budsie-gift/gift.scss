@@ -23,6 +23,8 @@ b {
   color: white;
   background: var(--gift-card-green) url('../assets/giftcards/christmas/hero-deco-desktop.avif') center top / min(100%, 90rem) auto no-repeat;
   padding: 64px 0 24px;
+  box-sizing: border-box;
+  min-height: calc(min(100vw, 90rem) * 573 / 2880 + 16px);
 }
 #personalize {
   padding-top: 40px;
@@ -210,6 +212,7 @@ b {
     background-size: 50% auto;
     background-repeat: repeat-x;
     background-position: left top;
+    min-height: 0;
   }
 }
 @media (max-width: 767px) {
