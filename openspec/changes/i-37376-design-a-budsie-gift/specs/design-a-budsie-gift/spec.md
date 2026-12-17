@@ -20,7 +20,8 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 
 #### Scenario: Explore the offer on mobile
 - **WHEN** a buyer opens the landing page on a narrow screen
-- **THEN** the centered product name and Christmas headline come first, followed by the browsable gallery, prepaid gift facts and price-and-action group
+- **THEN** the centered product name and Christmas headline come first, followed by the gallery spanning the full content width with its thumbnails underneath
+- **AND** the prepaid gift facts follow the gallery, with the price, explanation and personalization link kept together even when reaching them requires scrolling
 - **AND** these groups have 16 px between them, with 8 px between facts and between the price block, action and rating
 - **AND** “How it works” starts 40 px below the top block
 
@@ -77,7 +78,7 @@ Budsies.com SHALL show the custom gift layout only for `budsieDigitalGiftVoucher
 - **WHEN** a buyer opens `/p/budsieDigitalGiftVoucher/` for the available product
 - **THEN** on desktop and mobile the server response starts the gift layout with the compact centered title “Personalize Your Design-a-Budsie Gift”, short introduction, “See how it works” and the first form controls instead of ordinary product details, description and related products
 - **AND** the gift preview and summary appear beside the fields on desktop and after the fields on mobile, with the price per Budsie above the gift total
-- **AND** the product page omits the promotion banner, campaign hero, illustrated story, video, reviews and general FAQ
+- **AND** the product page omits the promotion banner, campaign hero, illustrated story, reviews and general FAQ; the initial gift preview is the only video entry point on this page
 - **AND** the product metadata, canonical URL and structured data describe the voucher
 
 #### Scenario: Product navigation and analytics
@@ -117,7 +118,18 @@ The form SHALL collect a whole number of Budsies from 1 to 5, one nonblank first
 
 ### Requirement: Live invitation preview
 
-The preview SHALL reflect the active children's names, recipient and message as the buyer types, preserve message line breaks, omit an empty message and never show a price. The delivery instructions SHALL name the recipient.
+On desktop and mobile, the wrapped gift in the initial “Gift preview” SHALL open the same video as “How it works” without leaving or submitting the form. The personalized invitation SHALL replace the wrapped gift, reflect the active children's names, recipient and message as the buyer types, preserve message line breaks, omit an empty message and never show a price. The delivery instructions SHALL name the recipient.
+
+#### Scenario: Watch the video from the wrapped gift
+- **GIVEN** the buyer has selected a destination and entered a recipient but the preview still shows “Tap the box to open it”
+- **WHEN** the buyer taps, clicks or uses the keyboard to activate the wrapped gift
+- **THEN** the Character Creator video opens in a dialog over the product page without triggering validation or adding to the cart
+- **AND** closing the dialog stops playback and returns the buyer to the same form with its entries, total and preview intact
+
+#### Scenario: Personalize the preview
+- **WHEN** the buyer enters a child's name, a sender name or a nonblank message
+- **THEN** the live invitation replaces the wrapped gift and its video control
+- **AND** clearing those personalization fields restores the playable wrapped gift
 
 #### Scenario: Buyer revises the invitation
 - **WHEN** the buyer enters two names, changes the recipient and types a two-line message
