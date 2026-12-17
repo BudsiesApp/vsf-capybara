@@ -26,11 +26,6 @@
               <strong>{{ $t('How many little artists?') }}</strong>
               <ACustomProductQuantity v-model="form.quantity" :max="5" />
             </div>
-            <p>
-              <strong>
-                {{ total }} {{ form.quantity === 1 ? $t('per Budsie') : $t('Gift total') }}
-              </strong>
-            </p>
             <p class="_help">
               {{ $t('Each gift includes the Budsies Character Creator and a handmade 16″ Budsie. You can surprise up to five kids in the same family!') }}
             </p>

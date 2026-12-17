@@ -119,7 +119,7 @@ test('matches the landing minimum to the least expensive destination and updates
     await country.locator('.multiselect__option').getByText(destination, { exact: true }).click();
     const value = await page.locator('.unit-price span').last().innerText();
     prices.push(Number(value.replace(/[^\d.]/g, '')));
-    await expect(page.locator('.fields')).toContainText(value);
+    await expect(page.locator('.fields')).not.toContainText(value);
     await expect(page.locator('.summary [aria-live]')).toHaveText(value);
     await expect(page.locator('.fields').getByText('For deliveries outside the US, import fees or VAT may apply.')).toHaveCount(destination === 'United States' ? 0 : 1);
   }

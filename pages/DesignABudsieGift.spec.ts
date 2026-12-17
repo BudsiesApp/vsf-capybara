@@ -215,7 +215,8 @@ it('reserves space for every illustration before it loads', async () => {
 it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
   const { wrapper, form, complete } = setup();
   const expectTotal = (amount: string) => {
-    for (const selector of ['.fields', '.summary', '.sticky']) {
+    expect(wrapper.find('.fields').text()).not.toContain(amount);
+    for (const selector of ['.summary', '.sticky']) {
       expect(wrapper.find(selector).text()).toContain(amount);
     }
   };

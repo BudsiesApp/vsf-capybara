@@ -10,7 +10,7 @@
 
 - [x] 2.1 Resolve option and choice IDs by SKU and compute one localized total from the product price, destination surcharge and quantity. Test changed IDs, labels and prices, all four destinations and a multi-child total.
 - [x] 2.2 Build the shared form and live preview. Test quantity changes from one to five and back, required names, recipient email, message limits and line breaks, empty message removal, recipient instructions and the absence of a preview price or buyer email field.
-- [x] 2.3 Bind the form, summary and mobile sticky action to the same total. Check that changing destination and quantity updates all three and shows the supplied import fees and VAT notice only outside the US.
+- [x] 2.3 Bind the summary and mobile sticky action to the same total. Check that changing destination and quantity updates both and shows the supplied import fees and VAT notice only outside the US.
 - [x] 2.4 Limit the voucher form to Christmas morning and “Pick another date”. Keep the browser default and searchable named zones. Update `DesignABudsieGift.spec.ts` to check the absence of immediate delivery, the Christmas default, the empty required date after the cutoff and choice-specific form text.
 - [x] 2.5 Drive the preset, picker minimum, instructions and validation from the first eligible 07:00 in the recipient's zone, no earlier than December 25, 2026. With a controlled clock test a pre-Christmas date, 06:59 versus 07:00 on December 25 and a later day, and a zone change across the cutoff. Check that expired preset and custom selections mark the delivery field, request a later date and cannot enter the cart on submission.
 
@@ -42,7 +42,7 @@
 ## 6. Form-first product page
 
 - [x] 6.1 Remove the story wrapper, slot, reviews, FAQ, return anchor and campaign-only styles and imports from the product layout. Match the [desktop](mockups/gift.html#product) and [mobile](mockups/gift.html#mobile-product) compact centered title, delivery-aware introduction and clearly marked new-tab “See how it works” link. In `DesignABudsieGift.spec.ts`, verify the destination and target, first form controls and absence of promotional sections, retaining the scheduling and preview checks.
-- [x] 6.2 Keep the preview and summary beside the fields on desktop and below them on mobile. Show the selected destination's “Price per Budsie” row above “Gift total”. Check quantity and destination changes against the fields and sticky total, the non-US notice, email timing and later shipping instructions. Retain the single submission path and existing stock, validation and cart behavior.
+- [x] 6.2 Keep the preview and summary beside the fields on desktop and below them on mobile. Show the selected destination's “Price per Budsie” row above “Gift total”. Check quantity and destination changes against the summary and sticky total, the non-US notice, email timing and later shipping instructions. Retain the single submission path and existing stock, validation and cart behavior.
 - [x] 6.3 In the UI container, run `yarn update-i18n-files` and inspect the translation diff for both pages. Lint changed sources and run the affected landing, product, readiness and voucher tests.
 
 ## 7. Desktop and mobile browser inspection

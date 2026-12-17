@@ -139,7 +139,7 @@ On desktop and mobile, the wrapped gift in the initial “Gift preview” SHALL 
 
 ### Requirement: Destination pricing and import notice
 
-The form SHALL offer United States, United Kingdom, Australia and Other International. The personalization section, summary and mobile sticky bar SHALL share one exact total: (current Magento price including any applicable special price + selected fixed surcharge) × quantity. The form and summary SHALL show the import fees and VAT notice only for destinations outside the US.
+The form SHALL offer United States, United Kingdom, Australia and Other International. The summary and mobile sticky bar SHALL share one exact total: (current Magento price including any applicable special price + selected fixed surcharge) × quantity. No duplicate price SHALL appear beneath the quantity selector. The form and summary SHALL show the import fees and VAT notice only for destinations outside the US.
 
 #### Scenario: Review the purchase before adding it
 - **WHEN** the buyer checks the purchase controls
