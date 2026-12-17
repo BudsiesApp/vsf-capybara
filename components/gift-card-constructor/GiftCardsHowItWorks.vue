@@ -164,51 +164,93 @@ export default defineComponent({
   }
 
   @include for-mobile {
-    padding: 2.5rem var(--spacer-base);
+    padding: 3rem 1rem;
+
+    ._eyebrow {
+      line-height: 1rem;
+    }
 
     ._title {
-      --heading-title-font-size: 1.75rem;
+      --heading-title-font-size: 1.5rem;
+      --heading-title-font-line-height: 2rem;
 
-      margin-bottom: 1.25rem;
+      margin: 0.375rem 0.5rem 2rem;
     }
 
     ._steps {
       grid-template-columns: minmax(0, 1fr);
-      gap: 0.9375rem;
+      gap: 0;
+      max-width: 25rem;
     }
 
     ._step {
-      display: grid;
-      grid-template-columns: 6.5rem minmax(0, 1fr);
-      column-gap: 1rem;
-      align-items: center;
+      position: relative;
+      padding-left: 3.5rem;
+
+      &:not(:last-child) {
+        padding-bottom: 0.75rem;
+
+        ._step-text {
+          min-height: 3lh;
+        }
+
+        &::before {
+          position: absolute;
+          top: 1.25rem;
+          bottom: -1.25rem;
+          left: calc(1.25rem - 1px);
+          width: 2px;
+          background: repeating-linear-gradient(#43c5e4 0 10px, transparent 10px 15px);
+          content: '';
+        }
+      }
     }
 
     ._media {
-      grid-row: 1 / span 2;
+      aspect-ratio: 287 / 200;
+    }
+
+    ._image {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      box-shadow: 0 0.5rem 1rem rgba(0, 26, 46, 0.12);
+    }
+
+    // The three desktop exports have different white margins around the artwork.
+    ._image ::v-deep img {
+      transform: translateY(-2.5%) scale(1.02);
+    }
+
+    ._step:nth-child(2) ._image ::v-deep img {
+      transform: scale(1.25);
+    }
+
+    ._step:nth-child(3) ._image ::v-deep img {
+      transform: translateY(-3%) scale(1.2);
     }
 
     ._number {
-      bottom: 0;
-      left: 0;
-      width: 1.5rem;
-      height: 1.5rem;
-      transform: translate(-50%, 50%);
-      border-width: 0.125rem;
-      font-size: 0.875rem;
+      top: 0;
+      bottom: auto;
+      left: -3.5rem;
+      width: 2.5rem;
+      height: 2.5rem;
+      transform: translate(-0.25rem, -0.25rem);
+      font-size: 1rem;
     }
 
     ._step-title {
       --heading-title-font-size: 1rem;
+      --heading-title-font-line-height: 1.5rem;
 
-      align-self: end;
-      margin: 0;
+      margin-top: 1rem;
     }
 
     ._step-text {
-      align-self: start;
       margin-top: 0.25rem;
       font-size: 0.875rem;
+      line-height: 1.375rem;
     }
   }
 }
