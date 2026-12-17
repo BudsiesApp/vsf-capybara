@@ -257,18 +257,29 @@
                 </div>
               </div>
               <div class="row unit-price">
-                <span>{{ $t('Price per Budsie') }}</span><span>{{ unitPrice }}</span>
+                <span v-if="form.quantity === 1">{{ $t('Handmade Budsie') }}</span>
+                <span v-else>{{ $t('Handmade Budsies') }} ({{ form.quantity }} × {{ basePrice }})</span>
+                <span>{{ prices.budsies }}</span>
+              </div>
+              <div class="row">
+                <span>{{ $t('Digital invitation and Character Creator') }}</span><span>{{ $t('Included') }}</span>
+              </div>
+              <div class="row shipping-price">
+                <span>{{ $t('Shipping') }}</span><span>{{ prices.shipping }}</span>
+              </div>
+              <div class="row coverage-price">
+                <span>{{ form.destination === 'other' ? $t('Rounding') : $t('Tax coverage and rounding') }}</span>
+                <span>{{ prices.coverage }}</span>
               </div>
               <div class="row">
                 <strong>{{ $t('Gift total') }}</strong>
-                <b aria-live="polite">{{ total }}</b>
+                <b aria-live="polite">{{ prices.total }}</b>
               </div>
-              <p>
-                {{
-                  form.destination === 'us'
-                    ? $t('You’ve got it all covered! Shipping and applicable sales taxes are included.')
-                    : $t('Shipping and applicable sales taxes included. Import fees or VAT may apply.')
-                }}
+              <p v-if="form.destination !== 'other'">
+                {{ $t('We calculate the actual tax once the family enters their shipping address. Your gift total stays the same.') }}
+              </p>
+              <p v-if="form.destination !== 'us'">
+                {{ $t('Import fees or VAT may apply.') }}
               </p>
               <p>
                 <strong>
@@ -293,7 +304,7 @@
           <div class="sticky">
             <div>
               {{ $t('Gift total') }}
-              <b>{{ total }}</b>
+              <b>{{ prices.total }}</b>
             </div>
             <SfButton type="submit" class="submit" :disabled="disabled">
               {{ $t('Add to Cart') }}

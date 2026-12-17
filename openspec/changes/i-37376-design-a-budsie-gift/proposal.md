@@ -6,7 +6,7 @@ Buyers need to see that the Design-a-Budsie Gift pays for both a child's creativ
 
 ## What Changes
 
-- Introduce the gift at `/design-a-budsie-gift/` with the Christmas headline, a browsable gallery, gift facts and the lowest complete one-Budsie price. On mobile, give the gallery the full content width even when buyers need to scroll to the offer. Explain destination pricing and link directly to personalization.
+- Introduce the gift at `/design-a-budsie-gift/` with the Christmas headline, a browsable gallery, gift facts and the base price per handmade Budsie. On mobile, give the gallery the full content width even when buyers need to scroll to the offer. Explain that the digital experience is included at no extra cost and itemize shipping and tax coverage during personalization.
 - Put the illustrated “How it works” story, video, reviews for Budsies made from drawings and expandable gift FAQ on the landing page. Repeat the price and personalization link at the end.
 - Deliver the landing page and the purchase form together on desktop and mobile. Open `/p/budsieDigitalGiftVoucher/` directly at the form, retaining the standard product page lifecycle. Let buyers consult the story without losing work.
 - Let buyers play the same video from the wrapped gift in the initial product page preview without leaving the form. Replace the wrapped gift with the live invitation as buyers personalize one gift for up to five children. Show the exact total for their destination and quantity before adding it to the cart.

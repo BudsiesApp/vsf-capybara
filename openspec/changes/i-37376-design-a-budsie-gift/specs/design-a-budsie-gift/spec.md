@@ -30,26 +30,26 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 - **WHEN** the buyer follows either “Personalize Your Gift” link on desktop or mobile
 - **THEN** `/p/budsieDigitalGiftVoucher/` opens directly at personalization
 
-### Requirement: Lowest complete starting price
+### Requirement: Base price and included digital experience
 
-The landing page SHALL show “From” and the current voucher price, including any applicable special price, plus the lowest available destination surcharge for one Budsie, in the active currency. It SHALL show the same starting price by both personalization links and explain that prices vary by destination and include shipping and applicable sales taxes.
+The landing page SHALL show the current voucher base price per handmade Budsie, including any applicable special price, in the active currency at both personalization links. It SHALL explain that the digital invitation and Character Creator are included at no extra cost and that buyers see shipping, tax coverage and the total during personalization.
 
 #### Scenario: Read the price at either action
 - **GIVEN** a current voucher price of $139 and a lowest destination surcharge of $28
 - **WHEN** a buyer sees either offer on desktop or mobile in US dollars
-- **THEN** “From $167.00” appears on one centered line with a smaller “From” and a bold amount
-- **AND** the centered destination explanation and shipping and sales tax inclusion appear directly below the amount, above “Personalize Your Gift”
+- **THEN** “$139.00 per handmade Budsie” appears with a bold amount
+- **AND** the included digital experience and destination explanation appear below the amount, above “Personalize Your Gift”
 
 #### Scenario: The default destination is not the least expensive
 - **GIVEN** a $190 regular price, a current special price of $140 and surcharges of $63 for the UK, $45 for Australia, $28 for Other International and $36 for the US
 - **WHEN** a buyer views the offer in US dollars and proceeds to the form
-- **THEN** both landing page prices read “From $168.00” and the form initially shows $176.00 for one US Budsie
+- **THEN** both landing page prices read “$140.00 per handmade Budsie” and the form initially shows $176.00 for one US Budsie
 - **AND** selecting Other International for one Budsie shows $168.00 on the form
 
 #### Scenario: The lowest surcharge changes
 - **GIVEN** a current voucher price of $140, a US surcharge of $36 and a lowest surcharge of $28 for Other International
 - **WHEN** the catalog changes the US surcharge to $20
-- **THEN** both starting prices become “From $160.00” and the form shows $160.00 for one US Budsie
+- **THEN** both base prices stay at $140.00 and the form shows $160.00 for one US Budsie
 
 ### Requirement: Gift story, reviews and questions
 
@@ -145,18 +145,20 @@ The form SHALL offer United States, United Kingdom, Australia and Other Internat
 
 #### Scenario: Review the purchase before adding it
 - **WHEN** the buyer checks the purchase controls
-- **THEN** the summary shows quantity, destination, price per Budsie for that destination and gift total, with shipping and applicable sales taxes included
+- **THEN** the summary shows quantity, destination, the Budsie subtotal, included digital experience, shipping, tax coverage and rounding, and gift total
+- **AND** it explains that actual tax depends on the later shipping address. Other International shows rounding alone because its tax allowance is zero
 - **AND** the form explains that the grown-up receives the scheduled email and supplies the shipping address later, and that production and shipping follow approval
 
 #### Scenario: Change quantity and destination
 - **GIVEN** a base price of $139 and surcharges of $36 for the US and $62 for the UK
 - **WHEN** the buyer changes from one US Budsie to two UK Budsies
 - **THEN** every displayed total changes from $175 to $402 and the import notice appears
+- **AND** the breakdown changes from $139 + $15.95 shipping + $20.05 tax coverage and rounding to $278 + $55.90 shipping + $68.10 tax coverage and rounding
 - **AND** changing back to the US removes the notice and shows $350
 
 #### Scenario: Magento price update
 - **WHEN** the storefront receives a revised base price or destination surcharge from Magento
-- **THEN** the landing page starting price and product page totals use the revised amounts without a storefront release
+- **THEN** both landing offers reflect the current base price and the product page total also reflects the selected surcharge without a storefront release
 
 ### Requirement: Gift email delivery in the recipient's time zone
 

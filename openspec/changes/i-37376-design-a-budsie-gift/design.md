@@ -28,7 +28,7 @@ Put the product name in a standalone green Christmas header with lights, gift, t
 
 Use local gaps rather than adding margins from adjacent components: on desktop, 12 px between facts, 32 px between facts and the first offer, 20 px between the price block, action and rating, and 64 px before “How it works”. On mobile use 8, 24, 16 and 40 px respectively. Apply the same 20 px desktop / 16 px mobile internal gap to both offers. Treat the gallery image and thumbnail strip as one group.
 
-Use the same centered price block above both full-width personalization links. Keep the smaller “From” and bold, larger formatted amount together on one non-wrapping line. Put the destination explanation and shipping and applicable sales tax inclusion underneath, separated from the amount by 4 px. The price and its explanation count as one item when spacing the link and rating. Repeat the price block and link in the closing panel after the FAQ.
+Use the same centered price block above both full-width personalization links. Label the bold catalog price “per handmade Budsie”. Explain that the invitation and Character Creator are included at no extra cost and that personalization shows shipping, tax coverage and the total. The price and its explanation count as one item when spacing the link and rating. Repeat the price block and link in the closing panel after the FAQ.
 
 Move the Christmas headline and gift facts out of the `GiftStory.vue` wrapper into the offer. Drop the form slot. Keep `GiftStory` for the four illustrated sections and `GiftVideo` with its existing asset URL resolver. Give the story heading a stable `how-it-works` target in the server HTML, allowing for the site header. Keep the Christmas example while clarifying that the buyer schedules the email and production follows approval.
 
@@ -46,7 +46,7 @@ Keep `useStoryblokReadinessTracker` as the sole page-ready emitter. For the vouc
 
 ### Keep the form mounted while the buyer reads the story
 
-Start `DesignABudsieGift.vue` with a compact centered “Personalize Your Design-a-Budsie Gift” H1, the delivery-aware introduction and “See how it works” directly above the quantity and name fields. Keep the preview and summary in a right column on desktop and below the fields on mobile. Show “Price per Budsie” in its own row before the larger “Gift total”.
+Start `DesignABudsieGift.vue` with a compact centered “Personalize Your Design-a-Budsie Gift” H1, the delivery-aware introduction and “See how it works” directly above the quantity and name fields. Keep the preview and summary in a right column on desktop and below the fields on mobile. Itemize the gift before the larger “Gift total”.
 
 Use a normal localized link to `/design-a-budsie-gift/#how-it-works` with `target="_blank"`, `rel="noopener"` and a visible new-tab cue. The router already scrolls to hash targets. The original tab keeps `useGift` and its reactive fields alive, including partial input. Same-tab navigation would unmount the form and require retaining children's names and recipient details elsewhere.
 
@@ -60,7 +60,7 @@ Share one Vue 2.7 composable across the responsive sections. Start with one Buds
 
 Extract the calculation in `use-gift.ts` into shared theme pricing logic, independent of form state. Read the voucher's base-currency price from `PRODUCT_PRICE_DICTIONARY` by product ID and apply `PriceHelper.getFinalPrice`. Add the numeric fixed surcharge from `gift-voucher-destination` to get the complete unit price. Multiply by quantity before applying the active exchange rate and formatting to two decimals. Calculate totals from unrounded amounts, never from a formatted unit price.
 
-The landing page uses quantity one and the minimum numeric surcharge across the same `us`, `gb`, `au` and `other` choices offered by the form. Reuse the result at both links with a translated “From” label. Do not assume the first option, US default or bare voucher price is the minimum. The form keeps the selected destination; the summary shows its unit price and shares one exact total with the sticky action. No duplicate price appears beneath the quantity selector. The cart and checkout use their existing server line totals, including any discounts. The theme never supplies a price override.
+Both offers show the base price before the destination surcharge. For the summary, use the Magento GiftVoucher pricing schedule ($15.95 US or $27.95 international shipping per gift). Keep those display rates in sync with the schedule. Subtract the converted, rounded Budsie and shipping subtotals from the converted total to show tax coverage and rounding. Other International has no tax allowance, so label the remainder rounding only. Actual tax depends on the address supplied later. The summary and sticky action share one exact total. No duplicate price appears beneath the quantity selector. The cart and checkout use their existing server line totals, including any discounts. The theme never supplies a price override.
 
 Match `custom_options` and their `values` by SKU, not editable titles, positions or database IDs. Resolve `option_id` and the selected `option_type_id` at runtime. The following suffixes all use the `gift-voucher-` prefix:
 

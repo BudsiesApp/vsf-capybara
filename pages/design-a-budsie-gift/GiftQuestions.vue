@@ -30,7 +30,7 @@ export default defineComponent({
       return [
         [
           this.$t('What’s included in a Design-a-Budsie Gift?'),
-          this.$t('The whole Budsies Character Creator Experience, from the first idea to the final hug! Your little artist gets to invent and illustrate a character, follow along as we bring it to life, and receive a handmade 16″ Budsie. Shipping and applicable sales taxes are included.')
+          this.$t('Your little artist gets to invent and illustrate a character, follow along as we bring it to life, and receive a handmade 16″ Budsie. The digital invitation and Budsies Character Creator are included at no extra cost.')
         ],
         [
           this.$t('When is the invitation sent?'),
@@ -70,7 +70,7 @@ export default defineComponent({
         ],
         [
           this.$t('Will the family pay anything?'),
-          this.$t('Shipping and applicable sales taxes are included. Additional import fees or VAT may apply outside the US.')
+          this.$t('You prepay for the Budsie, shipping and applicable tax coverage when you buy the gift. You’ll see the breakdown during personalization. Import fees or VAT may apply outside the US.')
         ],
         [
           this.$t('How can we follow our Budsie?'),

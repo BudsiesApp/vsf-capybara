@@ -16,7 +16,7 @@
           <li>{{ $t('Guided character creation and drawing with the Budsies Character Creator') }}</li>
           <li>{{ $t('A real Budsie handmade from their design, prepaid and shipped to their home') }}</li>
         </ul>
-        <GiftOffer :price="minimum">
+        <GiftOffer :price="basePrice">
           <div class="rating">
             <ProductReviews :item="rating" /><a href="#reviews">{{ $t('Reviews for Budsies made from drawings') }}</a>
           </div>
@@ -32,7 +32,7 @@
       </section>
       <GiftQuestions :production-weeks="productionWeeks" />
       <div class="closing">
-        <GiftOffer :price="minimum" />
+        <GiftOffer :price="basePrice" />
       </div>
     </div>
   </main>
@@ -64,13 +64,13 @@ export default defineComponent({
   setup () {
     const store = useStore();
     const products = computed(() => store.getters['product/getProductBySkuDictionary']);
-    const { minimum } = useGiftPrice(() => products.value?.[VOUCHER_SKU]);
+    const { basePrice } = useGiftPrice(() => products.value?.[VOUCHER_SKU]);
     const productionWeeks = computed(() => {
       const days = products.value?.[giftBudsieSku]?.turnaround_time;
       return days > 0 ? Math.ceil(days / 7) : null;
     });
     onMounted(emitPageRenderedEvent);
-    return { minimum, productionWeeks, rating: { widget: ProductReviewsWidget.PRODUCT_DETAIL_RATING, product_id: '11' }, reviews: { widget: ProductReviewsWidget.PRODUCT_REVIEWS, product_id: '11' } };
+    return { basePrice, productionWeeks, rating: { widget: ProductReviewsWidget.PRODUCT_DETAIL_RATING, product_id: '11' }, reviews: { widget: ProductReviewsWidget.PRODUCT_REVIEWS, product_id: '11' } };
   },
   computed: {
     images () {

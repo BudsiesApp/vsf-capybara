@@ -1,4 +1,5 @@
 import { computed } from 'vue';
+import round from 'lodash-es/round';
 import { useStore } from '@vue-storefront/core/application-services';
 import { PRODUCT_PRICE_DICTIONARY } from '@vue-storefront/core/modules/catalog';
 import type Product from '@vue-storefront/core/modules/catalog/types/Product';
@@ -11,17 +12,26 @@ export const destinations = ['us', 'gb', 'au', 'other'];
 export function useGiftPrice (product: () => Product) {
   const store = useStore();
   const base = computed(() => product() && PriceHelper.getFinalPrice(store.getters[PRODUCT_PRICE_DICTIONARY][product().id]));
-  function amount (surcharge: number, quantity = 1) {
-    const converted = (base.value + surcharge) * quantity * store.getters[GET_CURRENCY_EXCHANGE_RATE];
-    return store.getters[GET_ACTIVE_CURRENCY].symbol + converted.toLocaleString('en-US', {
+  function convert (amount: number) {
+    return round(amount * store.getters[GET_CURRENCY_EXCHANGE_RATE], 2);
+  }
+  function format (amount: number) {
+    return store.getters[GET_ACTIVE_CURRENCY].symbol + amount.toLocaleString('en-US', {
       minimumFractionDigits: 2, maximumFractionDigits: 2
     });
   }
-  function price (destination: string, quantity = 1) {
-    return amount(Number(voucherChoice(product(), 'destination', destination).price), quantity);
+  const basePrice = computed(() => product() && format(convert(base.value)));
+
+  function breakdown (destination: string, quantity: number) {
+    const surcharge = Number(voucherChoice(product(), 'destination', destination).price);
+    // Magento GiftVoucher bundles these shipping rates, tax coverage and rounding into one fixed option.
+    const shippingRate = destination === 'us' ? 15.95 : 27.95;
+    const total = convert((base.value + surcharge) * quantity);
+    const budsies = convert(base.value * quantity);
+    const shipping = convert(shippingRate * quantity);
+    // Allocate currency rounding to the final line so the displayed rows add up to the catalog total.
+    const coverage = round(total - budsies - shipping, 2);
+    return { budsies: format(budsies), shipping: format(shipping), coverage: format(coverage), total: format(total) };
   }
-  const minimum = computed(() => product() && amount(Math.min(...destinations.map(destination =>
-    Number(voucherChoice(product(), 'destination', destination).price)
-  ))));
-  return { price, minimum };
+  return { basePrice, breakdown };
 }

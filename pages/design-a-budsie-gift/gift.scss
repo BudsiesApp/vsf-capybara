@@ -190,6 +190,10 @@ form p {
   }
   .row {
     margin-top: 14px;
+    > :last-child {
+      white-space: nowrap;
+      text-align: right;
+    }
   }
   .instructions {
     margin-bottom: 0;

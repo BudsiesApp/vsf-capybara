@@ -133,11 +133,15 @@ it('shows both offers and the drawing-based reviews on the landing page', async 
     mocks: { $t: (key, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]) }
   });
   expect(landing.findAll('.offer')).toHaveLength(2);
-  expect(landing.findAll('.amount').wrappers.map(element => element.text())).toEqual(['From $168.00', 'From $168.00']);
+  for (const offer of landing.findAll('.offer').wrappers) {
+    expect(offer.find('.amount strong').text()).toBe('$140.00');
+    expect(offer.text()).toContain('included at no extra cost');
+  }
   const us = product.custom_options.find(option => option.sku === 'gift-voucher-destination').values.find(value => value.sku === 'gift-voucher-us');
   us.price = 20;
   await Vue.nextTick();
-  expect(landing.findAll('.amount').wrappers.map(element => element.text())).toEqual(['From $160.00', 'From $160.00']);
+  expect(landing.findAll('.amount strong').wrappers.map(element => element.text())).toEqual(['$140.00', '$140.00']);
+  expect(form.find('.coverage-price').text()).toContain('$4.05');
   expect(form.find('.summary').text()).toContain('$160.00');
   expect(landing.findAllComponents({ name: 'StoryblokProductReviews' }).wrappers.map(widget => widget.props('item'))).toEqual([
     { widget: 'product_detail_rating', product_id: '11' }, { widget: 'product_reviews', product_id: '11' }
@@ -214,6 +218,19 @@ it('reserves space for every illustration before it loads', async () => {
   wrapper.destroy();
 });
 
+it('allocates conversion rounding to coverage and leaves the converted total intact', async () => {
+  const { wrapper, store, form } = setup();
+  store.getters.rate = 0.904;
+  store.getters.currency.symbol = '€';
+  form.destination = 'gb';
+  await Vue.nextTick();
+  expect(wrapper.find('.unit-price').text()).toContain('€126.56');
+  expect(wrapper.find('.shipping-price').text()).toContain('€25.27');
+  expect(wrapper.find('.coverage-price').text()).toContain('€31.68');
+  expect(wrapper.find('.sticky b').text()).toBe('€183.51');
+  wrapper.destroy();
+});
+
 it('uses one catalog total across all actions, limits names and keeps the preview free of prices', async () => {
   const { wrapper, form, complete } = setup();
   const expectTotal = (amount: string) => {
@@ -227,6 +244,10 @@ it('uses one catalog total across all actions, limits names and keeps the previe
     form.destination = destination;
     await Vue.nextTick();
     expectTotal(`$${total}.00`);
+    expect(wrapper.find('.unit-price').text()).toContain('$140.00');
+    expect(wrapper.find('.shipping-price').text()).toContain(destination === 'us' ? '$15.95' : '$27.95');
+    expect(wrapper.find('.coverage-price').text()).toContain(({ us: '$20.05', gb: '$35.05', au: '$17.05', other: '$0.05' })[destination]);
+    expect(wrapper.find('.coverage-price').text().includes('Tax coverage')).toBe(destination !== 'other');
     expect(wrapper.find('.fields').text().includes('VAT')).toBe(destination !== 'us');
     expect(wrapper.find('.summary').text().includes('VAT')).toBe(destination !== 'us');
   }
@@ -243,6 +264,9 @@ it('uses one catalog total across all actions, limits names and keeps the previe
   expect(wrapper.find('.message').element.textContent).toBe('One\nTwo');
   expect(wrapper.find('.instructions').text()).toContain('Sam');
   expectTotal('$406.00');
+  expect(wrapper.find('.unit-price').text()).toContain('$280.00');
+  expect(wrapper.find('.shipping-price').text()).toContain('$55.90');
+  expect(wrapper.find('.coverage-price').text()).toContain('$70.10');
   form.message = '';
   await Vue.nextTick();
   expect(wrapper.find('.message').exists()).toBe(false);

@@ -145,7 +145,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   });
 }
 
-test('matches the landing minimum to the least expensive destination and updates totals', async ({ page }) => {
+test('keeps the landing base price and itemizes the destination charges', async ({ page }) => {
   await page.goto('/design-a-budsie-gift/');
   const startingPrice = await page.locator('.offer .amount strong').first().innerText();
   await page.getByRole('link', { name: 'Personalize Your Gift' }).first().click();
@@ -155,12 +155,14 @@ test('matches the landing minimum to the least expensive destination and updates
     await country.click();
     await country.locator('.multiselect__option').getByText(destination, { exact: true }).click();
     const value = await page.locator('.unit-price span').last().innerText();
-    prices.push(Number(value.replace(/[^\d.]/g, '')));
+    expect(value).toBe(startingPrice);
+    const rows = await page.locator('.summary .row > span:last-child').allInnerTexts();
+    const subtotal = rows.filter(text => text.includes('$')).reduce((sum, text) => sum + Number(text.replace(/[^\d.]/g, '')), 0);
+    prices.push(subtotal);
     await expect(page.locator('.fields')).not.toContainText(value);
-    await expect(page.locator('.summary [aria-live]')).toHaveText(value);
+    await expect(page.locator('.summary [aria-live]')).toHaveText(`$${subtotal.toFixed(2)}`);
     await expect(page.locator('.fields').getByText('For deliveries outside the US, import fees or VAT may apply.')).toHaveCount(destination === 'United States' ? 0 : 1);
   }
-  expect(Math.min(...prices)).toBe(Number(startingPrice.replace(/[^\d.]/g, '')));
   await page.getByRole('button', { name: /Increase quantity/ }).click();
   const expected = `$${(prices[3] * 2).toFixed(2)}`;
   await expect(page.locator('.summary [aria-live]')).toHaveText(expected);

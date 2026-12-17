@@ -42,9 +42,8 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
     const active = form.children.slice(0, form.quantity).map(name => name.trim()).filter(Boolean);
     return active.length > 1 ? `${active.slice(0, -1).join(', ')} & ${active[active.length - 1]}` : active[0];
   });
-  const { price } = useGiftPrice(() => props.product);
-  const unitPrice = computed(() => price(form.destination));
-  const total = computed(() => price(form.destination, form.quantity));
+  const { basePrice, breakdown } = useGiftPrice(() => props.product);
+  const prices = computed(() => breakdown(form.destination, form.quantity));
   const zones = ref<string[]>([]);
   const recipientZone = computed(() => {
     const zone = canonicalTimezone(form.zone.trim());
@@ -138,8 +137,8 @@ export function useGift (props: { product: Product, stock: GiftStock }) {
   return {
     form,
     names,
-    unitPrice,
-    total,
+    basePrice,
+    prices,
     zones,
     minimumDate,
     christmas,
