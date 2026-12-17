@@ -34,13 +34,20 @@ export function useConstructorSummary (state: {
       ...(upgradesEnabled.value && item.value.upgrades.length
         ? [{ key: 'upgrades', label: upgradeName.value, detail: '', amount: formatDisplay(upgradesPrice.value * quantity.value) }]
         : []),
-      ...(ratesStatus.value === 'ready' || ratesStatus.value === 'loading' ? [{
-        key: 'shipping',
-        label: translate('Shipping & taxes · {country}', { country: selectedStateName.value || country.value }),
-        amount: valuation.value ? formatDisplay((valuation.value.shippingCents + valuation.value.taxCents) / 100) : '—',
-        detail: ''
-      },
-      ...(valuation.value?.roundingCents ? [{ key: 'rounding', label: translate('Rounded up to the nearest $5'), amount: formatDisplay(valuation.value.roundingCents / 100), detail: '' }] : [])] : [])
+      ...(ratesStatus.value === 'ready' || ratesStatus.value === 'loading' ? [
+        {
+          key: 'shipping',
+          label: translate('Shipping · {country}', { country: selectedStateName.value || country.value }),
+          amount: valuation.value ? formatDisplay(valuation.value.shippingCents / 100) : '—',
+          detail: ''
+        },
+        {
+          key: 'taxes',
+          label: translate('Estimated taxes · {country}', { country: selectedStateName.value || country.value }),
+          amount: valuation.value ? formatDisplay(valuation.value.taxCents / 100) : '—',
+          detail: ''
+        }
+      ] : [])
     ];
   });
 }

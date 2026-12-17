@@ -57,7 +57,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     Vue.set(entries, 'simplePetsiesHuggables:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'product', 'huggables');
-    expect(summaryAmounts(wrapper)).toEqual(['€111.76', '€19.81', '€1.73', '€133.30']);
+    expect(summaryAmounts(wrapper)).toEqual(['€111.76', '€5.98', '€13.84', '€133.30']);
     expect(wrapper.find('._shipping').text()).toContain('€19.81');
     expect(wrapper.text()).not.toContain('balance covers');
     expect((wrapper.vm as any).amount).toBe(15500);
@@ -77,7 +77,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const loaded = entries['simpleForeversDog_small:US'];
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 10, shippingTaxRate: 0 } });
     const wrapper = await renderPage();
-    expect(summaryAmounts(wrapper)).toEqual(['€118.18', '€25.38', '€0.98', '€144.53']);
+    expect(summaryAmounts(wrapper)).toEqual(['€118.18', '€13.56', '€11.82', '€144.53']);
     expect((wrapper.vm as any).amount).toBe(17000);
     mockGetters['currency/getCurrencyExchangeRate'] = 0.86;
     await Vue.nextTick();
@@ -85,15 +85,17 @@ describe('Gift card constructor page: valuation and currency', () => {
     wrapper.destroy();
   });
 
-  it('keeps the combined shipping line but hides zero rounding', async () => {
+  it('lists shipping and estimated taxes as separate rows without a rounding row', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleForeversDog_small:US'];
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: 1600 } } });
     const wrapper = await renderPage();
     const summary = wrapper.find('.constructor-summary');
-    expect(summary.text()).toContain('Shipping & taxes');
+    expect(summary.text()).toContain('Shipping · US');
+    expect(summary.text()).toContain('Estimated taxes · US');
     expect(summary.text()).toContain('$16.00');
     expect(summary.text()).not.toContain('Rounded up to the nearest $5');
+    expect(summary.text()).not.toContain('Shipping & taxes');
     expect(summary.text()).toContain('$155.00');
     wrapper.destroy();
   });
@@ -109,7 +111,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(wrapper.findComponent({ name: 'ConstructorUpgrades' }).text()).toContain('+ €59.35');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
-    expect(summaryAmounts(wrapper)).toEqual(['€239.08', '€118.70', '€19.69', '€0.93', '€378.40']);
+    expect(summaryAmounts(wrapper)).toEqual(['€239.08', '€118.70', '€19.69', '€0.00', '€378.40']);
     wrapper.destroy();
   });
 
@@ -122,7 +124,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'product', 'huggables');
     const rows = () => wrapper.find('.constructor-summary').findAll('._row');
-    expect(summaryAmounts(wrapper)).toEqual(['€111.89', '€19.84', '€1.73', '€133.45']);
+    expect(summaryAmounts(wrapper)).toEqual(['€111.89', '€5.98', '€13.85', '€133.45']);
     mockGetters['currency/getCurrencyExchangeRate'] = 0.86134;
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(rows().at(0).find('._row-price').text()).toBe('€223.86');
@@ -176,9 +178,9 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(upgradesSwitch().text()).not.toContain('each');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(upgradesSwitch().text()).toContain('+ $69.00 each');
-    expect(summaryAmounts(wrapper)).toEqual(['$278.00', '$22.90', '$4.10', '$305.00']);
+    expect(summaryAmounts(wrapper)).toEqual(['$278.00', '$22.90', '$0.00', '$305.00']);
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
-    expect(summaryAmounts(wrapper)).toEqual(['$278.00', '$138.00', '$22.90', '$1.10', '$440.00']);
+    expect(summaryAmounts(wrapper)).toEqual(['$278.00', '$138.00', '$22.90', '$0.00', '$440.00']);
     for (let count = 0; count < 5; count++) {
       await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     }
@@ -199,8 +201,8 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(wrapper.find('._heading').text()).toContain('Build your gift card');
     expect(rows()).toEqual([
       ['Forevers 10"', '$139.00'],
-      ['Shipping & taxes · US', '$15.95'],
-      ['Rounded up to the nearest $5', '$0.05']
+      ['Shipping · US', '$15.95'],
+      ['Estimated taxes · US', '$0.00']
     ]);
     expect(summary().find('del').exists()).toBe(false);
     expect(summary().find('.-total').exists()).toBe(false);
@@ -215,12 +217,13 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(rows()).toEqual([
       ['2 × Forevers 10" $139.00 each', '$278.00'],
       ['Sneak Peek + Design Guarantee', '$138.00'],
-      ['Shipping & taxes · US', '$22.90'],
-      ['Rounded up to the nearest $5', '$1.10']
+      ['Shipping · US', '$22.90'],
+      ['Estimated taxes · US', '$0.00']
     ]);
     expect(summary().find('._value-amount').text()).toBe('$440.00');
     await selectValue(wrapper, 'constructor-country', 'CA');
-    expect(rows()[2][0]).toBe('Shipping & taxes · CA');
+    expect(rows()[2][0]).toBe('Shipping · CA');
+    expect(rows()[3][0]).toBe('Estimated taxes · CA');
     await chooseRadio(wrapper, 'product', 'forevers_10');
     await wrapper.find('[data-next]').trigger('click');
     expect(wrapper.find('._heading').text()).toContain('Personalize & send');
