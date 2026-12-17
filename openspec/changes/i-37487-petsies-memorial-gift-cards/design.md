@@ -2,7 +2,7 @@
 
 ## Context
 
-`GiftCardConstructor.vue` binds the selection model to `ConstructorSelection` and uses `useConstructor` for value, designs and both submit actions. `ConstructorUpgrades` already counts selected eligible preferences and derives its shortcut state. The app supplies catalog options, the adapted image flag and the cart contract.
+`GiftCardConstructor.vue` binds the selection model to `ConstructorSelection` and uses `useConstructor` for value, designs and both submit actions. `ConstructorUpgrades` already counts selected eligible preferences and derives its shortcut state. The app supplies catalog options, the adapted image flag and the cart contract. See the [approved storefront mockup](mockups/memorial-gift-card-page.html) for the question, upgrade rows and design picker. Its review controls, sample prices and starting example are illustrative; keep the constructor's catalog values and default product.
 
 ## Goals / Non-Goals
 
@@ -10,13 +10,18 @@ Keep one answer through changes of amount path, product and step. Offer suggesti
 
 ## Decisions
 
-### Ask once in Build your gift
+### Ask once before either path
 
-Use a page-local `unanswered` initial value with `yes` and `no` as the two radio values. Bind it through the page's selection model, with the question as the accessible group label. Place it after the product grid and before upgrades, outside quantity, shipping and upgrade visibility conditions. Use the existing theme radio treatment, focus styles and translations. Show the approved line alongside the question after Yes, including on amount paths, so the upgrade panel itself stays absent when there are no options. Keep the existing estimate and full-balance explanation in `use-constructor-copy` and the upgrade introduction.
+Make the question the first block in `ConstructorSelection`, immediately above “Already have a budget in mind?”. It stays in one place outside all amount, product and upgrade conditions. Bind the page-local `unanswered` initial value through the selection model. Use two native radios with values `yes` and `no`, grouped under the translated question as their accessible label. Style the labels like the amount buttons with a visible selected state and keyboard focus ring. Keep the existing estimate and full-balance explanation in `use-constructor-copy` and the existing upgrade introduction. Do not insert any copy when Yes is selected.
 
 ### Eligibility does not select anything
 
-Use the app's catalog adapter with memorial options enabled only for Yes on a calculated gift. Give each keepsake a translated gift description and use the same price and image mapping as other upgrades. Continue deriving `eligible` from the current product and `active` from `eligible` plus `preferences`. Keep `eligible` empty for amounts. `ConstructorUpgrades` receives the eligible list and full set price; valuation, recap and submitted codes use `active` only. Keep the existing weighted shipping test on the active SKU.
+Use the app's catalog adapter with memorial options enabled only for Yes on a calculated gift. Render one list in `ConstructorUpgrades` with the usual row layout, price and image mapping. Append Memory Pocket then Heartbeat Sound Insert on Forevers; Huggables appends only Heartbeat Sound Insert after Sneak Peek and Weighted Plush. Use these translated row descriptions without a new heading or introductory line:
+
+- Memory Pocket: “A zippered pocket sewn into their plush, to keep a little keepsake close.”
+- Heartbeat Sound Insert: “A heart-shaped sound insert that gives their plush a heartbeat.”
+
+Continue deriving `eligible` from the current product and `active` from `eligible` plus `preferences`. Keep `eligible` empty for amounts. `ConstructorUpgrades` receives the eligible list and full set price; valuation, recap and submitted codes use `active` only. Keep the existing weighted shipping test on the active SKU.
 
 Apply the answer change in one selection update. On No remove only memorial preferences, including ones hidden by another product or amount. Never write selections on Yes. This preserves ordinary preferences, prevents Yes → No → Yes from silently adding cost and lets the shortcut become unchecked when new options appear. A separate remembered “all” state would instead opt the buyer into newly revealed charges. Turning the shortcut off still clears all preferences as in #37479.
 

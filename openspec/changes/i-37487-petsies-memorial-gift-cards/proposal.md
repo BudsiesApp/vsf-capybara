@@ -6,8 +6,8 @@ Someone buying a Petsies gift card after a pet loss may want help choosing keeps
 
 ## What Changes
 
-- Ask one optional Yes/No question in Build your gift, including for buyers choosing an amount.
-- After Yes, offer the product's memorial upgrades individually and in “Add our most popular upgrades”. The buyer decides whether to add any cost.
+- Ask one optional Yes/No question first, above “Already have a budget in mind?”, for every amount and product path.
+- After Yes, append eligible keepsakes to the existing upgrade list, switched off. Include them in “Add our most popular upgrades” without adding a separate introduction or changing the estimate just for answering.
 - Show marked designs first after Yes and preserve the current design. Send each card's answer with the gift.
 
 ## Capabilities

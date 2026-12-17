@@ -8,7 +8,7 @@ Let Petsies buyers request memorial gift suggestions while keeping control of th
 
 ### Requirement: Optional memorial question for every gift
 
-Build your gift SHALL ask “Is this gift for someone who has lost a pet?” after product selection and before the upgrades on desktop and mobile. “Yes” and “No” SHALL be mutually exclusive, keyboard accessible and initially unselected. The question SHALL stay available for calculated, preset and custom amounts and SHALL never be required to continue or purchase.
+The first question in step 1 SHALL be “Is this gift for someone who has lost a pet?” above “Already have a budget in mind?” on desktop and mobile. “Yes” and “No” SHALL be mutually exclusive, keyboard accessible, styled like the amount buttons and initially unselected. The question SHALL appear once in the same position for every product, preset and custom amount. No answer SHALL be required to continue or purchase.
 
 #### Scenario: Skip the question
 - **WHEN** a buyer proceeds without answering on any amount path
@@ -17,13 +17,19 @@ Build your gift SHALL ask “Is this gift for someone who has lost a pet?” aft
 
 #### Scenario: Answer on one path and buy on another
 - **WHEN** a buyer answers Yes, changes product or amount path, or uses Back or Edit from personalization
-- **THEN** Yes stays selected and “These keepsake upgrades are popular for memorial gifts.” appears by the question
-- **AND** the buyer can change to No, which removes the line; there is no separate clear control
+- **THEN** the question stays first with Yes selected, including for products without memorial upgrades
+- **AND** the buyer can change to No; there is no separate clear control or extra line after Yes
 - **AND** either submit action sends the latest answer as `yes` or `no` even if there are no selected upgrades
 
 ### Requirement: Memorial suggestions are optional estimate inputs
 
-Only a calculated gift with Yes SHALL offer eligible memorial upgrades. Each SHALL use the regular individual switch, image, price and description treatment. Answering Yes SHALL never select an upgrade or change the estimate by itself. The page SHALL explain that upgrades help estimate the gift and the recipient can use the full balance on any product.
+Only a calculated gift with Yes SHALL append eligible memorial upgrades to the existing list, with the same switch, image, price and description treatment and no separate section, heading or introduction. Buyers SHALL be able to combine them freely with each other and regular upgrades. Answering Yes SHALL never select an upgrade or change the estimate by itself. The page SHALL explain that upgrades help estimate the gift and the recipient can use the full balance on any product.
+
+#### Scenario: Append only the current product's keepsakes
+- **WHEN** a buyer answers Yes and browses the eligible products
+- **THEN** every Forevers size ends with Weighted Plush, Memory Pocket, then Heartbeat Sound Insert, following the regular Sneak Peek and any eligible Toe Beans
+- **AND** Huggables lists exactly Sneak Peek, Weighted Plush, Heartbeat Sound Insert in that order
+- **AND** with No or no answer the same products show only their regular rows
 
 #### Scenario: Offer keepsakes when the regular set is already on
 - **GIVEN** a Forevers buyer enabled “Add our most popular upgrades” before answering
@@ -43,7 +49,7 @@ Only a calculated gift with Yes SHALL offer eligible memorial upgrades. Each SHA
 
 #### Scenario: No eligible keepsakes or a chosen amount
 - **WHEN** the buyer answers Yes for Golf Head Covers, a product without upgrades, a preset or Other amount
-- **THEN** no empty memorial upgrade group appears and existing regular controls remain applicable only to product gifts
+- **THEN** the question remains visible, Golf Head Covers keeps just Sneak Peek and no upgrade controls appear for a product without upgrades or a chosen amount
 - **AND** a preset or valid custom amount stays exact with no upgrades or builder choices whatever the answer
 
 ### Requirement: Memorial designs first without a selection change
