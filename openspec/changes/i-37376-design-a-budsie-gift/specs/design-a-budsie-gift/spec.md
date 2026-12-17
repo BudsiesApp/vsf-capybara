@@ -12,7 +12,7 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 
 #### Scenario: Explore the offer on desktop
 - **WHEN** a buyer opens the landing page directly
-- **THEN** the server renders the Christmas headline, gift facts, starting price and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
+- **THEN** the server renders the Christmas headline, gift facts, US gift total and a prominent “Personalize Your Gift” link to the right of the gallery, following `/budsies-services/`
 - **AND** a standalone green header shows the product name centered among the Christmas lights, gift, tree and snowflakes, followed by 32 px of white space above the offer
 - **AND** the gallery opens on a child with the original drawing and finished Budsie, with thumbnails for browsing the gift experience
 - **AND** the headline and facts have 24 px between them; facts and the first offer have 32 px between them, with 12 px between facts and 20 px between each offer's price block and action, and between the first action and rating
@@ -30,26 +30,26 @@ Budsies.com SHALL introduce the Design-a-Budsie Gift at `/design-a-budsie-gift/`
 - **WHEN** the buyer follows either “Personalize Your Gift” link on desktop or mobile
 - **THEN** `/p/budsieDigitalGiftVoucher/` opens directly at personalization
 
-### Requirement: Base price and included digital experience
+### Requirement: Full gift price and recipient coverage
 
-The landing page SHALL show the current voucher base price per handmade Budsie, including any applicable special price, in the active currency at both personalization links. It SHALL explain that the digital invitation and Character Creator are included at no extra cost and that buyers see shipping, tax coverage and the total during personalization.
+The landing page SHALL show the full total for one gift with US delivery and the current base price of the handmade Budsie, including any applicable special price, in the active currency at both personalization links. It SHALL explain that the gift covers shipping and applicable sales tax on the finished Budsie for the recipient, that the digital invitation and Character Creator are included at no extra cost, and that international totals appear during personalization.
 
 #### Scenario: Read the price at either action
-- **GIVEN** a current voucher price of $139 and a lowest destination surcharge of $28
+- **GIVEN** a current voucher price of $139 and a US surcharge of $36
 - **WHEN** a buyer sees either offer on desktop or mobile in US dollars
-- **THEN** “$139.00 per handmade Budsie” appears with a bold amount
+- **THEN** the buyer sees a bold “$175.00” labeled “total for US delivery” and “Handmade Budsie: $139.00” below it
 - **AND** the included digital experience and destination explanation appear below the amount, above “Personalize Your Gift”
 
 #### Scenario: The default destination is not the least expensive
 - **GIVEN** a $190 regular price, a current special price of $140 and surcharges of $63 for the UK, $45 for Australia, $28 for Other International and $36 for the US
 - **WHEN** a buyer views the offer in US dollars and proceeds to the form
-- **THEN** both landing page prices read “$140.00 per handmade Budsie” and the form initially shows $176.00 for one US Budsie
+- **THEN** both landing offers and the form show $176.00 for one US Budsie, including the $140.00 base price
 - **AND** selecting Other International for one Budsie shows $168.00 on the form
 
-#### Scenario: The lowest surcharge changes
-- **GIVEN** a current voucher price of $140, a US surcharge of $36 and a lowest surcharge of $28 for Other International
+#### Scenario: The US surcharge changes
+- **GIVEN** a current voucher price of $140 and a US surcharge of $36
 - **WHEN** the catalog changes the US surcharge to $20
-- **THEN** both base prices stay at $140.00 and the form shows $160.00 for one US Budsie
+- **THEN** both landing offers and the form show a $160.00 US total and the base price stays at $140.00
 
 ### Requirement: Gift story, reviews and questions
 
@@ -158,7 +158,7 @@ The form SHALL offer United States, United Kingdom, Australia and Other Internat
 
 #### Scenario: Magento price update
 - **WHEN** the storefront receives a revised base price or destination surcharge from Magento
-- **THEN** both landing offers reflect the current base price and the product page total also reflects the selected surcharge without a storefront release
+- **THEN** both landing offers reflect the current base price plus the US surcharge and the product page total reflects the selected surcharge without a storefront release
 
 ### Requirement: Gift email delivery in the recipient's time zone
 

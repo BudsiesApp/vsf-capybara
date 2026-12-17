@@ -265,7 +265,7 @@
                 <span>{{ $t('Digital invitation and Character Creator') }}</span><span>{{ $t('Included') }}</span>
               </div>
               <div class="row shipping-price">
-                <span>{{ $t('Shipping') }}</span><span>{{ prices.shipping }}</span>
+                <span>{{ $t('Budsie shipping') }}</span><span>{{ prices.shipping }}</span>
               </div>
               <div class="row coverage-price">
                 <span>{{ form.destination === 'other' ? $t('Rounding') : $t('Tax coverage and rounding') }}</span>
@@ -276,7 +276,7 @@
                 <b aria-live="polite">{{ prices.total }}</b>
               </div>
               <p v-if="form.destination !== 'other'">
-                {{ $t('We calculate the actual tax once the family enters their shipping address. Your gift total stays the same.') }}
+                {{ $t('Your gift covers shipping and applicable sales tax on the finished Budsie. We calculate the tax when the family enters their address. Your total stays the same.') }}
               </p>
               <p v-if="form.destination !== 'us'">
                 {{ $t('Import fees or VAT may apply.') }}

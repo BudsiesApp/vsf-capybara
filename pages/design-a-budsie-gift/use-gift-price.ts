@@ -9,6 +9,13 @@ import { voucherChoice } from 'theme/helpers/gift-voucher';
 
 export const destinations = ['us', 'gb', 'au', 'other'];
 
+export interface GiftBreakdown {
+  budsies: string;
+  shipping: string;
+  coverage: string;
+  total: string;
+}
+
 export function useGiftPrice (product: () => Product) {
   const store = useStore();
   const base = computed(() => product() && PriceHelper.getFinalPrice(store.getters[PRODUCT_PRICE_DICTIONARY][product().id]));
@@ -22,7 +29,7 @@ export function useGiftPrice (product: () => Product) {
   }
   const basePrice = computed(() => product() && format(convert(base.value)));
 
-  function breakdown (destination: string, quantity: number) {
+  function breakdown (destination: string, quantity: number): GiftBreakdown {
     const surcharge = Number(voucherChoice(product(), 'destination', destination).price);
     // Magento GiftVoucher bundles these shipping rates, tax coverage and rounding into one fixed option.
     const shippingRate = destination === 'us' ? 15.95 : 27.95;

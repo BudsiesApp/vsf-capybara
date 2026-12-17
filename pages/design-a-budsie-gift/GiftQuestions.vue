@@ -70,7 +70,7 @@ export default defineComponent({
         ],
         [
           this.$t('Will the family pay anything?'),
-          this.$t('You prepay for the Budsie, shipping and applicable tax coverage when you buy the gift. You’ll see the breakdown during personalization. Import fees or VAT may apply outside the US.')
+          this.$t('You cover shipping and applicable sales tax on the finished Budsie when you buy the gift. The family just enters their shipping address. Import fees or VAT may apply outside the US.')
         ],
         [
           this.$t('How can we follow our Budsie?'),

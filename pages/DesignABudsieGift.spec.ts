@@ -134,13 +134,17 @@ it('shows both offers and the drawing-based reviews on the landing page', async 
   });
   expect(landing.findAll('.offer')).toHaveLength(2);
   for (const offer of landing.findAll('.offer').wrappers) {
-    expect(offer.find('.amount strong').text()).toBe('$140.00');
+    expect(offer.find('.amount strong').text()).toBe('$176.00');
+    expect(offer.find('.amount').text()).toContain('total for US delivery');
+    expect(offer.find('.base-price').text()).toContain('$140.00');
+    expect(offer.text()).toContain('shipping and applicable sales tax on the finished Budsie');
+    expect(offer.text()).toContain('the recipient pays nothing');
     expect(offer.text()).toContain('included at no extra cost');
   }
   const us = product.custom_options.find(option => option.sku === 'gift-voucher-destination').values.find(value => value.sku === 'gift-voucher-us');
   us.price = 20;
   await Vue.nextTick();
-  expect(landing.findAll('.amount strong').wrappers.map(element => element.text())).toEqual(['$140.00', '$140.00']);
+  expect(landing.findAll('.amount strong').wrappers.map(element => element.text())).toEqual(['$160.00', '$160.00']);
   expect(form.find('.coverage-price').text()).toContain('$4.05');
   expect(form.find('.summary').text()).toContain('$160.00');
   expect(landing.findAllComponents({ name: 'StoryblokProductReviews' }).wrappers.map(widget => widget.props('item'))).toEqual([
@@ -248,6 +252,7 @@ it('uses one catalog total across all actions, limits names and keeps the previe
     expect(wrapper.find('.shipping-price').text()).toContain(destination === 'us' ? '$15.95' : '$27.95');
     expect(wrapper.find('.coverage-price').text()).toContain(({ us: '$20.05', gb: '$35.05', au: '$17.05', other: '$0.05' })[destination]);
     expect(wrapper.find('.coverage-price').text().includes('Tax coverage')).toBe(destination !== 'other');
+    expect(wrapper.find('.summary').text().includes('sales tax on the finished Budsie')).toBe(destination !== 'other');
     expect(wrapper.find('.fields').text().includes('VAT')).toBe(destination !== 'us');
     expect(wrapper.find('.summary').text().includes('VAT')).toBe(destination !== 'us');
   }

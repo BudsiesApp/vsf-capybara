@@ -145,17 +145,19 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   });
 }
 
-test('keeps the landing base price and itemizes the destination charges', async ({ page }) => {
+test('matches the landing US total and itemizes the destination charges', async ({ page }) => {
   await page.goto('/design-a-budsie-gift/');
-  const startingPrice = await page.locator('.offer .amount strong').first().innerText();
+  const usTotal = await page.locator('.offer .amount strong').first().innerText();
+  const basePrice = await page.locator('.offer .base-price').first().innerText();
   await page.getByRole('link', { name: 'Personalize Your Gift' }).first().click();
+  await expect(page.locator('.summary [aria-live]')).toHaveText(usTotal);
   const country = page.locator('.fields .pair .m-multiselect').first();
   const prices: number[] = [];
   for (const destination of ['United States', 'United Kingdom', 'Australia', 'Other International']) {
     await country.click();
     await country.locator('.multiselect__option').getByText(destination, { exact: true }).click();
     const value = await page.locator('.unit-price span').last().innerText();
-    expect(value).toBe(startingPrice);
+    expect(basePrice).toContain(value);
     const rows = await page.locator('.summary .row > span:last-child').allInnerTexts();
     const subtotal = rows.filter(text => text.includes('$')).reduce((sum, text) => sum + Number(text.replace(/[^\d.]/g, '')), 0);
     prices.push(subtotal);

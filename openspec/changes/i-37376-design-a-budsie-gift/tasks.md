@@ -33,11 +33,11 @@
 
 ## 5. Landing page and shared pricing
 
-- [x] 5.1 Share catalog base price, breakdown and active-currency formatting. Check the $140 special price gives a $140 landing price, $176 US default and $406 two-UK total. Verify a changed surcharge affects only personalization and the breakdown reconciles after currency conversion.
+- [x] 5.1 Share catalog base price, breakdown and active-currency formatting. Check the $140 special price gives a $176 US total on both pages and $406 for two UK gifts in the fixture. Verify both offers follow US surcharge changes and the breakdown reconciles after currency conversion.
 - [x] 5.2 Register the lazy `/design-a-budsie-gift/` page with its own title. Load both SKUs through `asyncData` and pass the production estimate into `GiftQuestions` instead of fetching there. Verify the server-rendered price and client navigation without setting a current product or firing product view events.
 - [x] 5.3 Build the [desktop offer](mockups/gift.html#landing) and [mobile stack](mockups/gift.html#mobile) with the Christmas headline, five `MZoomGallery` images, three prepaid gift facts and grouped price, action and rating. Keep the headline above the gallery on mobile. Check “Personalize Your Gift” links to `/p/budsieDigitalGiftVoucher/` and the offer has no purchase controls.
 - [x] 5.4 Move the four illustrated sections and video under `#how-it-works`, the reviews and expandable FAQ onto the landing page. Use product `11` for the rating below the first link and reviews after the story. Link the drawing-based Budsie attribution to `#reviews`. Check section order, widget targets and approval-to-shipping answers with and without a catalog estimate. Move the Christmas story, video URL and illustration sizing coverage to the landing page where applicable.
-- [x] 5.5 Reuse the centered price block and “Personalize Your Gift” after the FAQ. Show the base price per Budsie, included digital experience and destination explanation. Check both offers show the same catalog price and lead to the same product URL.
+- [x] 5.5 Reuse the centered price block and “Personalize Your Gift” after the FAQ. Show the full US total, base price, recipient coverage for the finished Budsie and included digital experience. Check both offers show the same total and lead to the same product URL.
 
 ## 6. Form-first product page
 
