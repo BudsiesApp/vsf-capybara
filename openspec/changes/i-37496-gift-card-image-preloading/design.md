@@ -20,7 +20,9 @@ Extract the existing `getThumbnailPath` calls into theme helpers used by the pic
 
 Use a small theme composable with the existing adapted `designs` list. On the client after mount, take the first nonempty list, watching until it arrives if necessary. Use the catalog order, independent of the reactive Petsies picker order. This avoids restarting on Yes, manual picks or Back. Keep browser calls behind the client lifecycle and `!isServer`. Server-side preload links would put extra requests on the initial page load; mounting the entire picker early would also add rendering work.
 
-Give Step 1 a chance to paint and accept input before starting low-priority thumbnail requests. Schedule remaining backgrounds at browser idle time (`requestIdleCallback`, or a deferred task where unsupported), without waiting for thumbnail responses. On Petsies, queue the first `isMemorial` design first among those backgrounds without mutating the list. Skip the background already requested by the visible preview. If the summary is absent, include its design too. Cancel deferred work on unmount.
+Once Step 1 has painted and can accept input, start the low-priority requests. On Petsies the memorial question is the first control, so request the first `isMemorial` preview immediately before the thumbnails in the same batch. Budsies starts with the thumbnails. Keep the catalog order intact.
+
+Schedule only the remaining backgrounds at browser idle time (`requestIdleCallback`, or a deferred task where unsupported), without waiting for the first batch to finish. Exclude the early memorial request and skip any background already requested by the visible preview. If the summary is absent, include its design too. Cancel deferred work on unmount.
 
 ### Let the browser choose and reuse the image
 

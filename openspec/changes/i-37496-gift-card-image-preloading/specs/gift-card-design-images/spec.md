@@ -8,12 +8,13 @@ Keep the Petsies and Budsies gift card constructors responsive by loading design
 
 ### Requirement: Load design images during Step 1
 
-The constructor SHALL preserve the initial view, the selected preview's normal loading priority and the time until Step 1 is usable. Once Step 1 is interactive and the assigned designs are available, it SHALL preload every picker thumbnail and remaining preview background at low priority on every connection, including when data saver is enabled.
+The constructor SHALL preserve the initial view, the selected preview's normal loading priority and the time until Step 1 is usable. Once Step 1 is interactive and the assigned designs are available, it SHALL preload every picker thumbnail and remaining preview background at low priority on every connection, including when data saver is enabled. Petsies SHALL request the first memorial preview no later than the first thumbnail.
 
 #### Scenario: First visit to either brand
 - **WHEN** a buyer opens the constructor with an empty browser cache
 - **THEN** the first view and Step 1 controls do not wait for background requests or compete with them during initial rendering
-- **AND** without waiting for a click, the constructor requests the assigned designs' thumbnails first, then the remaining preview backgrounds, starting with the first Petsies memorial design if it still needs loading
+- **AND** without waiting for a click, Petsies requests the first memorial preview before or with the thumbnails, and Budsies starts with the thumbnails
+- **AND** both brands then request the remaining preview backgrounds
 - **AND** this background work requests no other page imagery
 
 #### Scenario: Late catalog on a slow connection with data saver
@@ -34,9 +35,9 @@ After the usual time spent choosing a gift in Step 1, the Step 2 picker SHALL di
 - **THEN** Step 2 opens immediately with usable controls and no image-loading indicator
 - **AND** the outstanding images appear as they finish loading
 
-#### Scenario: Choose a memorial gift on Petsies
-- **GIVEN** the buyer has not manually picked a design and the first memorial design differs from the default
-- **WHEN** the buyer answers Yes after the usual Step 1 selection time
+#### Scenario: Answer Yes as the first action on Petsies
+- **GIVEN** the Step 1 summary shows the default design and the first memorial design differs from it
+- **WHEN** the buyer clicks Yes as their first action in Step 1
 - **THEN** the Step 1 summary immediately shows the first memorial background
 - **AND** the separate Step 2 preview shows that same background without a loading gap when the picker opens
 
