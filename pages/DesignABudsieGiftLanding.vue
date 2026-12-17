@@ -95,7 +95,7 @@ export default defineComponent({
 .wrap { max-width: 960px; width: calc(100% - 32px); margin: auto; }
 .seasonal-banner { --banner-height: clamp(88px, 17vw, 144px); --lights: clamp(24px, 5vw, 36px); height: var(--banner-height); padding-top: var(--lights); box-sizing: border-box; background: #11743d url('../assets/giftcards/christmas/hero-deco-mobile.avif') center top / calc(var(--lights) * 10) auto repeat-x; }
 .banner-content { position: relative; height: 100%; display: grid; place-items: center; }
-.banner-content p { margin: 0; color: white; font-weight: bold; text-align: center; font-size: clamp(17px, 4.7vw, 34px); }
+.banner-content p { position: relative; z-index: 1; margin: 0; color: white; font-weight: bold; text-align: center; font-size: clamp(17px, 4.7vw, 34px); }
 .banner-content::before, .banner-content::after { content: ''; position: absolute; left: 0; height: 90%; aspect-ratio: 1.2; background: url('../assets/giftcards/christmas/hero-deco-desktop.avif') left bottom / 550% auto no-repeat; }
 .banner-content::after { left: auto; right: 0; background-position: right bottom; }
 .offer-layout { padding-top: 32px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; row-gap: 24px; }

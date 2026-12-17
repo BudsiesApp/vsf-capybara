@@ -66,6 +66,14 @@ test('resizes the standalone Christmas header without horizontal overflow', asyn
   expect(gallery.width).toBeCloseTo(358, 0);
 });
 
+test('keeps the banner name above the decorations on a narrow phone', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto('/design-a-budsie-gift/');
+  const name = page.locator('.banner-content p');
+  await expect(name).toHaveText('Design-a-Budsie Gift');
+  await expect(name).toHaveCSS('z-index', '1');
+});
+
 for (const width of [1200, 1580, 2000]) {
   test(`keeps the illustrated product banner complete at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
