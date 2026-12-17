@@ -299,12 +299,14 @@ export default Vue.extend({
     displayedOptions (): any[] {
       const query = this.searchQuery.trim().toLowerCase();
 
-      if (!this.searchFields || !query) {
+      const searchFields = this.searchFields;
+
+      if (!searchFields || !query) {
         return this.allOptions;
       }
 
       return this.allOptions.filter((option) =>
-        this.searchFields.some((field) =>
+        searchFields.some((field) =>
           String(option[field] ?? '').toLowerCase().includes(query)
         )
       );
