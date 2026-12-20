@@ -6,7 +6,7 @@ import {
   mockGetters,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -60,9 +60,12 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const weighted = () => wrapper.find('input[value=weightedPlush]');
     const requests = () => mockDispatch.mock.calls.filter(([action, params]) => action === 'giftCard/loadShippingAndTaxRates' && params.upgradeSku);
-    const blocked = () => wrapper.find('[data-next]').attributes('aria-disabled') === 'true';
+    const blocked = () => !(wrapper.vm as any).canContinue;
+    expect((wrapper.vm as any).amount).toBe(15500);
     await weighted().setChecked();
     expect(blocked()).toBe(true);
+    expect((wrapper.vm as any).amount).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
     await weighted().setChecked(false);
     Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'failed' });
     await Vue.nextTick();
@@ -93,7 +96,10 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(summary().text()).toContain('—');
     expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBe('true');
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
+    await wrapper.find('[data-next]').trigger('click');
+    expect((wrapper.vm as any).step).toBe(1);
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'failed' });
     await Vue.nextTick();

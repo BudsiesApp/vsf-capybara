@@ -21,6 +21,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     if (state.amountChoice.value) {
       return state.amount.value === undefined ? '' : t('{amount} gift card', { amount: state.formatWhole(state.amount.value / 100) });
     }
+    if (!state.selectedProduct.value) return '';
     const { key, values } = constructorQuantityPhrase(state.selectedProduct.value.id, state.quantity.value);
     const product = t(key, values);
     if (!state.upgradeOptions.value.length) return stateRecap(product);
@@ -33,7 +34,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
   const destination = computed(() => state.selectedStateName.value || countryPhrase.value);
   const shippingLabel = computed(() => t('Shipping to {country}', { country: destination.value }));
   const taxesLabel = computed(() => t('Estimated taxes to {country}', { country: destination.value }));
-  const valueExplanation = computed(() => t(state.amountChoice.value
+  const valueExplanation = computed(() => t(!state.productId.value
     ? 'Good for anything at mypetsies.com: custom plush, pillows, blankets and more.'
     : 'We add up the product cost, selected upgrades, shipping & tax, then round up to the nearest $5. Your friend can spend the full amount on anything at mypetsies.com.'));
   const messagePlaceholder = computed(() => t(state.amountChoice.value

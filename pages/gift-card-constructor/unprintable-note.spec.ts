@@ -2,7 +2,7 @@ import {
   mockDispatch,
   mockGetters,
   mockProducts,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import { CARD_FORMAT } from 'src/modules/gift-card/helpers/card-text-fit';

@@ -54,7 +54,6 @@
         type="button"
         class="_next sf-button--full-width"
         data-next
-        :aria-disabled="!ready"
         @click="$emit('next')"
       >
         {{ $t('Next: Personalize') }}
@@ -91,10 +90,6 @@ export default defineComponent({
     },
     explanation: {
       type: String,
-      required: true
-    },
-    ready: {
-      type: Boolean,
       required: true
     },
     amount: {

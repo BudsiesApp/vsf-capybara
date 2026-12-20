@@ -3,7 +3,8 @@ import {
   mockProducts,
   mockGetters,
   chooseRadio,
-  renderPage,
+  renderPage as renderEmptyPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -46,6 +47,27 @@ const designs = (ids: [number, string, boolean?][]) => ({
 
 describe('Gift card constructor page: memorial answer', () => {
   beforeEach(resetPageState);
+
+  it.each(['yes', 'no'] as const)('leaves the gift empty after answering %s and preserves it when returning', async value => {
+    const wrapper = await renderEmptyPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    await answer(wrapper, value);
+    await wrapper.find('._mobile-bar button').trigger('click');
+    expect((wrapper.vm as any).step).toBe(1);
+    expect((wrapper.vm as any).productId).toBe('');
+    expect((wrapper.vm as any).amount).toBeUndefined();
+    expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._amounts').element);
+    await wrapper.findAll('._amounts button').at(1).trigger('click');
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('._back').trigger('click');
+    expect(checkedAnswer(wrapper)).toEqual([value]);
+    await wrapper.find('[data-next]').trigger('click');
+    await wrapper.find('[data-edit]').trigger('click');
+    expect(checkedAnswer(wrapper)).toEqual([value]);
+    expect((wrapper.vm as any).amount).toBe(10000);
+    scroll.mockRestore();
+    wrapper.destroy();
+  });
 
   it('asks first, above the amount and product choices, with a radio group labeled by the question and no answer selected', async () => {
     const wrapper = await renderPage();

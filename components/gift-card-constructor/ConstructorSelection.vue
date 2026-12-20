@@ -32,7 +32,7 @@
         {{ $t('Choose your own gift card amount.') }}
       </p>
 
-      <div class="_amounts" role="group" aria-labelledby="constructor-amount-label">
+      <div ref="amountSelector" class="_amounts" role="group" aria-labelledby="constructor-amount-label">
         <SfButton
           v-for="preset in presets"
           :key="preset"
@@ -147,7 +147,7 @@
       </div>
     </section>
 
-    <section v-if="!amountChoice" class="_block _quantity">
+    <section v-if="product" class="_block _quantity">
       <div class="_quantity-copy">
         <SfHeading
           id="constructor-quantity-label"
@@ -172,7 +172,7 @@
       </p>
     </section>
 
-    <section v-if="!amountChoice" class="_block _ship">
+    <section v-if="product" class="_block _ship">
       <label id="constructor-country-label" class="_field-label">
         {{ $t('Recipient’s shipping country') }} *
       </label>
@@ -233,7 +233,7 @@
     </section>
 
     <constructor-upgrades
-      v-if="!amountChoice && upgrades.length"
+      v-if="product && upgrades.length"
       v-model="preferences"
       class="_block"
       :quantity="quantity"
@@ -349,6 +349,7 @@ export default defineComponent({
   },
   setup (props, { emit }) {
     const amountAnchor = ref<HTMLElement | null>(null);
+    const amountSelector = ref<HTMLElement | null>(null);
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     function field<K extends keyof GiftSelection> (key: K) {
@@ -360,11 +361,13 @@ export default defineComponent({
 
     return {
       amountAnchor,
+      amountSelector,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
       scrollToAmount: () => {
-        amountTouched.value = true;
-        amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (props.amountError) amountTouched.value = true;
+        const target = props.amountError ? amountAnchor.value : amountSelector.value;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
       // The first four products are the main choices; the rest follow under their own heading.
       productGroups: computed(() => [props.productOptions.slice(0, 4), props.productOptions.slice(4)]),
@@ -372,7 +375,10 @@ export default defineComponent({
         get: () => props.value.product,
         set: (value: string) => emit('input', { ...props.value, product: value, amountChoice: '' })
       }),
-      amountChoice: field('amountChoice'),
+      amountChoice: computed({
+        get: () => props.value.amountChoice,
+        set: (value: string) => emit('input', { ...props.value, amountChoice: value, product: '' })
+      }),
       // Safari renders the number input as text, so the input may report no value for nonnumeric text.
       customAmount: field('customAmount'),
       quantity: field('quantity'),

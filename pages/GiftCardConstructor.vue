@@ -107,13 +107,11 @@
           </template>
         </constructor-fields>
 
-        <div v-if="step === 1" ref="summaryAnchor" class="_summary">
+        <div v-if="step === 1" class="_summary">
           <constructor-summary
-            v-if="item || amountChoice"
             :rows="summaryRows"
             :explanation="valueExplanation"
-            :ready="canContinue"
-            :rates-status="amountChoice ? 'amount' : ratesStatus"
+            :rates-status="productId ? ratesStatus : 'amount'"
             :scheduling="schedulingAvailable"
             :country="countryName"
             :amount="formattedAmount"
@@ -215,7 +213,6 @@ export default defineComponent({
     const state = useConstructor();
     useDesignImagePreload(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
-    const summaryAnchor = ref<HTMLElement | null>(null);
     const catalogAlert = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
     const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
@@ -223,9 +220,8 @@ export default defineComponent({
       if (state.canContinue.value) {
         state.step.value = 2;
         nextTick(() => fields.value?.focusRecipient());
-      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
-      else if (!state.ready.value) catalogAlert.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (state.amount.value !== undefined) catalogAlert.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else selectionControl.value?.scrollToAmount();
     };
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const submitFromBar = () => fields.value?.onSubmit();
@@ -293,7 +289,7 @@ export default defineComponent({
       if (!design || !usesCardFormat(design.cardFormat)) return undefined;
       return Object.fromEntries(design.fields.map(field => [field.name, field.fontFamily]));
     });
-    return { ...state, ...useConstructorCopy(state), cardFonts, selection, personalization, previewAnchor, summaryAnchor, catalogAlert, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), cardFonts, selection, personalization, previewAnchor, catalogAlert, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
