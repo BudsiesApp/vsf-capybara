@@ -1,5 +1,5 @@
 <template>
-  <constructor-page class="has-mobile-sticky-bar" :config="config">
+  <constructor-page :config="config">
     <template #hero="{ scheduling }">
       <gift-cards-hero class="_section" :scheduling="scheduling" />
     </template>
