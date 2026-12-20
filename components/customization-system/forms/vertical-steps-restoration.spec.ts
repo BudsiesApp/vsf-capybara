@@ -23,7 +23,7 @@ jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: {
 jest.mock('@vue-storefront/core/application-services', () => ({ useStore: () => mockStore, useRoute: () => ({ query: {} }), useRouter: () => ({ push: mockPush, replace: mockReplace }), useI18n: () => ({ t: value => value }) }));
 jest.mock('@vue-storefront/core/request-services', () => ({ useRequestServices: () => ({ getCookie: () => 'FR' }) }));
 jest.mock('src/modules/vsf-storyblok-module', () => ({
-  useStoryblokReadinessTracker: () => ({ onStoryRendered: jest.fn() })
+  useStoryblokReadinessTracker: require('src/modules/vsf-storyblok-module/composables/use-storyblok-readiness-tracker').useStoryblokReadinessTracker
 }));
 jest.mock('src/modules/persisted-customer-data', () => ({ PERSISTED_CUSTOMER_SHIPPING_COUNTRY: 'country', PERSISTED_CUSTOMER_SHIPPING_COUNTRY_SETTLED: 'settled' }));
 jest.mock('@storefront-ui/vue', () => ({ SfIcon: { render: h => h('i') } }));
@@ -54,8 +54,8 @@ jest.mock('theme/helpers/use-quantity-and-shipping-discounts', () => ({ useQuant
 jest.mock('theme/helpers/use-error-accessibility', () => ({ useErrorAccessibility: () => ({ errorMessageId: 'error' }) }));
 jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({}));
 jest.mock('theme/components/atoms/a-custom-price.vue', () => ({}));
-jest.mock('theme/components/molecules/m-zoom-gallery.vue', () => ({}));
-jest.mock('theme/components/molecules/m-block-story.vue', () => ({}));
+jest.mock('theme/components/molecules/m-zoom-gallery.vue', () => ({ render: h => h('div') }));
+jest.mock('theme/components/molecules/m-block-story.vue', () => ({ name: 'MBlockStory', props: ['storySlug'], render (h) { return h('div', { class: 'test-top' }, this.storySlug); } }));
 jest.mock('theme/components/molecules/m-form-errors.vue', () => ({}));
 jest.mock('theme/components/molecules/m-order-submit-agreement.vue', () => ({}));
 jest.mock('theme/components/molecules/m-product-description-story.vue', () => ({}));
@@ -97,7 +97,7 @@ jest.mock('src/modules/customization-system', () => {
     useOptionValueActions: () => ({ executeActionsByCustomizationIdAndCustomizationOptionValue: jest.fn() }),
     LockedCustomizationsFilterType: { UNSELECTED: 'unselected' },
     useLockedCustomizations: (...args) => mockProductMode.value ? require('src/modules/customization-system/composables/use-locked-customizations').useLockedCustomizations(...args) : ({ selectedLockedCustomizations: ref([]), lockedCustomizationDictionary: ref({}), optionValuesFilter: () => true, customizationsFilter: () => true }),
-    useCustomizationProductDescription: () => ({ descriptionProductSku: '' }),
+    useCustomizationProductDescription: () => ({ descriptionProductSku: ref('details') }),
     useCustomizationsPrice: (...args) => mockProductMode.value ? require('src/modules/customization-system/composables/use-customizations-price').useCustomizationsPrice(...args) : ({ totalPrice: ref({ regular: 0, special: null }) }),
     useSelectedOptionValueUrlQuery: () => ({ unhandledCustomizationsFilter: () => false }),
     useEmailCustomization: () => ({ emailCustomizationFilter: () => true, persistCustomerEmail: jest.fn() }),
@@ -125,6 +125,42 @@ describe('product-page Holiday restoration', () => {
     jest.spyOn(window, 'scrollTo').mockImplementation(() => {});
   });
   afterEach(() => { jest.restoreAllMocks(); });
+
+  it('renders the current Top between the description and price and waits for both stories', async () => {
+    const product = { id: 1, sku: 'customPajamas_bundle', name: 'Pajamas', short_description: 'Description' };
+    const wrapper = mount(FormWithImagesGallery, { propsData: { product }, mocks: { $t: value => value }, stubs: { SfButton: true, MProductDescriptionStory: true, ACustomPrice: true, MFormErrors: true, ACustomProductQuantity: true, MOrderSubmitAgreement: true } });
+    try {
+      const top = wrapper.findComponent({ name: 'MBlockStory' });
+      expect(top.props('storySlug')).toBe('customPajamas_bundle_creation_page_top');
+      const html = wrapper.html();
+      expect(html.indexOf('_short-description')).toBeLessThan(html.indexOf('test-top'));
+      expect(html.indexOf('test-top')).toBeLessThan(html.indexOf('_price'));
+      wrapper.findComponent({ name: 'MProductDescriptionStory' }).vm.$emit('story-rendered', 'product-descriptions/details');
+      await Vue.nextTick();
+      expect(wrapper.emitted('form-ready')).toBeUndefined();
+      top.vm.$emit('story-rendered', 'blocks/customPajamas_bundle_creation_page_top');
+      await Vue.nextTick();
+      expect(wrapper.emitted('form-ready')).toHaveLength(1);
+      await wrapper.setProps({ product: { ...product, sku: 'other' } });
+      top.vm.$emit('story-rendered', 'blocks/customPajamas_bundle_creation_page_top');
+      await Vue.nextTick();
+      expect(wrapper.emitted('form-ready')).toHaveLength(1);
+      expect(wrapper.findComponent({ name: 'MBlockStory' }).props('storySlug')).toBe('other_creation_page_top');
+      wrapper.findComponent({ name: 'MBlockStory' }).vm.$emit('story-rendered', 'blocks/other_creation_page_top');
+      await Vue.nextTick();
+      expect(wrapper.emitted('form-ready')).toHaveLength(2);
+    } finally { wrapper.destroy(); }
+  });
+
+  it.each([{ slots: { description: '<div>Custom introduction</div>' } }, { propsData: { customizationMode: 'customize' } }])('suppresses Top for an owned introduction or order customization', async options => {
+    const wrapper = mount(FormWithImagesGallery, { ...options, propsData: { product: { id: 1, sku: 'test', name: 'Test' }, ...options.propsData }, mocks: { $t: value => value }, stubs: { SfButton: true, MProductDescriptionStory: true, ACustomPrice: true, MFormErrors: true, ACustomProductQuantity: true, MOrderSubmitAgreement: true } });
+    try {
+      expect(wrapper.findComponent({ name: 'MBlockStory' }).exists()).toBe(false);
+      wrapper.findComponent({ name: 'MProductDescriptionStory' }).vm.$emit('story-rendered', 'product-descriptions/details');
+      await Vue.nextTick();
+      expect(wrapper.emitted('form-ready')).toHaveLength(1);
+    } finally { wrapper.destroy(); }
+  });
 
   it('waits for the order-item draft without reporting product readiness busy', async () => {
     mockStore.getters.settled = true;
