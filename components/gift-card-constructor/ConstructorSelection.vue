@@ -93,7 +93,7 @@
       </div>
     </section>
 
-    <section v-if="plush && !amountChoice" class="_block _quantity">
+    <section v-if="plush" class="_block _quantity">
       <div class="_quantity-copy">
         <SfHeading
           id="constructor-quantity-label"
@@ -118,7 +118,7 @@
       </p>
     </section>
 
-    <section v-if="plush && !amountChoice" class="_block _ship">
+    <section v-if="plush" class="_block _ship">
       <label id="constructor-country-label" class="_field-label">
         {{ $t('Recipient’s shipping country') }} *
       </label>
@@ -167,7 +167,7 @@
     </section>
 
     <constructor-upgrades
-      v-if="plush && !amountChoice && plush !== 'commission'"
+      v-if="plush && plush !== 'commission'"
       v-model="upgradesEnabled"
       class="_block"
       :quantity="quantity"
@@ -280,10 +280,10 @@ export default defineComponent({
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
       scrollToAmount: () => {
-        amountTouched.value = true;
-        amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (props.amountError) amountTouched.value = true;
+        const target = props.amountError ? amountAnchor.value : amountSelector.value;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
-      scrollToAmountSelector: () => amountSelector.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
       plush: computed({
         get: () => props.value.plush,
         set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })

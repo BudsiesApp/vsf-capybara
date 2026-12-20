@@ -2,7 +2,7 @@ import {
   mockDispatch,
   mockGetters,
   mockProducts,
-  renderProductPage as renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import { CARD_FORMAT } from 'src/modules/gift-card/helpers/card-text-fit';
@@ -29,7 +29,7 @@ function useCard (cardFormat?: string) {
 }
 
 async function openFields () {
-  const wrapper = await renderPage();
+  const wrapper = await renderProductPage();
   await wrapper.find('[data-next]').trigger('click');
   return wrapper;
 }

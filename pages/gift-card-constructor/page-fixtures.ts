@@ -307,7 +307,7 @@ export async function chooseRadio (wrapper: ReturnType<typeof mount>, name: stri
   await Vue.nextTick();
 }
 
-export async function renderPage ({ selectBudsie = false }: { selectBudsie?: boolean } = {}) {
+export async function renderPage () {
   const wrapper = mount(GiftCardConstructor, {
     i18n: mockI18n,
     stubs: { RouterLink: { props: ['to'], render (h) { return h('a', { attrs: { href: this.to } }, this.$slots.default); } } },
@@ -315,11 +315,14 @@ export async function renderPage ({ selectBudsie = false }: { selectBudsie?: boo
   });
   await Vue.nextTick();
   await Vue.nextTick();
-  if (selectBudsie) await chooseRadio(wrapper, 'plush', 'budsie');
   return wrapper;
 }
 
-export const renderProductPage = (options = { selectBudsie: true }) => renderPage(options);
+export async function renderProductPage () {
+  const wrapper = await renderPage();
+  await chooseRadio(wrapper, 'plush', 'budsie');
+  return wrapper;
+}
 
 afterEach(() => { jest.useRealTimers(); });
 

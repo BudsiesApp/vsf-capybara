@@ -161,13 +161,12 @@ export function useConstructor (plushSkus: PlushSkus) {
   const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
     plush.value ? store.getters['giftCard/shippingAndTaxRates'][`${plushSkus[plush.value].shipping}:${country.value}`] : undefined);
   const ratesStatus = computed(() => {
-    if (!plush.value) return 'unavailable';
     const entry = ratesEntry.value;
     if (!entry || entry.status === 'loading') return 'loading';
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
-  const showUsState = computed(() => !!plush.value && !amountChoice.value && country.value === 'US');
+  const showUsState = computed(() => !!plush.value && country.value === 'US');
   const stateOptions: { value: string; name: string; code?: string }[] = [
     { value: unknownUsState, name: translate('I don\'t know') },
     ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))

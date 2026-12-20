@@ -1,4 +1,4 @@
-import { renderProductPage as renderPage, resetPageState } from './page-fixtures';
+import { renderPage, resetPageState } from './page-fixtures';
 
 describe('Gift card constructor page: marketing sections', () => {
   beforeEach(resetPageState);

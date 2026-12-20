@@ -6,7 +6,7 @@ import {
   mockGetters,
   selectValue,
   chooseRadio,
-  renderProductPage as renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -29,7 +29,7 @@ describe('Gift card constructor page: cart payload', () => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'specialtyCommission:US', {
       status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, prices: { 1: 2000, 2: 3000, 3: 4000, 4: 5000, 5: 6000 } }
     });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     await chooseRadio(wrapper, 'plush', 'commission');
     await wrapper.find('[data-next]').trigger('click');
@@ -64,7 +64,7 @@ describe('Gift card constructor page: cart payload', () => {
     };
     const flush = () => new Promise(resolve => setTimeout(resolve, 0));
     const placeholder = 'Your message will appear here.';
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await flush();
     expect(wrapper.find('._summary .constructor-preview').text()).toBe(placeholder);
     await wrapper.find('[data-next]').trigger('click');
@@ -84,7 +84,7 @@ describe('Gift card constructor page: cart payload', () => {
   });
 
   it('submits a quick pick as a custom amount without remembered product choices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     await wrapper.findAll('.constructor-selection ._amounts button').at(2).trigger('click');
     await wrapper.find('[data-next]').trigger('click');
@@ -104,7 +104,7 @@ describe('Gift card constructor page: cart payload', () => {
     let finish: (value: any) => void = () => {};
     mockDispatch.mockImplementation((name: string) => name === 'cart/addItem'
       ? new Promise(resolve => { finish = resolve; }) : Promise.resolve({}));
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
@@ -119,7 +119,7 @@ describe('Gift card constructor page: cart payload', () => {
   });
 
   it('updates the valuation, retains choices between steps and sends them as builder choices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(wrapper.findComponent({ name: 'ACustomProductQuantity' }).props('max')).toBe(5);
     expect((wrapper.find('input[name=constructor-upgrades]').element as HTMLInputElement).checked).toBe(false);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
@@ -151,7 +151,7 @@ describe('Gift card constructor page: cart payload', () => {
   });
 
   it('adds no page notification when the cart reported a server rejection', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
@@ -167,7 +167,7 @@ describe('Gift card constructor page: cart payload', () => {
   });
 
   it('stays on the page with the inputs and shows the error when the cart rejects the card locally', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
     await wrapper.find('#constructor-email').setValue('alex@example.com');
@@ -187,7 +187,7 @@ describe('Gift card constructor page: cart payload', () => {
   });
 
   it('validates required fields and sends one card, preventing concurrent submissions', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     const add = wrapper.find('[data-submit]');
     await add.trigger('click');

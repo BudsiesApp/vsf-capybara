@@ -33,6 +33,7 @@
 
       <p
         v-if="!ready"
+        ref="catalogError"
         class="_error"
         role="alert"
       >
@@ -230,14 +231,15 @@ export default defineComponent({
     const state = useConstructor(plushSkus);
     useDesignImagePreload(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
-    const selectionControl = ref<{ scrollToAmount: () => void; scrollToAmountSelector: () => void } | null>(null);
+    const catalogError = ref<HTMLElement | null>(null);
+    const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
     const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
     const next = () => {
       if (state.canContinue.value) {
         state.step.value = 2;
         nextTick(() => fields.value?.focusRecipient());
-      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
-      else selectionControl.value?.scrollToAmountSelector();
+      } else if (state.amount.value !== undefined) catalogError.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else selectionControl.value?.scrollToAmount();
     };
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const submitFromBar = () => fields.value?.onSubmit();
@@ -298,7 +300,7 @@ export default defineComponent({
       });
     });
     const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
-    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, catalogError, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
