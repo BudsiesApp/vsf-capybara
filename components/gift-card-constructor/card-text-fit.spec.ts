@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readdirSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { brotliDecompressSync } from 'zlib';
 import { PreviewField } from 'src/modules/gift-card/helpers/amasty-contract';
@@ -112,6 +112,13 @@ const fit = (name: string, value: string, balance?: number, override: Partial<Pr
 const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
 describe('Card preview text fitting with the shipped fonts', () => {
+  it('ships every font file its page declares', () => {
+    const page = readFileSync(join(__dirname, '../../pages/GiftCardConstructor.vue'), 'utf8');
+    const declared = [...page.matchAll(/:\s*'((?:Montserrat|Playfair|LaBelle)[\w-]*)'/g)].map(match => `${match[1]}.woff2`);
+    expect(declared.length).toBeGreaterThan(0);
+    expect(declared.filter(file => !readdirSync(join(__dirname, '../../assets/fonts/gift-card')).includes(file))).toEqual([]);
+  });
+
   it('knows the code points of every shipped face, as Dompdf does', () => {
     for (const [family, { codes }] of Object.entries(fonts)) {
       const shipped = new Set(codes);
