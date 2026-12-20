@@ -7,7 +7,9 @@ import {
   mockStore,
   mockI18n,
   selectField,
+  chooseRadio,
   renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -22,7 +24,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
 
   it('reports the gift card product once, even when the buyer moves between steps', async () => {
     const emit = jest.mocked(EventBus.$emit).mockClear();
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('._back').trigger('click');
     expect(emit.mock.calls.filter(([event]) => event === 'product-page-show')).toEqual([
@@ -71,6 +73,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
         }
       };
       assertValidContainers();
+      await chooseRadio(wrapper, 'product', 'forevers_10');
       await wrapper.find('input[name=constructor-upgrades]').setChecked();
       assertValidContainers();
       await wrapper.find('[data-next]').trigger('click');
@@ -183,7 +186,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
     try {
       await ((GiftCardConstructor as any).options || GiftCardConstructor).asyncData({ store: mockStore });
       const html = await createRenderer().renderToString(new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) }));
-      expect(html).toContain('constructor-country');
+      expect(html).not.toContain('constructor-country');
       expect(html).toContain('For your favorite pet person');
       expect(html).toContain('How it works');
       expect(html).toContain('Meet the pets behind the plushies');
@@ -201,7 +204,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
         field.querySelector('.multiselect__single')?.textContent?.trim(),
         (field.querySelector('.multiselect__input') as HTMLInputElement | null)?.value
       ]);
-      expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
+      expect(serverSelections()).toEqual([]);
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
       expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
@@ -211,7 +214,9 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
       expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
       expect((serverPreview.querySelector('._canvas') as HTMLElement).style.visibility).toBe('hidden');
-      expect(serverRoot.querySelector('[data-next]')?.getAttribute('aria-disabled')).toBe('true');
+      expect(serverRoot.querySelector('[data-next]')?.getAttribute('aria-disabled')).toBeNull();
+      expect(serverRoot.querySelector('[data-next]')?.getAttribute('disabled')).toBeNull();
+      expect(serverRoot.querySelectorAll('input[name=product]:checked')).toHaveLength(0);
       expect(serverRoot.querySelector('._note')).toBeNull();
       expect(serverRoot.getAttribute('data-server-rendered')).toBe('true');
       const client = new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) });
@@ -221,7 +226,8 @@ describe('Gift card constructor page: routing and server rendering', () => {
         expect(client.$el).toBe(serverRoot);
         expect(serverPage.firstElementChild).toBe(serverRoot);
         expect(serverRoot.querySelectorAll('input[name=delivery]')).toHaveLength(3);
-        expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
+        expect(serverSelections()).toEqual([]);
+        expect(serverRoot.querySelectorAll('input[name=product]:checked')).toHaveLength(0);
         const messages = [...error.mock.calls, ...warn.mock.calls].map(call => call.map(String).join(' '));
         expect(messages.filter(message =>
           /hydrat|server-rendered|Mismatching childNodes|innerHTML|^Parent:/i.test(message)
@@ -254,7 +260,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
   it('reports the page as rendered once it is mounted, and once only across step changes', async () => {
     const emitPageRenderedEvent = require('src/modules/shared').emitPageRenderedEvent as jest.Mock;
     emitPageRenderedEvent.mockClear();
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('[data-edit]').trigger('click');

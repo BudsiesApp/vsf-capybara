@@ -6,6 +6,7 @@ import {
   selectValue,
   chooseRadio,
   renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -13,9 +14,25 @@ import Vue from 'vue';
 describe('Gift card constructor page: selection and amounts', () => {
   beforeEach(resetPageState);
 
+  it.each(['[data-next]', '._mobile-bar button'])('keeps the empty gift on step 1 and scrolls the amount group from %s', async action => {
+    const wrapper = await renderPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('—');
+    expect(wrapper.find('.constructor-preview').text()).toContain('—');
+    expect(wrapper.find('._mobile-bar ._bar-value strong').text()).toBe('—');
+    expect(wrapper.find('._quantity').exists()).toBe(false);
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    await wrapper.find(action).trigger('click');
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+    expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._amounts').element);
+    scroll.mockRestore();
+    wrapper.destroy();
+  });
+
   it('renders every country without missing-translation warnings using the real CSV and vue-i18n', async () => {
     const warn = jest.spyOn(console, 'warn');
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     try {
       for (const option of (wrapper.vm as any).countryOptions) {
         await selectValue(wrapper, 'constructor-country', option.code);
@@ -91,13 +108,12 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(selection.text()).not.toContain('Prefer to choose your own amount?');
     expect(selection.text()).not.toContain('No pet photos needed');
     expect(selection.find('del').exists()).toBe(false);
-    expect((wrapper.vm as any).productId).toBe('forevers_10');
-    expect(selection.findAll('._product-option.sf-radio--is-active')).toHaveLength(1);
+    expect(selection.findAll('._product-option.sf-radio--is-active')).toHaveLength(0);
     wrapper.destroy();
   });
 
   it('prices each Forevers size and fixed variant separately and keeps the other choices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-country', 'CA');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await chooseRadio(wrapper, 'product', 'forevers_24');
@@ -119,8 +135,8 @@ describe('Gift card constructor page: selection and amounts', () => {
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'product', 'pet_photo_blankets');
     expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
-    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
-    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(true);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(true);
     expect(wrapper.findAll('._product-price').wrappers.map(price => price.text())).toHaveLength(7);
     await chooseRadio(wrapper, 'product', 'forevers_10');
     expect(wrapper.find('.constructor-summary .constructor-preview').exists()).toBe(true);
@@ -133,9 +149,9 @@ describe('Gift card constructor page: selection and amounts', () => {
     };
     Vue.set(mockGetters, 'giftCard/shippingAndTaxRates', {});
     const wrapper = await renderPage();
-    expect(wrapper.find('._error[role=alert]').exists()).toBe(true);
-    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
-    expect(wrapper.find('.constructor-preview').exists()).toBe(false);
+    expect(wrapper.find('._error[role=alert]').exists()).toBe(false);
+    expect(wrapper.find('.constructor-summary').exists()).toBe(true);
+    expect(wrapper.find('.constructor-preview').exists()).toBe(true);
     const buttons = wrapper.findAll('.constructor-selection ._amounts button');
     expect(buttons.wrappers.map(button => button.text())).toEqual(['$50', '$100', '$150', 'Other amount']);
     await buttons.at(3).trigger('click');
@@ -197,10 +213,12 @@ describe('Gift card constructor page: selection and amounts', () => {
   it.each([{ status: 'loading' }, { status: 'failed' }, {
     status: 'loaded', rates: { goodsTaxRate: 0, shippingTaxRate: 0, regionTaxRates: {}, prices: { 1: null } }
   }])('keeps an amount usable when product rates are %j', async entry => {
-    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_small:US', entry);
+    const entries = mockGetters['giftCard/shippingAndTaxRates'];
+    const loaded = entries['simpleForeversDog_small:US'];
+    Vue.set(entries, 'simpleForeversDog_small:US', entry);
     const wrapper = await renderPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     await wrapper.findAll('.constructor-selection ._amounts button').at(1).trigger('click');
-    expect((wrapper.vm as any).canContinue).toBe(true);
     expect(wrapper.find('.constructor-summary').text()).toContain('$100.00');
     expect(wrapper.find('.constructor-summary > ._card').text().match(/\$100\.00/g)).toHaveLength(1);
     expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$100.00');
@@ -209,6 +227,23 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect(wrapper.find('.constructor-mini-summary ._title').text()).toBe('$100 gift card');
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('$100.00');
     expect(wrapper.find('.constructor-mini-summary').text()).not.toMatch(/shipping|tax|upgrade|rounding/i);
+    await wrapper.find('._back').trigger('click');
+    await chooseRadio(wrapper, 'product', 'forevers_10');
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('—');
+    expect(wrapper.find('input[name=product][value=forevers_10]').element).toHaveProperty('checked', true);
+    for (const action of ['[data-next]', '._mobile-bar button']) {
+      await wrapper.find(action).trigger('click');
+      expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+      expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._amounts').element);
+    }
+    await wrapper.findAll('._amounts button').at(0).trigger('click');
+    if (entry.status === 'loading') {
+      Vue.set(entries, 'simpleForeversDog_small:US', loaded);
+      await Vue.nextTick();
+      expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$50.00');
+      expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+    }
+    scroll.mockRestore();
     wrapper.destroy();
   });
 
@@ -217,7 +252,7 @@ describe('Gift card constructor page: selection and amounts', () => {
       ...mockProducts,
       am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     await selectValue(wrapper, 'constructor-country', 'CA');
@@ -236,7 +271,7 @@ describe('Gift card constructor page: selection and amounts', () => {
   });
 
   it('clears the visible product radio for amounts and restores the saved configuration', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const radios = () => wrapper.findAll('.constructor-selection input[name="product"]');
     const checked = () => radios().wrappers.filter(radio => (radio.element as HTMLInputElement).checked);
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
@@ -273,6 +308,7 @@ describe('Gift card constructor page: selection and amounts', () => {
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     const alert = () => wrapper.find('.constructor-selection .sf-input__error-message div').exists();
     const openOther = () => wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
     await openOther();
@@ -288,37 +324,19 @@ describe('Gift card constructor page: selection and amounts', () => {
     for (const action of ['[data-next]', '._mobile-bar button']) {
       await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
       await openOther();
+      await wrapper.find('#constructor-custom-amount').setValue(action === '[data-next]' ? '' : '4');
       expect(alert()).toBe(false);
       await wrapper.find(action).trigger('click');
       expect(alert()).toBe(true);
-      expect((wrapper.vm as any).step).toBe(1);
+      expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+      expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._custom-amount').element);
     }
-    wrapper.destroy();
-  });
-
-  it('scrolls from mobile Next to an invalid amount or unavailable rates', async () => {
-    mockGetters['product/getProductBySkuDictionary'] = {
-      ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
-    };
-    const wrapper = await renderPage();
-    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
-    await wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
-    await wrapper.find('._mobile-bar button').trigger('click');
-    expect(scroll).toHaveBeenCalled();
-    expect((wrapper.vm as any).step).toBe(1);
-    await chooseRadio(wrapper, 'product', 'forevers_10');
-    Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_small:US', { status: 'failed' });
-    await Vue.nextTick();
-    scroll.mockClear();
-    await wrapper.find('._mobile-bar button').trigger('click');
-    expect(scroll).toHaveBeenCalled();
-    expect((wrapper.vm as any).step).toBe(1);
     scroll.mockRestore();
     wrapper.destroy();
   });
 
   it('keeps the form through the top back link', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('#constructor-recipient').setValue('Alex');
     await chooseRadio(wrapper, 'delivery', 'date');
@@ -349,6 +367,7 @@ describe('Gift card constructor page: selection and amounts', () => {
     const wrapper = await renderPage();
     expect(((wrapper.vm as any).designs as any[]).map(design => design.id)).toEqual([31, 32]);
     expect((wrapper.vm as any).designId).toBe(31);
+    await chooseRadio(wrapper, 'product', 'forevers_10');
     expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     await wrapper.find('[data-next]').trigger('click');
     await chooseRadio(wrapper, 'design', '32');
@@ -372,7 +391,7 @@ describe('Gift card constructor page: selection and amounts', () => {
         }))
       }
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     const shown = () => wrapper.findAll('.constructor-preview-panel ._design-title').wrappers.map(title => title.text());
     expect(shown()).toEqual(titles);
@@ -386,9 +405,9 @@ describe('Gift card constructor page: selection and amounts', () => {
 
   it('does not value or submit a gift when a configured upgrade product is missing', async () => {
     mockGetters['product/getProductBySkuDictionary'] = { ...mockProducts, sneak_peek: undefined };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(wrapper.text()).toContain('Gift options could not be loaded. Please try again later.');
-    expect(wrapper.find('[data-next]').exists()).toBe(false);
+    expect(wrapper.find('[data-next]').exists()).toBe(true);
     expect(wrapper.text()).not.toContain('$154.95');
     expect(mockDispatch).not.toHaveBeenCalledWith('cart/addItem', expect.anything());
     wrapper.destroy();
@@ -409,7 +428,7 @@ describe('Gift card constructor page: selection and amounts', () => {
     expect((wrapper.vm as any).customAmount).toBe('');
     expect((wrapper.vm as any).amountError).not.toBe('');
     await wrapper.find('[data-next]').trigger('click');
-    expect((wrapper.vm as any).step).toBe(1);
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
     expect(wrapper.find('.constructor-selection .sf-input__error-message div').exists()).toBe(true);
     const amountInput = wrapper.find('#constructor-custom-amount');
     expect(amountInput.attributes('aria-invalid')).toBe('true');
@@ -421,13 +440,13 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
-  it('scrolls from mobile Next to the catalog error when the selected gift cannot be priced', async () => {
+  it('scrolls from mobile Next to the amount selector when the selected gift cannot be priced', async () => {
     mockGetters['product/getProductBySkuDictionary'] = { ...mockProducts, sneak_peek: undefined };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     await wrapper.find('._mobile-bar button').trigger('click');
-    expect((scroll.mock.instances[scroll.mock.instances.length - 1] as unknown as HTMLElement).textContent).toContain('Gift options could not be loaded');
-    expect((wrapper.vm as any).step).toBe(1);
+    expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._amounts').element);
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
     scroll.mockRestore();
     wrapper.destroy();
   });

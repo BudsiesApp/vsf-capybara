@@ -7,6 +7,7 @@ import {
   selectValue,
   chooseRadio,
   renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -21,7 +22,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   beforeEach(resetPageState);
 
   it('keeps hidden preferences until the shortcut clears them, and prices the eligible set independently', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const switches = () => wrapper.findAll('.constructor-upgrades input').wrappers.map(input => (input.element as HTMLInputElement).checked);
     const popular = () => wrapper.find('[name=constructor-popular]');
     const full = () => wrapper.find('._full-price').text();
@@ -56,31 +57,35 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('uses only current weighted rates and never dispatches for quantity or virtual upgrades', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const weighted = () => wrapper.find('input[value=weightedPlush]');
     const requests = () => mockDispatch.mock.calls.filter(([action, params]) => action === 'giftCard/loadShippingAndTaxRates' && params.upgradeSku);
-    const blocked = () => wrapper.find('[data-next]').attributes('aria-disabled') === 'true';
+    const balance = () => wrapper.find('.constructor-summary ._value-amount').text();
+    expect(balance()).toBe('$155.00');
     await weighted().setChecked();
-    expect(blocked()).toBe(true);
+    expect(balance()).toBe('—');
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
     await weighted().setChecked(false);
     Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'failed' });
     await Vue.nextTick();
-    expect(blocked()).toBe(false);
+    expect(balance()).toBe('$155.00');
     await weighted().setChecked();
-    expect(blocked()).toBe(true);
+    expect(balance()).toBe('—');
     Vue.set(entries, 'simpleForeversDog_small:US:weighted_plushies', { status: 'loaded', rates: { ...entries['simpleForeversDog_small:US'].rates, prices: { 1: null } } });
     await Vue.nextTick();
-    expect(blocked()).toBe(true);
+    expect(balance()).toBe('—');
     await chooseRadio(wrapper, 'product', 'forevers_16');
-    expect(blocked()).toBe(false);
+    expect(balance()).not.toBe('—');
     await wrapper.find('input[value=toeBeans]').setChecked();
     await wrapper.find('input[value=sneakPeek]').setChecked();
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     expect(requests()).toHaveLength(3);
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(requests()[3][1]).toEqual({ sku: 'simpleForeversDog_medium', countryId: 'CA', upgradeSku: 'weighted_plushies' });
-    expect(blocked()).toBe(true);
+    expect(balance()).toBe('—');
     wrapper.destroy();
   });
 
@@ -88,12 +93,15 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleForeversDog_small:US'];
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'loading' });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = () => wrapper.find('.constructor-summary');
     expect(summary().text()).toContain('—');
     expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBe('true');
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
+    await wrapper.find('[data-next]').trigger('click');
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'failed' });
     await Vue.nextTick();
@@ -140,7 +148,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleForeversDog_small:US'];
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 10, shippingTaxRate: 0 } });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(summaryAmounts(wrapper)).toEqual(['€118.18', '€13.56', '€11.82', '€144.53']);
     expect((wrapper.vm as any).amount).toBe(17000);
     mockGetters['currency/getCurrencyExchangeRate'] = 0.86;
@@ -153,7 +161,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleForeversDog_small:US'];
     Vue.set(entries, 'simpleForeversDog_small:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: 1600 } } });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = wrapper.find('.constructor-summary');
     expect(summary.text()).toContain('Shipping · US');
     expect(summary.text()).toContain('Estimated taxes · US');
@@ -171,7 +179,7 @@ describe('Gift card constructor page: valuation and currency', () => {
       ...mockProducts,
       sneak_peek: mockProduct(40, 'sneak_peek', 69.01)
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(wrapper.findComponent({ name: 'ConstructorUpgrades' }).text()).toContain('+ €59.35');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
@@ -205,7 +213,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   it('only dispatches on country changes and ignores old-country responses', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     Vue.set(entries, 'simpleForeversDog_small:CA', { status: 'failed' });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const calls = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
     expect(calls()).toHaveLength(8);
     expect(calls().map(call => call[1].sku)).toEqual([
@@ -235,7 +243,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('shows aggregate upgrades and every summary amount in cents', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const upgradesSwitch = () => wrapper.find('.constructor-upgrades ._upgrade');
     expect(upgradesSwitch().text()).toContain('+ $69');
     expect(upgradesSwitch().text()).not.toContain('each');
@@ -253,7 +261,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('itemizes single and multiple gifts with a separate value row and no struck prices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = () => wrapper.find('.constructor-summary');
     const rows = () => summary().findAll('._row').wrappers.map(item => [
       item.find('._row-label').text().replace(/\s+/g, ' '),
@@ -294,7 +302,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('names the upgrade with the gift copy for each eligible product and hides it for the others', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const rows = () => wrapper.findAll('.constructor-upgrades ._upgrade').wrappers.map(row => [
       row.find('._upgrade-name').text(), row.find('._upgrade-description').text()
     ]);
@@ -322,7 +330,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('keeps the upgrade preference across products that cannot use it', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
     expect((wrapper.vm as any).amount).toBe(22500);
     await chooseRadio(wrapper, 'product', 'pajamas');
@@ -339,7 +347,7 @@ describe('Gift card constructor page: valuation and currency', () => {
       ...mockProducts,
       sneak_peek: mockProduct(40, 'sneak_peek', 69, 49)
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const upgrades = wrapper.findComponent({ name: 'ConstructorUpgrades' });
     expect(upgrades.find('._switch-price').text()).toBe('+ $49.00');
     expect(upgrades.find('del').exists()).toBe(false);
@@ -356,7 +364,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     async () => {
       mockGetters['currency/getCurrencyExchangeRate'] = 2;
       mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       expect(wrapper.text()).toContain('€310');
       await wrapper.find('[data-next]').trigger('click');
       expect(wrapper.find('.constructor-preview').text()).toContain('$155.00');

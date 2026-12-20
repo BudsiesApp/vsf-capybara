@@ -4,7 +4,7 @@ import {
   selectField,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -21,7 +21,7 @@ const setEntry = (key: string, prices: Record<number, number>, regionTaxRates: R
     status: 'loaded', rates: { ...pair(11.75, 11.75), regionTaxRates, prices }
   });
 const budsiePrices = { 1: 1595, 2: 2290, 3: 2985, 4: 3580, 5: 4175 };
-type Page = Awaited<ReturnType<typeof renderPage>>;
+type Page = Awaited<ReturnType<typeof renderProductPage>>;
 const stateField = (wrapper: Page) => selectField(wrapper, 'constructor-state');
 const shownStateField = (wrapper: Page) => {
   const field = stateField(wrapper);
@@ -44,7 +44,7 @@ describe('Gift card constructor page: recipient US state', () => {
   });
 
   it('offers "I don\'t know" first and selected, above every checkout region, and lets the buyer continue', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const options = shownStateField(wrapper).props('options') as { value: string; name: string }[];
     expect(options).toHaveLength(states.length + 1);
     expect(options[0]).toMatchObject({ value: 'unknown', name: "I don't know" });
@@ -59,7 +59,7 @@ describe('Gift card constructor page: recipient US state', () => {
   });
 
   it('keeps the chosen state when a typed name is left without choosing a result', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const input = shownStateField(wrapper).find('input.multiselect__input');
     (input.element as HTMLInputElement).value = 'California';
     await input.trigger('change');
@@ -69,7 +69,7 @@ describe('Gift card constructor page: recipient US state', () => {
   });
 
   it('values the gift with the chosen state, restores the nationwide estimate and sends no requests', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const requests = loadRequests().length;
     await selectValue(wrapper, 'constructor-state', california);
     expect(destinationRows(wrapper).map(row => row[0])).toEqual(['Shipping to California', 'Estimated taxes to California']);
@@ -97,7 +97,7 @@ describe('Gift card constructor page: recipient US state', () => {
 
   it('applies the chosen state to each product\'s own rates', async () => {
     setEntry('simplePetsiesHuggables:US', { 1: 695, 2: 895, 3: 1595, 4: 1795, 5: 1895 }, { 12: pair(0, 0), 19: pair(9, 9) });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-state', california);
     expect((wrapper.vm as any).amount).toBe(17500);
     await chooseRadio(wrapper, 'product', 'huggables');
@@ -110,7 +110,7 @@ describe('Gift card constructor page: recipient US state', () => {
 
   it('keeps placeholders while rates are pending and applies the chosen pair once they arrive', async () => {
     Vue.set(mockGetters['giftCard/shippingAndTaxRates'], 'simpleForeversDog_small:US', { status: 'loading' });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-state', california);
     expect(destinationRows(wrapper).map(row => row[1])).toEqual(['—', '—']);
     expect((wrapper.vm as any).amount).toBeUndefined();
@@ -122,7 +122,7 @@ describe('Gift card constructor page: recipient US state', () => {
   });
 
   it('hides the selector and ignores the state for other countries and amount gifts', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-state', georgia);
     await selectValue(wrapper, 'constructor-country', 'CA');
     expect(stateField(wrapper)).toBeUndefined();
@@ -136,7 +136,7 @@ describe('Gift card constructor page: recipient US state', () => {
   });
 
   it('shows the chosen state with the country in the step 2 recap and retains it when going back', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-state', puertoRico);
     await wrapper.find('[data-next]').trigger('click');
     expect(wrapper.find('.constructor-mini-summary').text()).toContain('Puerto Rico, United States');

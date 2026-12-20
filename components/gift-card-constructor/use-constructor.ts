@@ -93,7 +93,7 @@ export function useConstructor () {
   const i18n = useI18n();
   const translate = (key: string, values: Record<string, string> = {}) => i18n.t(key, values).toString();
   const step = ref(1);
-  const productId = ref(petsiesConstructorProducts[0].id);
+  const productId = ref('');
   const quantity = ref(1);
   const country = ref('US');
   const usState = ref(unknownUsState);
@@ -140,9 +140,9 @@ export function useConstructor () {
   );
   const itemFor = (definition: PetsiesConstructorProduct, memorial = false) =>
     adaptPetsiesConstructorProduct(definition, products.value, prices.value, memorial);
-  const selectedProduct = computed(() => petsiesProductById(productId.value) as PetsiesConstructorProduct);
-  const item = computed(() => itemFor(selectedProduct.value, memorialAnswer.value === 'yes'));
-  const eligible = computed(() => amountChoice.value ? [] : item.value?.upgrades || []);
+  const selectedProduct = computed(() => petsiesProductById(productId.value));
+  const item = computed(() => selectedProduct.value ? itemFor(selectedProduct.value, memorialAnswer.value === 'yes') : undefined);
+  const eligible = computed(() => item.value?.upgrades || []);
   const preferenceFor = (upgrade: ConstructorUpgrade) =>
     petsiesUpgradePreferences[upgrade.option.sku as keyof typeof petsiesUpgradePreferences];
   const active = computed(() => eligible.value.filter(upgrade => preferences.value.includes(preferenceFor(upgrade))));
@@ -172,8 +172,8 @@ export function useConstructor () {
       ? '' : translate('Enter a whole dollar amount between {min} and {max}.', { min: String(minimum), max: String(maximum) });
   });
   const selectedAmount = computed(() => amountChoice.value === 'other' ? Number(customAmount.value) : Number(amountChoice.value));
-  const ready = computed(() => !!cardProduct.value && !!selectedDesign.value && (amountChoice.value ? true : !!item.value));
-  const ratesKey = computed(() => shippingRatesKey(selectedProduct.value.shippingSku, country.value, upgradeSku.value));
+  const ready = computed(() => !!cardProduct.value && !!selectedDesign.value && (!productId.value || !!item.value));
+  const ratesKey = computed(() => selectedProduct.value ? shippingRatesKey(selectedProduct.value.shippingSku, country.value, upgradeSku.value) : '');
   const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
     store.getters['giftCard/shippingAndTaxRates'][ratesKey.value]);
   const ratesStatus = computed(() => {
@@ -182,7 +182,7 @@ export function useConstructor () {
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
-  const showUsState = computed(() => !amountChoice.value && country.value === 'US');
+  const showUsState = computed(() => !!productId.value && country.value === 'US');
   const stateOptions: { value: string; name: string; code?: string }[] = [
     { value: unknownUsState, name: translate('I don\'t know') },
     ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
@@ -251,7 +251,7 @@ export function useConstructor () {
     })
   );
   const upgradeName = computed(() => active.value.map(upgrade => translate(petsiesUpgradeNames[upgrade.option.sku as string])).join(', '));
-  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, productLabel: computed(() => productLabel(selectedProduct.value)),
+  const summaryRows = useConstructorSummary({ amountChoice, item, quantity, productLabel: computed(() => selectedProduct.value ? productLabel(selectedProduct.value) : ''),
     upgradeName, country, selectedStateName, upgradesEnabled,
     ratesStatus, valuation, upgradesPrice, formatDisplay, translate });
 
@@ -277,7 +277,7 @@ export function useConstructor () {
     loadRates();
     watch(country, loadRates);
     watch(ratesKey, () => {
-      if (upgradeSku.value) {
+      if (upgradeSku.value && selectedProduct.value) {
         store.dispatch('giftCard/loadShippingAndTaxRates', {
           sku: selectedProduct.value.shippingSku, countryId: country.value, upgradeSku: upgradeSku.value
         });
@@ -333,7 +333,7 @@ export function useConstructor () {
           extension_attributes: {
             am_giftcard_options: options,
             budsies_gift_card_memorial_answer: memorialAnswer.value,
-            ...(!amountChoice.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
+            ...(selectedProduct.value && item.value ? { budsies_gift_card_builder_choices: makeBuilderChoices(
               selectedProduct.value.variantSku,
               quantity.value,
               active.value.map(upgrade => upgrade.option.sku as string),
@@ -406,7 +406,7 @@ export function useConstructor () {
     selectedDesign,
     ready,
     ratesStatus,
-    canContinue: computed(() => ready.value && (amountChoice.value ? !amountError.value : ratesStatus.value === 'ready')),
+    canContinue: computed(() => ready.value && amount.value !== undefined),
     amount,
     countryOptions,
     formatDisplay,
