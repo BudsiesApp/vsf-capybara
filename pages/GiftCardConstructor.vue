@@ -119,7 +119,8 @@ $kit-border: #f1dfbd;
 // The shared constructor reads its brand colors from these properties. Rules that reach into it
 // repeat the class so they outrank the constructor's own scoped rules.
 .gift-card-constructor {
-  --gift-card-accent: #10743c;
+  --gift-card-green: #10743c;
+  --gift-card-accent: var(--gift-card-green);
   --gift-card-underline: #8f967f;
   --gift-card-muted: #{$constructor-muted};
   --gift-card-navy: #{$constructor-navy};
@@ -238,6 +239,23 @@ $kit-border: #f1dfbd;
     ._kit-link {
       font-size: 0.875rem;
     }
+  }
+}
+</style>
+
+<style lang="scss">
+@each $family, $file in (
+  MontserratExtraBold: 'Montserrat-ExtraBold',
+  MontserratMediumItalic: 'Montserrat-MediumItalic',
+  MontserratSemiBold: 'Montserrat-SemiBold',
+  MontserratBold: 'Montserrat-Bold'
+) {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-weight: normal;
+    src: url('/assets/fonts/gift-card/#{$file}.woff2') format('woff2');
+    font-display: block;
   }
 }
 </style>
