@@ -1,0 +1,209 @@
+<template>
+  <div class="gift-story">
+    <span id="how-it-works" aria-hidden="true" />
+    <SfHeading
+      class="story-heading sf-heading--no-underline"
+      :level="2"
+      :title="$t('How it works').toString()"
+    />
+    <div class="wrap story">
+      <section>
+        <div>
+          <SfHeading
+            class="sf-heading--no-underline"
+            :level="3"
+            :title="$t('A Christmas morning surprise!').toString()"
+          />
+          <p>
+            {{ $t('Schedule an email for a parent or guardian to open with the kids, like a Christmas morning surprise. One tap and out pops your note, along with an invitation to design a real stuffed animal!') }}
+          </p>
+        </div>
+        <GiftVideo />
+      </section>
+      <section class="creator">
+        <BaseImage
+          class="picture"
+          src="/assets/design-a-budsie-gift/creator.png"
+          :aspect-ratio="406 / 343"
+          :alt="$t('This is Pip! He can fly with his stripy tail!').toString()"
+        />
+        <div>
+          <SfHeading
+            class="sf-heading--no-underline"
+            :level="3"
+            :title="$t('Who will they dream up?').toString()"
+          />
+          <p>
+            {{ $t('Meet the Budsies Character Creator! Our animated guide helps your little artist dream up a character, pick a name, and tell us all about this new friend.') }}
+          </p>
+          <p>
+            {{ $t('Then comes the drawing fun! With kid-friendly digital drawing tools, even little hands can create something amazing. Already have a favorite drawing? Upload it!') }}
+          </p>
+          <p>
+            <b>{{ $t('Wait… Pip flies with his tail?! Does he spin it like a helicopter?') }}</b>
+          </p>
+        </div>
+      </section>
+      <section class="workshop">
+        <div>
+          <SfHeading
+            class="sf-heading--no-underline"
+            :level="3"
+            :title="$t('How’s Pip coming along?').toString()"
+          />
+          <p>{{ $t('Once a grown-up approves the design, it’s off to our workshop!') }}</p>
+          <p>{{ $t('Has Pip made it to the workshop? Have we sewn on that stripy tail yet?') }}</p>
+          <p>
+            {{ $t('The whole family can check in on Pip’s progress page. We’ll send updates from the workshop by email, too.') }}
+          </p>
+        </div>
+        <BaseImage
+          class="picture"
+          src="/assets/design-a-budsie-gift/workshop.png"
+          :aspect-ratio="408 / 158"
+          :alt="$t('Pip’s workshop diary: We’re sewing Pip!').toString()"
+        />
+      </section>
+      <section class="hug">
+        <BaseImage
+          class="picture"
+          src="/assets/design-a-budsie-gift/hug.jpg"
+          :aspect-ratio="1"
+          :alt="$t('An original drawing and a handmade Budsie').toString()"
+        />
+        <div>
+          <SfHeading
+            class="sf-heading--no-underline"
+            :level="3"
+            :title="$t('Imagine getting to hug someone you just made up!').toString()"
+          />
+          <p>
+            {{ $t('See that yellow horn? And the little blue dots in those big yellow eyes? One kid dreamed up every detail. Our artists brought it all to life by hand.') }}
+          </p>
+        </div>
+      </section>
+    </div>
+  </div>
+</template>
+
+<script lang="ts">
+import { defineComponent } from 'vue';
+import { SfHeading } from '@storefront-ui/vue';
+import { BaseImage } from 'src/modules/budsies';
+import GiftVideo from './GiftVideo.vue';
+
+export default defineComponent({
+  name: 'GiftStory',
+  components: { BaseImage, GiftVideo, SfHeading }
+});
+</script>
+
+<style lang="scss" scoped>
+@import '../../components/gift-card-constructor/form';
+
+.gift-story { position: relative; }
+#how-it-works { position: absolute; top: -110px; }
+.story .sf-heading,
+.story-heading {
+  --heading-padding: 0;
+  --heading-title-color: currentColor;
+  --heading-title-font-weight: var(--font-bold);
+
+  text-align: inherit;
+}
+.wrap {
+  max-width: 960px;
+  margin: auto;
+  width: calc(100% - 32px);
+}
+.story-heading {
+  margin-top: 64px;
+  --heading-title-font-size: 2.5rem;
+  padding: clamp(18px, 2vw, 28px) 16px;
+  text-align: center;
+  color: white;
+  background: var(--gift-card-green);
+}
+.story {
+  border-bottom: 1px solid $constructor-border;
+  section {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 44px;
+    margin: 32px 0;
+  }
+  .sf-heading {
+    --heading-title-font-size: 1.5rem;
+    --heading-title-font-line-height: 1.2;
+  }
+  p {
+    margin: 12px 0 0;
+  }
+  b {
+    font-weight: bold;
+  }
+  .picture,
+  .gift-video {
+    flex: none;
+    width: min(46%, 360px);
+  }
+  .creator {
+    background: #e9f7fc;
+    border-radius: 22px;
+    padding: 36px;
+  }
+  .creator .picture {
+    width: min(46%, 340px);
+  }
+  .hug {
+    background: var(--gift-card-green);
+    color: white;
+    border-radius: 22px;
+    padding: 28px;
+    gap: 54px;
+  }
+  .hug .picture {
+    width: min(46%, 280px);
+    border-radius: 17px;
+  }
+}
+@media (max-width: 767px) {
+  .story-heading {
+    margin-top: 40px;
+    --heading-title-font-size: 1.75rem;
+  }
+  .story {
+    section,
+    .hug {
+      flex-direction: column;
+      gap: 16px;
+      font-size: 15px;
+      margin: 24px 0;
+    }
+    .workshop,
+    .hug {
+      text-align: center;
+    }
+    .sf-heading {
+      --heading-title-font-size: 1.25rem;
+    }
+    .creator,
+    .hug {
+      padding: 16px;
+    }
+    .picture {
+      width: min(100%, 408px);
+    }
+    .gift-video {
+      width: min(90%, 408px);
+    }
+    .creator .picture {
+      width: min(90%, 406px);
+    }
+    .hug .picture {
+      width: 220px;
+    }
+  }
+}
+</style>

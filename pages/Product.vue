@@ -1,46 +1,55 @@
 <template>
-  <div id="product">
+  <div id="product" :class="{ '-gift': isVoucher }">
     <template v-if="getCurrentProduct">
       <product-structured-data
         :product="getCurrentProduct"
       />
 
-      <OProductDetails
+      <DesignABudsieGift
+        v-if="isVoucher"
         :product="getCurrentProduct"
-        :product-gallery="getProductGallery"
-        :product-configuration="getCurrentProductConfiguration"
-        :product-custom-options="getCurrentCustomOptions"
-        :product-attributes="getCustomAttributes"
-        :product-stock="stock"
+        :stock="stock"
+        @ready="onStoryRendered(getCurrentProduct.sku)"
       />
+      <template v-else>
+        <OProductDetails
+          :product="getCurrentProduct"
+          :product-gallery="getProductGallery"
+          :product-configuration="getCurrentProductConfiguration"
+          :product-custom-options="getCurrentCustomOptions"
+          :product-attributes="getCustomAttributes"
+          :product-stock="stock"
+        />
 
-      <MProductDescriptionStory
-        class="_product-full-description"
-        :product-sku="getCurrentProduct.sku"
-        :backup-product-sku="getCurrentProduct.parentSku"
-        @story-rendered="onStoryRendered"
-        :title="$t('Additional Details').toString()"
-      />
+        <MProductDescriptionStory
+          class="_product-full-description"
+          :product-sku="getCurrentProduct.sku"
+          :backup-product-sku="getCurrentProduct.parentSku"
+          @story-rendered="onStoryRendered"
+          :title="$t('Additional Details').toString()"
+        />
 
-      <div class="product__bottom">
-        <lazy-hydrate when-idle>
-          <MRelatedProducts
-            :title-heading="$t('We found other products you might like')"
-            type="upsell"
-          />
-        </lazy-hydrate>
-        <lazy-hydrate when-idle>
-          <MRelatedProducts
-            :title-heading="$t('Similar Products')"
-            type="related"
-          />
-        </lazy-hydrate>
-      </div>
+        <div class="product__bottom">
+          <lazy-hydrate when-idle>
+            <MRelatedProducts
+              :title-heading="$t('We found other products you might like')"
+              type="upsell"
+            />
+          </lazy-hydrate>
+          <lazy-hydrate when-idle>
+            <MRelatedProducts
+              :title-heading="$t('Similar Products')"
+              type="related"
+            />
+          </lazy-hydrate>
+        </div>
+      </template>
     </template>
   </div>
 </template>
 
 <script>
+import { VOUCHER_SKU } from 'theme/helpers/gift-voucher';
 import { computed } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
@@ -80,15 +89,21 @@ export default {
   setup () {
     const store = useStore();
     const trackingKey = computed(() => store.getters['product/getCurrentProduct']?.sku);
-    const storyDependencies = computed(() => trackingKey.value ? [getProductDescriptionStoryFullSlug(trackingKey.value)] : []);
+    const isVoucher = computed(() => trackingKey.value === VOUCHER_SKU);
+    const storyDependencies = computed(() => {
+      if (!trackingKey.value) return [];
+      return [isVoucher.value ? VOUCHER_SKU : getProductDescriptionStoryFullSlug(trackingKey.value)];
+    });
     const { onStoryRendered } = useStoryblokReadinessTracker(trackingKey, storyDependencies, emitPageRenderedEvent);
 
     return {
+      isVoucher,
       onStoryRendered,
       requestServices: useRequestServices()
     };
   },
   components: {
+    DesignABudsieGift: () => import('./DesignABudsieGift.vue'),
     LazyHydrate,
     MRelatedProducts,
     OProductDetails,
@@ -345,6 +360,11 @@ export default {
 #product {
   box-sizing: border-box;
   padding-top: var(--spacer-base);
+
+  &.-gift {
+    max-width: none;
+    padding-top: 0;
+  }
 
   ._product-full-description {
     margin-top: var(--spacer-xl);

@@ -1,0 +1,267 @@
+@import '../../components/gift-card-constructor/form';
+
+.gift {
+  @include constructor-colors;
+  @include constructor-form;
+
+  // Most illustrations are transparent, so the default grey would show behind them.
+  --image-placeholder-background-color: transparent;
+
+  color: $constructor-text;
+  font: 300 16px/1.35 var(--font-family-primary);
+}
+strong,
+b {
+  font-weight: bold;
+}
+.wrap {
+  max-width: 960px;
+  width: calc(100% - 32px);
+  margin: auto;
+}
+.gift-header {
+  color: white;
+  background: var(--gift-card-green) url('../assets/giftcards/christmas/hero-deco-desktop.avif') center top / min(100%, 90rem) auto no-repeat;
+  padding: 64px 0 24px;
+  box-sizing: border-box;
+  min-height: calc(min(100vw, 90rem) * 573 / 2880 + 16px);
+}
+#personalize {
+  padding-top: 40px;
+}
+.title {
+  --heading-padding: 0;
+  --heading-title-color: white;
+  --heading-title-font-size: 2.625rem;
+  --heading-title-font-weight: var(--font-bold);
+}
+.instructions {
+  text-align: center;
+  color: var(--gift-card-green);
+  font-weight: bold;
+}
+.intro { text-align: center; margin: 8px 0; }
+.subtitle {
+  text-align: center;
+  font-weight: bold;
+  margin: 6px 0 8px;
+  font-size: 18px;
+}
+.story-link { text-align: center; margin: 0; }
+.story-link a { color: white; text-decoration: underline; }
+.unit-price { font-size: 14px; }
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 560fr) minmax(0, 360fr);
+  gap: 40px;
+  overflow-wrap: anywhere;
+}
+form p {
+  font-size: 14px;
+  margin: 12px 0;
+}
+.row,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.row {
+  justify-content: space-between;
+  font-size: 18px;
+}
+.fields {
+  > .row {
+    font-size: 20px;
+    line-height: 1.2;
+  }
+  ._question {
+    margin-top: 1.75rem;
+  }
+  .sf-input {
+    @include constructor-input;
+  }
+  textarea {
+    @include constructor-textarea;
+    resize: vertical;
+  }
+  .select {
+    @include constructor-multiselect;
+
+    margin-top: 0.25rem;
+
+    // Matches the text and height of the inputs beside it.
+    ::v-deep .multiselect {
+      min-height: 0;
+    }
+    ::v-deep .multiselect__input,
+    ::v-deep .multiselect__single {
+      font-size: 1rem;
+      line-height: 1.1875;
+    }
+    ::v-deep .m-multiselect__error-message {
+      height: auto;
+      min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
+      padding-top: 0.25rem;
+    }
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacer-xs) 24px;
+  align-items: start;
+  margin-top: 1rem;
+}
+// Each field ends with a line kept for its error, which already separates it from the note.
+.pair + ._help,
+.select + ._help {
+  margin-top: 0;
+}
+.message-field,
+.schedule label + ._field-label {
+  margin-top: var(--spacer-xs);
+}
+.wide {
+  grid-column: 1 / -1;
+}
+.message-status {
+  display: flex;
+  gap: 12px;
+  margin-top: 0.375rem;
+  font-size: 0.875rem;
+}
+.count {
+  margin-left: auto;
+  color: $constructor-muted;
+  white-space: nowrap;
+}
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+.radio {
+  @include constructor-radio;
+
+  ::v-deep .sf-radio__label {
+    @include constructor-radio-label;
+  }
+}
+.schedule {
+  margin: 0.75rem 0 0 2.125rem;
+  input {
+    @include constructor-date;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 0.25rem;
+  }
+}
+// Room for the error is kept while there is none, so showing it moves nothing below.
+.error-slot {
+  display: block;
+  min-height: 1.35em;
+  font-size: 0.875rem;
+}
+[role='alert'] {
+  color: var(--c-danger);
+  display: block;
+  font-size: 14px;
+}
+.item .thumbnail {
+  flex: none;
+  width: 72px;
+}
+.item p {
+  margin: 4px 0 0;
+}
+.summary {
+  @include constructor-card;
+
+  margin-top: 20px;
+  padding: 1.25rem;
+  p:not(.instructions) {
+    color: $constructor-muted;
+  }
+  strong {
+    color: $constructor-text;
+  }
+  .row {
+    margin-top: 14px;
+    > :last-child {
+      white-space: nowrap;
+      text-align: right;
+    }
+  }
+  .instructions {
+    margin-bottom: 0;
+  }
+}
+b {
+  color: var(--gift-card-green);
+  font-size: 30px;
+  display: block;
+}
+.submit {
+  @include constructor-action;
+}
+.sticky {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .gift-header {
+    background-image: url('../assets/giftcards/christmas/hero-deco-mobile.avif');
+    background-size: 50% auto;
+    background-repeat: repeat-x;
+    background-position: left top;
+    min-height: 0;
+  }
+}
+@media (max-width: 767px) {
+  .gift-header {
+    background-size: 100% auto;
+    padding: max(64px, 13vw) 0 24px;
+  }
+  form {
+    display: block;
+  }
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #personalize {
+    padding-top: 30px;
+  }
+  .title {
+    --heading-title-font-size: 1.875rem;
+  }
+  .subtitle {
+    font-size: 16px;
+  }
+  .fields > .row {
+    font-size: 18px;
+  }
+  aside {
+    margin-top: 24px;
+  }
+  .sticky {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    z-index: 4;
+    box-shadow: 0 -3px 14px #0001;
+  }
+  .sticky .submit {
+    width: 56%;
+  }
+  .sticky b {
+    font-size: 22px;
+  }
+}

@@ -318,7 +318,7 @@ import { PAYMENT_ERROR_EVENT, PriceHelper } from 'src/modules/shared';
 import { SupportedMethodCodes as AmazonSupportedMethodCodes } from 'src/modules/vsf-amazon-pay';
 
 import { createSmoothscroll } from 'theme/helpers';
-import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
+import { getCartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
 import { getCartItemTitle } from 'theme/helpers/get-cart-item-title.function';
 
@@ -529,7 +529,7 @@ export default {
       return PriceHelper.formatPrice(price, this.selectedCurrency.symbol);
     },
     getCartItemOptions,
-    getGiftCardDetails: getCartItemGiftCardDetails,
+    getGiftCardDetails: getCartItemGiftDetails,
     getThumbnailForProduct (product) {
       const customizationSystemThumbnail =
         getCustomizationSystemThumbnail(

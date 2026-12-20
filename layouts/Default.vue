@@ -21,7 +21,7 @@
 
     <div id="viewport">
       <div class="_floating-elements">
-        <PromotionPlatformBanner />
+        <PromotionPlatformBanner v-if="!isVoucher" />
         <OTopNavigation />
 
         <LazyHydrate
@@ -76,6 +76,7 @@ import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
 import LazyHydrate from 'vue-lazy-hydration';
 import { isStoryblokPreview } from 'src/modules/vsf-storyblok-module';
 
+import { VOUCHER_SKU } from 'theme/helpers/gift-voucher';
 import PromotionPlatformBanner from 'src/modules/promotion-platform/components/Banner.vue';
 
 export default {
@@ -100,6 +101,9 @@ export default {
     };
   },
   computed: {
+    isVoucher () {
+      return this.$route.name === 'virtual-product' && this.$route.params.parentSku === VOUCHER_SKU;
+    },
     ...mapGetters('ui', ['activeModals']),
     quicklinkEnabled () {
       return (

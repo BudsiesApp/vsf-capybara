@@ -13,6 +13,11 @@ $constructor-image-background: #f5f6f8;
 $constructor-control-border: #747683;
 $constructor-navy: #063e6b;
 
+@mixin constructor-colors {
+  --gift-card-green: #10743c;
+  --gift-card-underline: #8f967f;
+}
+
 @mixin constructor-form {
   ._question {
     --heading-title-font-size: 1.25rem;
@@ -128,4 +133,109 @@ $constructor-navy: #063e6b;
     --button-font-size: 0.9375rem;
     --button-padding: 0.8125rem;
   }
+}
+
+@mixin constructor-input {
+  @include constructor-underline;
+
+  --input-width: 100%;
+  --input-padding: 0.375rem 0;
+  --input-font-weight: var(--font-light);
+  --input-font-size: 1rem;
+
+  margin-top: 0.25rem;
+
+  ::v-deep .sf-input__wrapper {
+    margin-bottom: 0;
+  }
+
+  // A line is kept for the error, so a one-line error moves nothing; a wrapped one pushes
+  // the content below rather than covering it.
+  ::v-deep .sf-input__error-message {
+    box-sizing: border-box;
+    height: auto;
+    min-height: calc(var(--font-xs) * 1.2 + 0.25rem);
+    padding-top: 0.25rem;
+  }
+}
+
+@mixin constructor-textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: $constructor-border-width solid var(--gift-card-underline);
+  border-radius: 0;
+  color: $constructor-text;
+  font-family: var(--font-family-primary);
+  font-size: 1rem;
+  font-weight: var(--font-light);
+  line-height: 1.35;
+
+  &:focus {
+    outline: 2px solid var(--gift-card-green);
+    outline-offset: 0;
+  }
+}
+
+@mixin constructor-date {
+  padding: 0.375rem 0;
+  border: 0;
+  border-bottom: $constructor-border-width solid var(--gift-card-underline);
+  color: $constructor-text;
+  font: inherit;
+  font-weight: var(--font-light);
+  background: transparent;
+}
+
+@mixin constructor-multiselect {
+  --multiselect-margin: 0;
+  --multiselect-tags-min-height: 0;
+  --multiselect-tags-padding-top: 0;
+  --input-margin: 0;
+  --input-border-color: var(--gift-card-underline);
+
+  ::v-deep .multiselect__tags {
+    padding: 0.375rem 2rem 0.375rem 0;
+    border-bottom-color: var(--gift-card-underline);
+  }
+
+  ::v-deep .multiselect__input,
+  ::v-deep .multiselect__single {
+    min-height: 0;
+    line-height: 1.5;
+    font-weight: var(--font-light);
+  }
+
+  ::v-deep .multiselect__single {
+    display: block;
+  }
+}
+
+@mixin constructor-radio {
+  --radio-container-padding: 0;
+  --radio-container-align-items: center;
+  --radio-content-margin: 0 0 0 0.625rem;
+  --radio-checkmark-size: 1.5rem;
+  --radio-background: transparent;
+
+  ::v-deep .sf-radio__checkmark {
+    --radio-checkmark-border-color: #{$constructor-control-border};
+    --radio-checkmark-border-width: 1px;
+
+    background: var(--c-white);
+  }
+
+  &.sf-radio--is-active ::v-deep .sf-radio__checkmark {
+    --radio-checkmark-border-color: var(--gift-card-green);
+    --radio-checkmark-border-width: 7px;
+  }
+}
+
+@mixin constructor-radio-label {
+  color: $constructor-text;
+  font-size: 1rem;
+  font-weight: var(--font-light);
+  line-height: 1.35;
 }

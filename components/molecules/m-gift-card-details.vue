@@ -1,7 +1,12 @@
 <template>
   <!-- eslint-disable vue/singleline-html-element-content-newline, vue/multiline-html-element-content-newline -->
-  <div class="m-gift-card-details">
+  <div class="m-gift-card-details" :class="{ '-voucher': details.childNames }">
     <dl class="_list">
+      <div v-if="details.childNames" class="_row">
+        <dt class="_label">{{ $t('Children') }}</dt>
+        <dd class="_value">{{ details.childNames.join(', ') }}</dd>
+      </div>
+
       <div v-if="details.recipientName || details.recipientEmail" class="_row">
         <dt class="_label">{{ $t('To') }}</dt>
         <dd class="_value">
@@ -59,6 +64,7 @@
 </template>
 
 <script lang="ts">
+import type { CartItemGiftDetails } from 'theme/helpers/cart-item-gift-details';
 import { useI18n } from '@vue-storefront/core/application-services';
 import { computed, defineComponent, PropType, ref } from 'vue';
 
@@ -66,15 +72,14 @@ import { constructorCountryPhrase, constructorQuantityPhrase } from 'src/modules
 import {
   formatGiftCardDay,
   formatGiftCardZone,
-  getGiftCardMessagePreview,
-  GiftCardDetails
+  getGiftCardMessagePreview
 } from 'src/modules/gift-card/helpers/gift-card-details';
 
 export default defineComponent({
   name: 'MGiftCardDetails',
   props: {
     details: {
-      type: Object as PropType<GiftCardDetails>,
+      type: Object as PropType<CartItemGiftDetails>,
       required: true
     },
     mode: {
@@ -121,7 +126,7 @@ export default defineComponent({
         ...(typeof values.plush === 'string' ? { plush: translate(values.plush) } : {})
       });
       const country = translate('shipping to {country}', {
-        country: translate(constructorCountryPhrase(coverage.countryCode))
+        country: coverage.countryCode === 'OTHER' ? translate('Other International') : translate(constructorCountryPhrase(coverage.countryCode))
       });
 
       return `${quantityPhrase} · ${country}`;
@@ -196,6 +201,11 @@ export default defineComponent({
 
   ._email {
     display: block;
+  }
+
+  &.-voucher ._zone {
+    display: inline;
+    white-space: normal;
   }
 
   ._zone {
