@@ -272,6 +272,7 @@ describe('Gift card constructor page: selection and amounts', () => {
       ...mockProducts, am_gift_card: { ...mockProducts.am_gift_card, am_open_amount_min: 5, am_open_amount_max: 2100 }
     };
     const wrapper = await renderPage();
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     const alert = () => wrapper.find('.constructor-selection [role=alert]').exists();
     const openOther = () => wrapper.findAll('.constructor-selection ._amounts button').at(3).trigger('click');
     await openOther();
@@ -284,14 +285,18 @@ describe('Gift card constructor page: selection and amounts', () => {
     await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
     await openOther();
     expect(alert()).toBe(false);
-    for (const action of ['[data-next]', '._mobile-bar button']) {
+    for (const [index, action] of ['[data-next]', '._mobile-bar button'].entries()) {
       await wrapper.findAll('.constructor-selection ._amounts button').at(0).trigger('click');
       await openOther();
+      await wrapper.find('#constructor-custom-amount').setValue(index ? '5.5' : '');
       expect(alert()).toBe(false);
+      scroll.mockClear();
       await wrapper.find(action).trigger('click');
       expect(alert()).toBe(true);
+      expect(scroll.mock.instances[0]).toBe(wrapper.find('._custom-amount').element);
       expect((wrapper.vm as any).step).toBe(1);
     }
+    scroll.mockRestore();
     wrapper.destroy();
   });
 
