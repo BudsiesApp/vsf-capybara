@@ -33,6 +33,7 @@
 
       <p
         v-if="!ready"
+        ref="catalogError"
         class="_error"
         role="alert"
       >
@@ -103,13 +104,11 @@
           </template>
         </constructor-fields>
 
-        <div v-if="step === 1" ref="summaryAnchor" class="_summary">
+        <div v-if="step === 1" class="_summary">
           <constructor-summary
-            v-if="item || amountChoice"
             :rows="summaryRows"
             :explanation="valueExplanation"
-            :ready="canContinue"
-            :rates-status="amountChoice ? 'amount' : ratesStatus"
+            :rates-status="plush ? ratesStatus : 'amount'"
             :country="countryName"
             :amount="formattedAmount"
             @next="next"
@@ -232,15 +231,15 @@ export default defineComponent({
     const state = useConstructor(plushSkus);
     useDesignImagePreload(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
-    const summaryAnchor = ref<HTMLElement | null>(null);
+    const catalogError = ref<HTMLElement | null>(null);
     const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
     const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
     const next = () => {
       if (state.canContinue.value) {
         state.step.value = 2;
         nextTick(() => fields.value?.focusRecipient());
-      } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
-      else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (state.amount.value !== undefined) catalogError.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else selectionControl.value?.scrollToAmount();
     };
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const submitFromBar = () => fields.value?.onSubmit();
@@ -301,7 +300,7 @@ export default defineComponent({
       });
     });
     const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
-    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, catalogError, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>

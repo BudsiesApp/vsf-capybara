@@ -6,7 +6,7 @@ import {
   dismissDestination,
   searchDestination,
   selectValue,
-  renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -34,7 +34,7 @@ describe('Gift card constructor page: searchable destinations', () => {
   });
 
   it('filters the country by part of its name, ignoring case, and applies only a listed choice', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await searchDestination(wrapper, 'constructor-country', 'nAd');
     expect(destinationMatches(wrapper, 'constructor-country')).toContain('Canada');
     expect(destinationMatches(wrapper, 'constructor-country')).not.toContain('United States');
@@ -46,7 +46,7 @@ describe('Gift card constructor page: searchable destinations', () => {
   });
 
   it('filters the state by name or code and values the gift with the chosen region', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await searchDestination(wrapper, 'constructor-state', 'yOr');
     expect(destinationMatches(wrapper, 'constructor-state')).toContain('New York');
     await searchDestination(wrapper, 'constructor-state', 'ny');
@@ -60,7 +60,7 @@ describe('Gift card constructor page: searchable destinations', () => {
   });
 
   it('keeps the selection, value and requests when unmatched text is dismissed', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await selectValue(wrapper, 'constructor-state', String(newYork));
     const requests = loadRequests().length;
     for (const name of ['constructor-country', 'constructor-state']) {

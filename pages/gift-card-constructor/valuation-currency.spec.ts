@@ -6,12 +6,12 @@ import {
   mockGetters,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
 
-type Page = Awaited<ReturnType<typeof renderPage>>;
+type Page = Awaited<ReturnType<typeof renderProductPage>>;
 const summaryAmounts = (wrapper: Page) => [
   ...wrapper.find('.constructor-summary').findAll('._row ._row-price').wrappers.map(price => price.text()),
   wrapper.find('.constructor-summary ._value-amount').text()
@@ -24,12 +24,13 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
     Vue.set(entries, 'simpleBudsie:US', { status: 'loading' });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = () => wrapper.find('.constructor-summary');
     expect(summary().text()).toContain('—');
     expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBe('true');
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleBudsie:US', { status: 'failed' });
     await Vue.nextTick();
@@ -55,7 +56,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleSelfie:US'];
     Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await chooseRadio(wrapper, 'plush', 'selfie');
     expect(summaryAmounts(wrapper)).toEqual(['€111.76', '€19.81', '€1.73', '€133.30']);
     expect(wrapper.find('._shipping').text()).toContain('€19.81');
@@ -76,7 +77,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
     Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 10, shippingTaxRate: 0 } });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(summaryAmounts(wrapper)).toEqual(['€118.18', '€25.38', '€0.98', '€144.53']);
     expect((wrapper.vm as any).amount).toBe(17000);
     mockGetters['currency/getCurrencyExchangeRate'] = 0.86;
@@ -89,7 +90,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     const loaded = entries['simpleBudsie:US'];
     Vue.set(entries, 'simpleBudsie:US', { status: 'loaded', rates: { ...loaded.rates, prices: { ...loaded.rates.prices, 1: 1600 } } });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = wrapper.find('.constructor-summary');
     expect(summary.text()).toContain('Shipping & taxes');
     expect(summary.text()).toContain('$16.00');
@@ -106,7 +107,7 @@ describe('Gift card constructor page: valuation and currency', () => {
       faux_furs: mockProduct(3, 'faux_furs', 15.01),
       sneak_peek: mockProduct(4, 'sneak_peek', 69.01)
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     expect(wrapper.findComponent({ name: 'ConstructorUpgrades' }).text()).toContain('+ €72.26');
     await wrapper.find('.a-custom-product-quantity .-up').trigger('click');
     await wrapper.find('input[name=constructor-upgrades]').setChecked();
@@ -120,7 +121,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     Vue.set(entries, 'simpleSelfie:US', { status: 'loaded', rates: { ...loaded.rates, goodsTaxRate: 11.75, shippingTaxRate: 11.75 } });
     mockGetters['currency/getCurrencyExchangeRate'] = 0.861;
     mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     await chooseRadio(wrapper, 'plush', 'selfie');
     const rows = () => wrapper.find('.constructor-summary').findAll('._row');
     expect(summaryAmounts(wrapper)).toEqual(['€111.89', '€19.84', '€1.73', '€133.45']);
@@ -140,7 +141,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   it('only dispatches on country changes and ignores old-country responses', async () => {
     const entries = mockGetters['giftCard/shippingAndTaxRates'];
     Vue.set(entries, 'simpleBudsie:CA', { status: 'failed' });
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const calls = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
     expect(calls()).toHaveLength(3);
     expect(calls().map(call => call[1].sku)).toEqual(['simpleBudsie', 'simpleSelfie', 'specialtyCommission']);
@@ -167,7 +168,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('shows aggregate upgrades and every summary amount in cents', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const upgradesSwitch = () => wrapper.find('.constructor-upgrades ._switch-label');
     expect(upgradesSwitch().text()).toContain('Include the most popular upgrades');
     expect(upgradesSwitch().text()).toContain('+ $84');
@@ -186,7 +187,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('itemizes single and multiple gifts with a separate value row and no struck prices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const summary = () => wrapper.find('.constructor-summary');
     const rows = () => summary().findAll('._row').wrappers.map(item => [
       item.find('._row-label').text().replace(/\s+/g, ' '),
@@ -226,7 +227,7 @@ describe('Gift card constructor page: valuation and currency', () => {
   });
 
   it('names the upgrades with the gift copy for each plush, without per-row prices', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const rows = () => wrapper.findAll('.constructor-upgrades ._upgrade').wrappers.map(row => [
       row.find('._upgrade-name').text(), row.find('._upgrade-description').text()
     ]);
@@ -249,7 +250,7 @@ describe('Gift card constructor page: valuation and currency', () => {
       ...mockProducts,
       faux_furs: mockProduct(3, 'faux_furs', 15, 10)
     };
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const upgrades = wrapper.findComponent({ name: 'ConstructorUpgrades' });
     expect(upgrades.find('._switch-price').text()).toBe('+ $79.00');
     expect(upgrades.find('del').exists()).toBe(false);
@@ -266,7 +267,7 @@ describe('Gift card constructor page: valuation and currency', () => {
     async () => {
       mockGetters['currency/getCurrencyExchangeRate'] = 2;
       mockGetters['currency/getActiveCurrency'] = { symbol: '€' };
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       expect(wrapper.text()).toContain('€310');
       await wrapper.find('[data-next]').trigger('click');
       expect(wrapper.find('.constructor-preview').text()).toContain('$155.00');

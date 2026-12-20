@@ -1,4 +1,4 @@
-import { renderPage, resetPageState } from './page-fixtures';
+import { renderProductPage, resetPageState } from './page-fixtures';
 
 type Resized = (entries: { contentRect: { width: number } }[]) => void;
 
@@ -39,7 +39,7 @@ describe('Gift card constructor page: message field size', () => {
   });
 
   it('keeps its three-row height while hidden and grows and shrinks with the message once shown', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const message = wrapper.find('#constructor-message');
     const height = () => (message.element as HTMLTextAreaElement).style.height;
     expect(height()).toBe('auto');
@@ -54,7 +54,7 @@ describe('Gift card constructor page: message field size', () => {
   });
 
   it('fits the message again when its width changes', async () => {
-    const wrapper = await renderPage();
+    const wrapper = await renderProductPage();
     const message = wrapper.find('#constructor-message');
     const height = () => (message.element as HTMLTextAreaElement).style.height;
     await wrapper.find('[data-next]').trigger('click');

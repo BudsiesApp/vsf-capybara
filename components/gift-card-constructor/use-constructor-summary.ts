@@ -6,7 +6,7 @@ export function useConstructorSummary (state: {
   amountChoice: Ref<string>,
   item: Ref<ReturnType<typeof adaptConstructorProduct>>,
   quantity: Ref<number>,
-  plush: Ref<ConstructorProduct>,
+  plush: Ref<ConstructorProduct | ''>,
   country: Ref<string>,
   selectedStateName: Ref<string>,
   upgradesEnabled: Ref<boolean>,

@@ -12,7 +12,7 @@
         {{ $t('Choose your own gift card amount.') }}
       </p>
 
-      <div class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
+      <div ref="amountSelector" class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
         <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset) ? 'true' : 'false'" @click="amountChoice = String(preset)">
           {{ '$' + preset }}
         </button>
@@ -93,7 +93,7 @@
       </div>
     </section>
 
-    <section v-if="!amountChoice" class="_block _quantity">
+    <section v-if="plush" class="_block _quantity">
       <div class="_quantity-copy">
         <SfHeading
           id="constructor-quantity-label"
@@ -118,7 +118,7 @@
       </p>
     </section>
 
-    <section v-if="!amountChoice" class="_block _ship">
+    <section v-if="plush" class="_block _ship">
       <label id="constructor-country-label" class="_field-label">
         {{ $t('Recipient’s shipping country') }} *
       </label>
@@ -167,7 +167,7 @@
     </section>
 
     <constructor-upgrades
-      v-if="!amountChoice && plush !== 'commission'"
+      v-if="plush && plush !== 'commission'"
       v-model="upgradesEnabled"
       class="_block"
       :quantity="quantity"
@@ -186,7 +186,7 @@ import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export interface GiftSelection {
-  plush: ConstructorProduct;
+  plush: ConstructorProduct | '';
   quantity: number;
   country: string;
   usState: string;
@@ -264,6 +264,7 @@ export default defineComponent({
   },
   setup (props, { emit }) {
     const amountAnchor = ref<HTMLElement | null>(null);
+    const amountSelector = ref<HTMLElement | null>(null);
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     function field<K extends keyof GiftSelection> (key: K) {
@@ -275,17 +276,22 @@ export default defineComponent({
 
     return {
       amountAnchor,
+      amountSelector,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
       scrollToAmount: () => {
-        amountTouched.value = true;
-        amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (props.amountError) amountTouched.value = true;
+        const target = props.amountError ? amountAnchor.value : amountSelector.value;
+        target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
       plush: computed({
         get: () => props.value.plush,
         set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })
       }),
-      amountChoice: field('amountChoice'),
+      amountChoice: computed({
+        get: () => props.value.amountChoice,
+        set: (value: string) => emit('input', { ...props.value, amountChoice: value, plush: '' })
+      }),
       customAmount: field('customAmount'),
       quantity: field('quantity'),
       country: field('country'),

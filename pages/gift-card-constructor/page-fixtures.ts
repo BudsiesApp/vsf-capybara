@@ -318,6 +318,12 @@ export async function renderPage () {
   return wrapper;
 }
 
+export async function renderProductPage () {
+  const wrapper = await renderPage();
+  await chooseRadio(wrapper, 'plush', 'budsie');
+  return wrapper;
+}
+
 afterEach(() => { jest.useRealTimers(); });
 
 export function resetPageState () {
