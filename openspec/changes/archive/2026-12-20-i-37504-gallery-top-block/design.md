@@ -2,9 +2,9 @@
 
 ## Context
 
-[`CustomizableProduct.vue`](../../../pages/CustomizableProduct.vue) selects Images Gallery explicitly or by default. Petsies uses it for `/custom-pajamas/` and `/pillows/create/`, and Budsies for `/buddy-pillows/create/` among others. Budsies Education and Waggables currently have no matching creation routes. Bulk Orders selects Vertical Steps for its sample products. All five theme branches contain the form.
+[`CustomizableProduct.vue`](../../../../pages/CustomizableProduct.vue) selects Images Gallery explicitly or by default. Petsies uses it for `/custom-pajamas/` and `/pillows/create/`, and Budsies for `/buddy-pillows/create/` among others. Budsies Education and Waggables currently have no matching creation routes. Bulk Orders selects Vertical Steps for its sample products. All five theme branches contain the form.
 
-[`form-with-images-gallery.vue`](../../../components/customization-system/forms/form-with-images-gallery.vue) has one description slot above the price for both viewport sizes. Forevers Customize Later supplies that slot and tracks `blocks/petsies_creation_page_top` itself. Order item customization reuses the form in `CUSTOMIZE` mode without a purchase price.
+[`form-with-images-gallery.vue`](../../../../components/customization-system/forms/form-with-images-gallery.vue) has one description slot above the price for both viewport sizes. Forevers Customize Later supplies that slot and tracks `blocks/petsies_creation_page_top` itself. Order item customization reuses the form in `CUSTOMIZE` mode without a purchase price.
 
 ## Goals / Non-Goals
 
