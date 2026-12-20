@@ -34,6 +34,11 @@
 
         <slot name="description">
           <div class="_short-description" v-html="shortDescription" />
+          <m-block-story
+            v-if="topStorySlug"
+            :story-slug="topStorySlug"
+            @story-rendered="onStoryRendered"
+          />
         </slot>
 
         <a-custom-price
@@ -207,6 +212,7 @@ import ACustomPrice from 'theme/components/atoms/a-custom-price.vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import CustomizationOption from 'theme/components/customization-system/customization-option.vue';
 import MFormErrors from 'theme/components/molecules/m-form-errors.vue';
+import MBlockStory from 'theme/components/molecules/m-block-story.vue';
 import MOrderSubmitAgreement from 'theme/components/molecules/m-order-submit-agreement.vue';
 import MProductDescriptionStory from 'theme/components/molecules/m-product-description-story.vue';
 import { getProductDescriptionStoryFullSlug } from 'theme/components/molecules/helpers/get-product-description-story-full-slug';
@@ -253,6 +259,7 @@ export default defineComponent({
     ACustomProductQuantity,
     CustomizationOption,
     MFormErrors,
+    MBlockStory,
     MOrderSubmitAgreement,
     MProductDescriptionStory,
     MZoomGallery,
@@ -299,6 +306,11 @@ export default defineComponent({
     });
     const productSku = computed<string>(() => {
       return product.value.sku;
+    });
+    const topStorySlug = computed<string | undefined>(() => {
+      return !isCustomizeMode.value && !context.slots.description
+        ? `${productSku.value}_creation_page_top`
+        : undefined;
     });
     const rawProductCustomizations = computed<Customization[]>(() => {
       return product.value.customizations || [];
@@ -574,7 +586,9 @@ export default defineComponent({
     });
 
     const descriptionStoryDependencies = computed<string[]>(() => {
-      return [getProductDescriptionStoryFullSlug(descriptionProductSku.value)];
+      const dependencies = [getProductDescriptionStoryFullSlug(descriptionProductSku.value)];
+      if (topStorySlug.value) dependencies.push(`blocks/${topStorySlug.value}`);
+      return dependencies;
     });
     const { onStoryRendered } = useStoryblokReadinessTracker(
       productSku,
@@ -614,6 +628,7 @@ export default defineComponent({
       onCustomizationOptionInput,
       onFormSubmit,
       shortDescription,
+      topStorySlug,
       submitButtonText,
       quantity,
       validationObserver,
