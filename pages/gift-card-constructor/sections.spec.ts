@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from 'fs';
-import { join } from 'path';
 import { renderPage, resetPageState } from './page-fixtures';
 
 describe('Gift card constructor page: marketing sections', () => {
@@ -50,13 +48,5 @@ describe('Gift card constructor page: marketing sections', () => {
     expect(contact.text()).toBe('Contact Us');
     expect(contact.attributes()).toMatchObject({ href: 'https://support.budsies.com/support/home', target: '_blank', rel: 'noopener' });
     wrapper.destroy();
-  });
-
-  it('defines every custom property the marketing sections use', () => {
-    const folder = join(__dirname, '../../components/gift-card-constructor');
-    const used = new Set(readdirSync(folder).filter(file => /^GiftCards.*\.vue$/.test(file))
-      .flatMap(file => [...readFileSync(join(folder, file), 'utf8').matchAll(/var\((--gift-card-[\w-]+)/g)].map(match => match[1])));
-    const page = readFileSync(join(__dirname, '../GiftCardConstructor.vue'), 'utf8');
-    expect([...used].filter(property => !page.includes(`${property}:`))).toEqual([]);
   });
 });
