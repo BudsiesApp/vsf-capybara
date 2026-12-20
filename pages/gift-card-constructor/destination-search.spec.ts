@@ -14,7 +14,7 @@ import Vue from 'vue';
 const pair = (goodsTaxRate: number, shippingTaxRate: number) => ({ goodsTaxRate, shippingTaxRate });
 const newYork = 43;
 const loadRequests = () => mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates');
-const clickMatch = async (wrapper: Awaited<ReturnType<typeof renderPage>>, name: string, text: string) => {
+const clickMatch = async (wrapper: Awaited<ReturnType<typeof renderProductPage>>, name: string, text: string) => {
   await destinationField(wrapper, name)?.findAll('.multiselect__element .multiselect__option').wrappers
     .find(option => option.text() === text)?.trigger('click');
   await Vue.nextTick();
