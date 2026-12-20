@@ -157,7 +157,7 @@ export function useConstructor (plushSkus: PlushSkus) {
       ? '' : translate('Enter a whole dollar amount between {min} and {max}.', { min: String(minimum), max: String(maximum) });
   });
   const selectedAmount = computed(() => amountChoice.value === 'other' ? Number(customAmount.value) : Number(amountChoice.value));
-  const ready = computed(() => !!cardProduct.value && !!selectedDesign.value && (amountChoice.value ? true : !!plush.value && !!item.value));
+  const ready = computed(() => !!cardProduct.value && !!selectedDesign.value && (!plush.value || !!item.value));
   const ratesEntry = computed<ShippingAndTaxRatesEntry | undefined>(() =>
     plush.value ? store.getters['giftCard/shippingAndTaxRates'][`${plushSkus[plush.value].shipping}:${country.value}`] : undefined);
   const ratesStatus = computed(() => {
@@ -167,7 +167,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     if (entry.status === 'failed') return 'failed';
     return entry.rates.prices[quantity.value] === null ? 'unavailable' : 'ready';
   });
-  const showUsState = computed(() => !amountChoice.value && country.value === 'US');
+  const showUsState = computed(() => !!plush.value && !amountChoice.value && country.value === 'US');
   const stateOptions: { value: string; name: string; code?: string }[] = [
     { value: unknownUsState, name: translate('I don\'t know') },
     ...usStates.map(({ id, name, code }) => ({ value: String(id), name, code }))
@@ -371,7 +371,7 @@ export function useConstructor (plushSkus: PlushSkus) {
     selectedDesign,
     ready,
     ratesStatus,
-    canContinue: computed(() => ready.value && (amountChoice.value ? !amountError.value : ratesStatus.value === 'ready')),
+    canContinue: computed(() => ready.value && amount.value !== undefined),
     amount,
     countryOptions,
     formatDisplay,

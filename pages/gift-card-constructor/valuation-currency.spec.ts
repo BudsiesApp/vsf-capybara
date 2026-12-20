@@ -6,7 +6,7 @@ import {
   mockGetters,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -29,7 +29,8 @@ describe('Gift card constructor page: valuation and currency', () => {
     expect(summary().text()).toContain('—');
     expect(summary().find('.constructor-preview').text()).toContain('—');
     expect(summary().find('._note').exists()).toBe(false);
-    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBe('true');
+    expect(wrapper.find('[data-next]').attributes('aria-disabled')).toBeUndefined();
+    expect(wrapper.find('[data-next]').attributes('disabled')).toBeUndefined();
     expect(wrapper.find('._error').exists()).toBe(false);
     Vue.set(entries, 'simpleBudsie:US', { status: 'failed' });
     await Vue.nextTick();

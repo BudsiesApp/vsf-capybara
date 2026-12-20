@@ -1,6 +1,6 @@
 <template>
   <div class="constructor-selection">
-    <section ref="amountSelector" class="_block">
+    <section class="_block">
       <SfHeading
         id="constructor-amount-label"
         class="_question sf-heading--left sf-heading--no-underline"
@@ -12,7 +12,7 @@
         {{ $t('Choose your own gift card amount.') }}
       </p>
 
-      <div class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
+      <div ref="amountSelector" class="_amounts _widget" role="group" aria-labelledby="constructor-amount-label">
         <button v-for="preset in presets" :key="preset" type="button" :aria-pressed="amountChoice === String(preset) ? 'true' : 'false'" @click="amountChoice = String(preset)">
           {{ '$' + preset }}
         </button>
@@ -93,7 +93,7 @@
       </div>
     </section>
 
-    <section v-if="!amountChoice" class="_block _quantity">
+    <section v-if="plush && !amountChoice" class="_block _quantity">
       <div class="_quantity-copy">
         <SfHeading
           id="constructor-quantity-label"
@@ -118,7 +118,7 @@
       </p>
     </section>
 
-    <section v-if="!amountChoice" class="_block _ship">
+    <section v-if="plush && !amountChoice" class="_block _ship">
       <label id="constructor-country-label" class="_field-label">
         {{ $t('Recipient’s shipping country') }} *
       </label>
@@ -167,7 +167,7 @@
     </section>
 
     <constructor-upgrades
-      v-if="!amountChoice && plush !== 'commission'"
+      v-if="plush && !amountChoice && plush !== 'commission'"
       v-model="upgradesEnabled"
       class="_block"
       :quantity="quantity"
@@ -288,7 +288,10 @@ export default defineComponent({
         get: () => props.value.plush,
         set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })
       }),
-      amountChoice: field('amountChoice'),
+      amountChoice: computed({
+        get: () => props.value.amountChoice,
+        set: (value: string) => emit('input', { ...props.value, amountChoice: value, plush: '' })
+      }),
       customAmount: field('customAmount'),
       quantity: field('quantity'),
       country: field('country'),

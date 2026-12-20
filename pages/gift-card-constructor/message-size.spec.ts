@@ -1,4 +1,4 @@
-import { renderPage, resetPageState } from './page-fixtures';
+import { renderProductPage as renderPage, resetPageState } from './page-fixtures';
 
 type Resized = (entries: { contentRect: { width: number } }[]) => void;
 

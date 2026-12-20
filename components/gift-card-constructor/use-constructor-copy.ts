@@ -21,6 +21,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     if (state.amountChoice.value) {
       return state.amount.value === undefined ? '' : t('{amount} gift card', { amount: state.formatWhole(state.amount.value / 100) });
     }
+    if (!state.plush.value) return '';
     const quantity = state.quantity.value;
     if (state.plush.value === 'commission') {
       return stateRecap(t(quantity > 1 ? '{quantity} Specialty Commissions' : '{quantity} Specialty Commission', { quantity }));
@@ -32,7 +33,7 @@ export function useConstructorCopy (state: ReturnType<typeof useConstructor>) {
     );
   });
   const shippingLabel = computed(() => t('Shipping & taxes to {country}', { country: state.selectedStateName.value || countryPhrase.value }));
-  const valueExplanation = computed(() => t(state.amountChoice.value
+  const valueExplanation = computed(() => t(!state.plush.value
     ? 'Good for anything they dream up at budsies.com: Budsies, Selfies, puppets, pillows and more.'
     : 'Covers the plushie, shipping & tax, rounded up to the nearest $5. Every dollar stays part of the gift — any leftover can be spent at budsies.com.'));
   const messagePlaceholder = computed(() => {

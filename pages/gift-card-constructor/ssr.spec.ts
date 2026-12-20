@@ -7,7 +7,7 @@ import {
   mockStore,
   mockI18n,
   selectField,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -183,7 +183,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
     try {
       await ((GiftCardConstructor as any).options || GiftCardConstructor).asyncData({ store: mockStore });
       const html = await createRenderer().renderToString(new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) }));
-      expect(html).toContain('constructor-country');
+      expect(html).not.toContain('constructor-country');
       expect(html).toContain('Give the gift of imagination!');
       expect(html).toContain('How it works');
       expect(html).toContain('Families love their Budsies');
@@ -199,14 +199,18 @@ describe('Gift card constructor page: routing and server rendering', () => {
         field.querySelector('.multiselect__single')?.textContent?.trim(),
         (field.querySelector('.multiselect__input') as HTMLInputElement | null)?.value
       ]);
-      expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
+      expect(serverSelections()).toEqual([]);
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
       expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
       const serverRoot = serverPage.firstElementChild as HTMLElement;
       const serverPreview = serverRoot.querySelector('.constructor-summary ._viewport') as HTMLElement;
-      expect(serverPreview).toBeNull();
-      expect(serverRoot.querySelector('.constructor-summary')).toBeNull();
+      expect(serverPreview.getAttribute('style')).toContain('aspect-ratio:580 / 259');
+      expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
+      expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
+      expect((serverPreview.querySelector('._canvas') as HTMLElement).style.visibility).toBe('hidden');
+      expect(serverRoot.querySelector('[data-next]')?.hasAttribute('disabled')).toBe(false);
+      expect(serverRoot.querySelector('[data-next]')?.hasAttribute('aria-disabled')).toBe(false);
       expect(serverRoot.querySelectorAll('.constructor-selection input[name=plush]:checked')).toHaveLength(0);
       expect(serverRoot.querySelector('._bar-value strong')?.textContent?.trim()).toBe('—');
       expect(serverRoot.querySelector('._note')).toBeNull();
@@ -218,7 +222,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
         expect(client.$el).toBe(serverRoot);
         expect(serverPage.firstElementChild).toBe(serverRoot);
         expect(serverRoot.querySelectorAll('input[name=delivery]')).toHaveLength(3);
-        expect(serverSelections()).toEqual([['United States', 'United States'], ["I don't know", "I don't know"]]);
+        expect(serverSelections()).toEqual([]);
         const messages = [...error.mock.calls, ...warn.mock.calls].map(call => call.map(String).join(' '));
         expect(messages.filter(message =>
           /hydrat|server-rendered|Mismatching childNodes|innerHTML|^Parent:/i.test(message)

@@ -6,7 +6,7 @@ import {
   dismissDestination,
   searchDestination,
   selectValue,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';

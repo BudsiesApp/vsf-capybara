@@ -4,7 +4,7 @@ import {
   selectField,
   selectValue,
   chooseRadio,
-  renderPage,
+  renderProductPage as renderPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';

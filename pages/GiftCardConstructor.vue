@@ -103,13 +103,11 @@
           </template>
         </constructor-fields>
 
-        <div v-if="step === 1" ref="summaryAnchor" class="_summary">
+        <div v-if="step === 1" class="_summary">
           <constructor-summary
-            v-if="item || amountChoice"
             :rows="summaryRows"
             :explanation="valueExplanation"
-            :ready="canContinue"
-            :rates-status="amountChoice ? 'amount' : ratesStatus"
+            :rates-status="plush ? ratesStatus : 'amount'"
             :country="countryName"
             :amount="formattedAmount"
             @next="next"
