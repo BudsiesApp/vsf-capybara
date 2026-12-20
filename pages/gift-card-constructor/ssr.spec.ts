@@ -205,11 +205,10 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
       const serverRoot = serverPage.firstElementChild as HTMLElement;
       const serverPreview = serverRoot.querySelector('.constructor-summary ._viewport') as HTMLElement;
-      expect(serverPreview.getAttribute('style')).toContain('aspect-ratio:580 / 259');
-      expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
-      expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
-      expect((serverPreview.querySelector('._canvas') as HTMLElement).style.visibility).toBe('hidden');
-      expect(serverRoot.querySelector('[data-next]')?.getAttribute('aria-disabled')).toBe('true');
+      expect(serverPreview).toBeNull();
+      expect(serverRoot.querySelector('.constructor-summary')).toBeNull();
+      expect(serverRoot.querySelectorAll('.constructor-selection input[name=plush]:checked')).toHaveLength(0);
+      expect(serverRoot.querySelector('._bar-value strong')?.textContent?.trim()).toBe('—');
       expect(serverRoot.querySelector('._note')).toBeNull();
       expect(serverRoot.getAttribute('data-server-rendered')).toBe('true');
       const client = new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) });

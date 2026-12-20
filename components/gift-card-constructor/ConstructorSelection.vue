@@ -1,6 +1,6 @@
 <template>
   <div class="constructor-selection">
-    <section class="_block">
+    <section ref="amountSelector" class="_block">
       <SfHeading
         id="constructor-amount-label"
         class="_question sf-heading--left sf-heading--no-underline"
@@ -186,7 +186,7 @@ import MMultiselect from 'theme/components/molecules/m-multiselect.vue';
 import { ConstructorProduct } from 'src/modules/gift-card/helpers/constructor-shipping';
 
 export interface GiftSelection {
-  plush: ConstructorProduct;
+  plush: ConstructorProduct | '';
   quantity: number;
   country: string;
   usState: string;
@@ -264,6 +264,7 @@ export default defineComponent({
   },
   setup (props, { emit }) {
     const amountAnchor = ref<HTMLElement | null>(null);
+    const amountSelector = ref<HTMLElement | null>(null);
     const amountTouched = ref(false);
     watch(() => props.value.amountChoice, () => { amountTouched.value = false; });
     function field<K extends keyof GiftSelection> (key: K) {
@@ -275,12 +276,14 @@ export default defineComponent({
 
     return {
       amountAnchor,
+      amountSelector,
       amountTouched,
       shownAmountError: computed(() => amountTouched.value ? props.amountError : ''),
       scrollToAmount: () => {
         amountTouched.value = true;
         amountAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       },
+      scrollToAmountSelector: () => amountSelector.value?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
       plush: computed({
         get: () => props.value.plush,
         set: (value: ConstructorProduct) => emit('input', { ...props.value, plush: value, amountChoice: '' })

@@ -72,6 +72,32 @@ describe('Gift card constructor page: selection and amounts', () => {
     wrapper.destroy();
   });
 
+  it('starts without an amount or plush and keeps Next on step one until a choice is ready', async () => {
+    const wrapper = await renderPage({ selectBudsie: false });
+    const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
+    expect((wrapper.vm as any).plush).toBe('');
+    expect((wrapper.vm as any).amount).toBeUndefined();
+    expect(wrapper.find('.constructor-summary').exists()).toBe(false);
+    expect(wrapper.find('._bar-value strong').text()).toBe('—');
+    expect(wrapper.findAll('.constructor-selection input[name="plush"]')
+      .wrappers.filter(radio => (radio.element as HTMLInputElement).checked)).toHaveLength(0);
+
+    await wrapper.find('._mobile-bar button').trigger('click');
+    expect(scroll).toHaveBeenCalled();
+    expect((wrapper.vm as any).step).toBe(1);
+
+    await chooseRadio(wrapper, 'plush', 'budsie');
+    expect((wrapper.vm as any).amount).toBeDefined();
+    await wrapper.find('[data-next]').trigger('click');
+    expect((wrapper.vm as any).step).toBe(2);
+
+    await wrapper.find('._heading button').trigger('click');
+    expect((wrapper.vm as any).plush).toBe('budsie');
+    expect((wrapper.vm as any).step).toBe(1);
+    scroll.mockRestore();
+    wrapper.destroy();
+  });
+
   it('restores the preview when changing from an unavailable product to an available product', async () => {
     const wrapper = await renderPage();
     await chooseRadio(wrapper, 'plush', 'commission');

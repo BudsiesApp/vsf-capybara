@@ -232,15 +232,14 @@ export default defineComponent({
     const state = useConstructor(plushSkus);
     useDesignImagePreload(state.designs);
     const previewAnchor = ref<HTMLElement | null>(null);
-    const summaryAnchor = ref<HTMLElement | null>(null);
-    const selectionControl = ref<{ scrollToAmount: () => void } | null>(null);
+    const selectionControl = ref<{ scrollToAmount: () => void; scrollToAmountSelector: () => void } | null>(null);
     const fields = ref<{ onSubmit: () => Promise<void>; focusRecipient: () => void } | null>(null);
     const next = () => {
       if (state.canContinue.value) {
         state.step.value = 2;
         nextTick(() => fields.value?.focusRecipient());
       } else if (state.amountChoice.value === 'other' && state.amountError.value) selectionControl.value?.scrollToAmount();
-      else summaryAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      else selectionControl.value?.scrollToAmountSelector();
     };
     const showPreview = () => previewAnchor.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     const submitFromBar = () => fields.value?.onSubmit();
@@ -301,7 +300,7 @@ export default defineComponent({
       });
     });
     const isCardFormat = computed(() => usesCardFormat(state.selectedDesign.value?.cardFormat));
-    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, summaryAnchor, selectionControl, fields, next, showPreview, submitFromBar };
+    return { ...state, ...useConstructorCopy(state), isCardFormat, localizedRoute, selection, personalization, previewAnchor, selectionControl, fields, next, showPreview, submitFromBar };
   }
 });
 </script>
