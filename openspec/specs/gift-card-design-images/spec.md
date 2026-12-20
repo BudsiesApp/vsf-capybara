@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Keep the Petsies and Budsies gift card constructors responsive by loading design images while buyers make their Step 1 choices and reusing them across both steps.
+Keep the Petsies and Budsies gift card constructors responsive by loading the initial designs promptly and reusing their images throughout the purchase.
 
 ## Requirements
 

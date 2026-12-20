@@ -1,0 +1,24 @@
+# Proposal
+
+## Why
+
+The shared gift card constructor now needs design thumbnails as soon as the buyer opens Personalize. Buyers can send a card to their own address, so grouping the recipient and the email together under “To” can misidentify who gets the email.
+
+## What Changes
+
+- Adapt both theme integrations to Personalize → Amount → Delivery. Show the picker on first render and reuse images across steps and the enlarged view.
+- Give the recipient name and email destination separate localized labels in cart details. Keep both stores' translation resources and existing page tests aligned with the shared constructor.
+
+## Capabilities
+
+### New Capabilities
+
+None.
+
+### Modified Capabilities
+
+- `gift-card-design-images`: make designs usable on arrival without waiting for speculative downloads.
+
+## Impact
+
+Applies to the Petsies and Budsies branches of `vsf-capybara` paired with `vue-storefront` change `i-37510-gift-card-personalization`. The app owns the shared implementation and the `gift-card-constructor`, `gift-card-page-presentation`, `gift-card-preview-rendering` and `gift-card-cart-presentation` contracts. Keep brand artwork and marketing in the themes. No backend or email changes.

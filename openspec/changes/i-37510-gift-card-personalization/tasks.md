@@ -1,0 +1,16 @@
+# Tasks
+
+## 1. Page integration
+
+- [ ] 1.1 Pair this theme with the matching app branch. Update page fixtures and SSR tests for Personalize first, the immediately available design picker, initial card proportions, unknown value and clean hydration. Verify the theme still supplies its own configuration, metadata and marketing slots.
+- [ ] 1.2 Adapt the existing section and applicable kit or translation tests to the three steps. Check that only Budsies shows its in-season promotion on Personalize and only Petsies offers the memorial preference.
+- [ ] 1.3 Update the existing gift-card browser page model and product scenarios for names before Amount, explicit value selection, the buyer default, direct recipient selection and edits. Check existing callers of `fillFormData` and `chooseAmount` use the new order and the browser tests type-check.
+
+## 2. Cart and language
+
+- [ ] 2.1 Separate “For” and “Email to” in cart mode of `m-gift-card-details.vue`. Extend its tests for distinct labels using saved values, localized labels, wrapping, missing optional fields and unchanged compact checkout and physical-card behavior.
+- [ ] 2.2 Run `yarn update-i18n-files` in the app container with this theme and the shared constructor. Review the translation diff, retain only relevant keys and check the new step, estimate, preview, delivery and cart labels render in the store's language.
+
+## 3. Integration
+
+- [ ] 3.1 Run this branch's gift-card page and detail tests with the matching app. Inspect the rendered theme in a development browser on mobile and desktop: check picker image reuse, brand styling, the three steps and separate cart labels with a long email. Stop at the cart.
