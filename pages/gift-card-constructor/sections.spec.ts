@@ -22,7 +22,7 @@ describe('Gift card constructor page: marketing sections', () => {
   it('shows no Budsies content, drawing, kit or start button on either step', async () => {
     const wrapper = await renderPage();
     for (const step of [1, 2]) {
-      (wrapper.vm as any).step = step;
+      (wrapper.findComponent({ name: 'GiftCardConstructor' }).vm as any).step = step;
       await Vue.nextTick();
       expect(wrapper.text()).not.toMatch(/budsie|drawing|draw |creativity kit|start your gift card/i);
       expect(wrapper.find('main').html()).not.toMatch(/budsies/i);
