@@ -9,6 +9,7 @@ import {
   selectField,
   chooseRadio,
   renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -23,8 +24,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
 
   it('reports the gift card product once, even when the buyer moves between steps', async () => {
     const emit = jest.mocked(EventBus.$emit).mockClear();
-    const wrapper = await renderPage();
-    await chooseRadio(wrapper, 'product', 'forevers_10');
+    const wrapper = await renderProductPage();
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('._back').trigger('click');
     expect(emit.mock.calls.filter(([event]) => event === 'product-page-show')).toEqual([
@@ -260,8 +260,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
   it('reports the page as rendered once it is mounted, and once only across step changes', async () => {
     const emitPageRenderedEvent = require('src/modules/shared').emitPageRenderedEvent as jest.Mock;
     emitPageRenderedEvent.mockClear();
-    const wrapper = await renderPage();
-    await chooseRadio(wrapper, 'product', 'forevers_10');
+    const wrapper = await renderProductPage();
     expect(emitPageRenderedEvent).toHaveBeenCalledTimes(1);
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('[data-edit]').trigger('click');

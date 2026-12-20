@@ -233,7 +233,7 @@
     </section>
 
     <constructor-upgrades
-      v-if="product && upgrades.length"
+      v-if="upgrades.length"
       v-model="preferences"
       class="_block"
       :quantity="quantity"

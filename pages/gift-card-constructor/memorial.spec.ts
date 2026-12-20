@@ -3,8 +3,8 @@ import {
   mockProducts,
   mockGetters,
   chooseRadio,
-  renderPage as renderEmptyPage,
-  renderProductPage as renderPage,
+  renderPage,
+  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -49,13 +49,13 @@ describe('Gift card constructor page: memorial answer', () => {
   beforeEach(resetPageState);
 
   it.each(['yes', 'no'] as const)('leaves the gift empty after answering %s and preserves it when returning', async value => {
-    const wrapper = await renderEmptyPage();
+    const wrapper = await renderPage();
     const scroll = jest.spyOn(HTMLElement.prototype, 'scrollIntoView');
     await answer(wrapper, value);
     await wrapper.find('._mobile-bar button').trigger('click');
-    expect((wrapper.vm as any).step).toBe(1);
-    expect((wrapper.vm as any).productId).toBe('');
-    expect((wrapper.vm as any).amount).toBeUndefined();
+    expect(wrapper.find('._step[aria-current=step]').text()).toContain('Build your gift card');
+    expect(wrapper.findAll('input[name=product]:checked')).toHaveLength(0);
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('—');
     expect(scroll.mock.instances[scroll.mock.instances.length - 1]).toBe(wrapper.find('._amounts').element);
     await wrapper.findAll('._amounts button').at(1).trigger('click');
     await wrapper.find('[data-next]').trigger('click');
@@ -64,7 +64,8 @@ describe('Gift card constructor page: memorial answer', () => {
     await wrapper.find('[data-next]').trigger('click');
     await wrapper.find('[data-edit]').trigger('click');
     expect(checkedAnswer(wrapper)).toEqual([value]);
-    expect((wrapper.vm as any).amount).toBe(10000);
+    expect(wrapper.findAll('._amounts button').at(1).attributes('aria-pressed')).toBe('true');
+    expect(wrapper.find('.constructor-summary ._value-amount').text()).toBe('$100.00');
     scroll.mockRestore();
     wrapper.destroy();
   });
@@ -302,7 +303,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('follows the answer in the step 1 preview, the picker and the submitted card until a design is picked', async () => {
       interleaved();
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       expect(previewed(wrapper)).toEqual([1]);
       await answer(wrapper, 'yes');
       expect(previewed(wrapper)).toEqual([2]);
@@ -327,7 +328,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('keeps selection and order when no design is marked', async () => {
       mockGetters['product/getProductBySkuDictionary'] = designs([[1, 'A'], [2, 'B', false], [3, 'C']]);
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       await answer(wrapper, 'yes');
       expect(previewed(wrapper)).toEqual([1]);
       await next(wrapper);
@@ -338,7 +339,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('keeps the automatically selected design once it is activated, even though it is already selected', async () => {
       interleaved();
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       await answer(wrapper, 'yes');
       await next(wrapper);
       await wrapper.find('input[name=design][value="2"]').trigger('click');
@@ -354,7 +355,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('keeps the automatically selected design when Space activates it without a click', async () => {
       interleaved();
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       await answer(wrapper, 'yes');
       await next(wrapper);
       await wrapper.find('input[name=design][value="2"]').trigger('keyup', { key: ' ', code: 'Space' });
@@ -366,7 +367,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('leaves the selection automatic when a design radio is only focused', async () => {
       interleaved();
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       await answer(wrapper, 'yes');
       await next(wrapper);
       await wrapper.find('input[name=design][value="2"]').trigger('focus');
@@ -378,7 +379,7 @@ describe('Gift card constructor page: memorial answer', () => {
 
     it('keeps another picked design through Back, Edit and later answers', async () => {
       interleaved();
-      const wrapper = await renderPage();
+      const wrapper = await renderProductPage();
       await answer(wrapper, 'yes');
       await next(wrapper);
       await chooseRadio(wrapper, 'design', '3');

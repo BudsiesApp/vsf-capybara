@@ -142,7 +142,7 @@ export function useConstructor () {
     adaptPetsiesConstructorProduct(definition, products.value, prices.value, memorial);
   const selectedProduct = computed(() => petsiesProductById(productId.value));
   const item = computed(() => selectedProduct.value ? itemFor(selectedProduct.value, memorialAnswer.value === 'yes') : undefined);
-  const eligible = computed(() => amountChoice.value ? [] : item.value?.upgrades || []);
+  const eligible = computed(() => item.value?.upgrades || []);
   const preferenceFor = (upgrade: ConstructorUpgrade) =>
     petsiesUpgradePreferences[upgrade.option.sku as keyof typeof petsiesUpgradePreferences];
   const active = computed(() => eligible.value.filter(upgrade => preferences.value.includes(preferenceFor(upgrade))));
