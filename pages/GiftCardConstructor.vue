@@ -116,8 +116,7 @@ $kit-image-mobile-size: 5.25rem;
 $kit-background: #fff6e4;
 $kit-border: #f1dfbd;
 
-// The shared constructor reads its brand colors from these properties. Rules that reach into it
-// repeat the class so they outrank the constructor's own scoped rules.
+// The shared constructor reads its brand colors from these properties.
 .gift-card-constructor {
   --gift-card-green: #10743c;
   --gift-card-accent: var(--gift-card-green);
@@ -126,37 +125,8 @@ $kit-border: #f1dfbd;
   --gift-card-navy: #{$constructor-navy};
   --gift-card-selected-background: #f3f6eb;
   --gift-card-control-border: #747683;
+  --gift-card-title-color: #{$constructor-text};
   --widget-error-message-color: var(--c-danger);
-  --mobile-sticky-bar-height: 5rem;
-
-  &.gift-card-constructor {
-    ::v-deep ._step-title {
-      --heading-title-color: #{$constructor-text};
-    }
-
-    ::v-deep ._products {
-      gap: 1.25rem;
-    }
-
-    ::v-deep ._products-group + ._products-group {
-      gap: 1.25rem;
-      margin-top: 1.25rem;
-
-      ._product-option {
-        grid-column: 1 / -1;
-      }
-    }
-
-    ::v-deep ._other-title {
-      padding-top: 0.875rem;
-      border-top: 1px solid $constructor-divider-light;
-    }
-
-    ::v-deep ._product-price {
-      margin-top: 0;
-      padding-top: 0;
-    }
-  }
 
   ._kit {
     display: flex;
@@ -202,22 +172,6 @@ $kit-border: #f1dfbd;
   }
 
   @include for-mobile {
-    &.gift-card-constructor {
-      ::v-deep ._products {
-        gap: 0.625rem;
-      }
-
-      ::v-deep ._mobile-bar {
-        height: auto;
-        gap: var(--spacer-base);
-        padding: var(--spacer-sm) var(--spacer-base);
-      }
-
-      ::v-deep ._bar-action {
-        min-width: 10.5rem;
-      }
-    }
-
     ._kit {
       gap: 0.875rem;
       padding: 0.875rem;
