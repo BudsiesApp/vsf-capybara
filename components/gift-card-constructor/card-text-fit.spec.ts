@@ -7,8 +7,8 @@ import {
   cardFieldText,
   fitCardText
 } from 'src/modules/gift-card/helpers/card-text-fit';
-import { hasCardGlyph } from './card-charset';
-import { measureCardGlyph } from './card-glyphs';
+import { hasCardGlyph } from 'src/modules/gift-card/helpers/card-charset';
+import { measureCardGlyph } from 'src/modules/gift-card/helpers/card-glyphs';
 
 const files: Record<string, string> = {
   MontserratExtraBold: 'Montserrat-ExtraBold.woff2',
