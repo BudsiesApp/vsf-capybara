@@ -49,7 +49,7 @@ After the usual time spent choosing a gift in Step 1, the Step 2 picker SHALL di
 
 ### Requirement: Reuse the displayed image variants
 
-For a fixed display density and normal browser caching, each distinct resized design image SHALL download only once per page visit. The constructor SHALL load exactly the thumbnail and browser-selected preview variant used by each design, preserving the brand's existing sizes and proportions.
+For a fixed display density and normal browser caching, each distinct resized design image SHALL download only once per page visit. On both Petsies and Budsies, the constructor SHALL load only the thumbnail and browser-selected preview variant used by each design. Both images SHALL preserve that design's proportions.
 
 #### Scenario: Revisit a design on a high-density screen
 - **WHEN** the browser selects the 2x preview for a 580 × 387 design and the buyer switches designs and moves between steps
@@ -57,5 +57,5 @@ For a fixed display density and normal browser caching, each distinct resized de
 - **AND** the constructor does not also download its 580 × 387 preview or fetch its thumbnail again
 
 #### Scenario: Standard density and a wide card
-- **WHEN** the browser selects the 1x preview for a 580 × 259 Petsies design
+- **WHEN** the browser selects the 1x preview for a 580 × 259 design on either storefront
 - **THEN** the picker reuses the 256 × 114 thumbnail and the live preview uses only the 580 × 259 background, with no 2x download
