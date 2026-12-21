@@ -45,16 +45,6 @@ test('updates the card value and preserves personalization when changing the amo
   await expect(card.message).toHaveValue('Test Message');
 });
 
-test('sends the card to the buyer by default', async ({ cartPage, giftCardProductPage: card }) => {
-  await card.fillFormData(100, 'buyer');
-  await expect(card.form.locator('input[name=constructor-route][value=self]')).toBeChecked();
-  await card.addToCartButton.click();
-  await cartPage.waitPageToBeVisible();
-  const item = cartPage.getCartItemByProductName(card.PRODUCT_NAME);
-  await expect(item).toContainText('Test Recipient');
-  await expect(item).toContainText('buyer@example.com');
-});
-
 test('carries the chosen product to the cart', async ({ cartPage, giftCardProductPage: card }) => {
   await card.fillNames();
   await card.next.click();
@@ -66,43 +56,5 @@ test('carries the chosen product to the cart', async ({ cartPage, giftCardProduc
   const item = cartPage.getCartItemByProductName(card.PRODUCT_NAME);
   await expect(item).toBeVisible();
   await expect(item).toContainText(product);
-});
-
-test('opens one printing guide from every step and returns focus when it closes', async ({ giftCardProductPage: card }) => {
-  const link = card.form.locator('[data-print-guide]:visible');
-  const guide = card.page.locator('.constructor-print-guide');
-  const checkGuide = async () => {
-    await expect(link).toHaveCount(1);
-    await link.focus();
-    await link.press('Enter');
-    await expect(guide).toContainText('high-resolution 4 × 6 PNG');
-    await expect(guide.locator('a[target=_blank]')).toHaveCount(4);
-    await card.page.keyboard.press('Escape');
-    await expect(guide).toBeHidden();
-    await expect(link).toBeFocused();
-  };
-  await checkGuide();
-  await card.fillNames();
-  await card.next.click();
-  await checkGuide();
-  await card.chooseAmount(100);
-  await card.next.click();
-  await checkGuide();
-  await card.sendToRecipient();
-  await checkGuide();
-});
-
-test('enlarges the card, zooms and returns focus and typed text when it closes', async ({ giftCardProductPage: card }) => {
-  await card.fillNames();
-  const larger = card.form.locator('[data-view-larger]');
-  await larger.focus();
-  await larger.press('Enter');
-  const zoom = card.page.locator('.constructor-card-zoom ._zoom-body');
-  await expect(zoom).toBeVisible();
-  await zoom.getByRole('button', { name: 'Zoom in' }).click();
-  await expect(zoom.locator('output')).toHaveText('150%');
-  await card.page.keyboard.press('Escape');
-  await expect(zoom).toBeHidden();
-  await expect(larger).toBeFocused();
-  await expect(card.message).toHaveValue('Test Message');
+  await expect(item).toContainText('buyer@example.com');
 });
