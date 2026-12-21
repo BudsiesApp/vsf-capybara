@@ -34,14 +34,19 @@ The picker SHALL accept a design choice as soon as the controls are available on
 #### Scenario: Answer Yes as the first action on Petsies
 - **GIVEN** the page has finished loading and the first memorial preview has loaded in the background
 - **AND** Personalize shows the default design and the first memorial design differs from it
-- **WHEN** the buyer clicks Yes as their first action in Step 1
+- **WHEN** the buyer checks “Show memorial-friendly designs first” as their first action in Personalize
 - **THEN** Personalize immediately shows the first memorial background
 - **AND** the compact Amount preview reuses that background without a loading gap
 
 #### Scenario: Answer Yes before the memorial preview is ready
-- **WHEN** a Petsies buyer clicks Yes as their first action before the page finishes loading or before the first memorial preview is ready
-- **THEN** the constructor accepts Yes immediately and loads the memorial background on demand, reusing any request in progress
+- **WHEN** a Petsies buyer checks the memorial checkbox before the page finishes loading or before the first memorial preview is ready
+- **THEN** the checkbox becomes checked immediately and loads the memorial background on demand, reusing any request in progress
 - **AND** the buyer can open Amount with both names without waiting for the image
+
+#### Scenario: Clear the checkbox during a background request
+- **WHEN** a buyer unchecks the memorial preference before its background finishes loading
+- **THEN** the picker restores Magento order with the first design selected unless the buyer made a manual selection
+- **AND** completing the earlier request does not override the current preview
 
 ### Requirement: Reuse the displayed image variants
 
