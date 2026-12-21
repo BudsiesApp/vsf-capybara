@@ -10,16 +10,21 @@
         <p class="_sub">
           {{ $t('Turn any drawing or photo into a one-of-a-kind, huggable plushie.') }}
         </p>
-        <p class="_delivery desktop-only">
-          {{ $t('Last-minute gift? It arrives by email in minutes, or right on Christmas morning. Your little artist creates whenever inspiration strikes, and every plushie is made by hand after that.') }}
+        <p class="_rating mobile-only">
+          <span aria-hidden="true">★★★★★</span>
+          {{ $t('4.7 · 200,000+ plushies') }}
+        </p>
+      </div>
+      <div class="_details">
+        <p class="_delivery">
+          {{ scheduling ? $t('Give your little artist something to unwrap on Christmas morning! Print a personalized Budsies Gift Card at home or order a photo print for pickup nearby. You can also send it by email in minutes or schedule it for Christmas Day.') : $t('Give your little artist something to unwrap on Christmas morning! Print a personalized Budsies Gift Card at home or order a photo print for pickup nearby. You can also send it by email in minutes.') }}
+        </p>
+        <p class="_delivery">
+          {{ $t('Your little artist picks what to bring to life. Our artists make it by hand.') }}
         </p>
         <p class="_rating desktop-only">
           <span class="_stars" aria-hidden="true">★★★★★</span>
           <strong>{{ $t('4.7 average rating · 200,000+ one-of-a-kind plushies made') }}</strong>
-        </p>
-        <p class="_rating mobile-only">
-          <span aria-hidden="true">★★★★★</span>
-          {{ $t('4.7 · 200,000+ plushies') }}
         </p>
       </div>
       <span class="_photo" aria-hidden="true" />
@@ -35,6 +40,13 @@ export default defineComponent({
   name: 'GiftCardsHero',
   components: {
     SfHeading
+  },
+  props: {
+    // Scheduled delivery is promised only where the store's settings offer it.
+    scheduling: {
+      type: Boolean,
+      default: false
+    }
   }
 });
 </script>
@@ -54,11 +66,21 @@ $hero-star: #faeb63;
 
   ._layout {
     display: grid;
+    grid-template-areas: 'copy photo' 'details photo';
     grid-template-columns: minmax(0, 1fr) 19.125rem;
+    grid-template-rows: auto auto;
     column-gap: 1.3125rem;
-    align-items: center;
+    align-content: center;
     max-width: $constructor-max-width;
     margin: 0 auto;
+  }
+
+  ._copy {
+    grid-area: copy;
+  }
+
+  ._details {
+    grid-area: details;
   }
 
   ._title {
@@ -87,6 +109,8 @@ $hero-star: #faeb63;
   }
 
   ._photo {
+    grid-area: photo;
+    align-self: center;
     justify-self: end;
     width: 15.625rem;
     max-width: 100%;
@@ -102,6 +126,7 @@ $hero-star: #faeb63;
     background-size: 100% auto;
 
     ._layout {
+      grid-template-areas: 'copy photo' 'details details';
       grid-template-columns: minmax(0, 1fr) 8.125rem;
       column-gap: 0.6875rem;
     }
@@ -128,6 +153,7 @@ $hero-star: #faeb63;
     }
 
     ._photo {
+      align-self: start;
       justify-self: start;
       width: 10.125rem;
       max-width: none;
@@ -141,6 +167,10 @@ $hero-star: #faeb63;
       // Reserve enough room for “imagination!” and the gap beside it.
       grid-template-columns: minmax(0, 1fr) min(12rem, 100% - 11.5rem);
       column-gap: 0.25rem;
+    }
+
+    ._details {
+      padding-right: var(--spacer-base);
     }
 
     ._photo {

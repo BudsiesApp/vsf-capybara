@@ -1,7 +1,7 @@
 <template>
   <constructor-page :config="config">
-    <template #hero>
-      <gift-cards-hero class="_section" />
+    <template #hero="{ scheduling }">
+      <gift-cards-hero class="_section" :scheduling="scheduling" />
     </template>
 
     <template #promotion>
