@@ -10,7 +10,7 @@
 
 - [ ] 2.1 Separate “For” and “Email to” in cart mode of `m-gift-card-details.vue`. Extend its tests for distinct labels using saved values, localized labels, wrapping, missing optional fields and unchanged compact checkout and physical-card behavior. Check the existing amount-only case omits Covers for a card without builder choices. Compare the component and test changes across branches to confirm they match.
 - [ ] 2.2 Run `yarn update-i18n-files` in the app container with this theme and the shared constructor. Keep relevant keys and check the new step, preview, delivery and cart labels. Verify the product prompt without an extra budget heading, named upgrade guidance, separate shipping and tax labels and the rounding note outside the cost rows.
-- [ ] 2.3 Translate one “How to print your card” label for both links and both sections of the guide. Check Personalize, the link below Your email for buyer delivery and `/giftcards/#printing` open the same guide. Verify home instructions name no file type, nothing hints at shops by default and enabling `giftCardPrinting.photoShop` adds a section without a second popup or guide link.
+- [ ] 2.3 Translate “How to print your card” and the complete guide once. Check Personalize, Amount, Delivery for either destination and `/giftcards/#printing` open the same full-size guide. Compare the wording and order with the ticket mockup, including the introduction, home PDF instructions, four photo-print steps, tip, local searches and online ordering links. Verify the whole guide stays readable on desktop and phone without a store setting.
 
 ## 3. Integration
 
