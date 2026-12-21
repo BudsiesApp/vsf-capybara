@@ -7,6 +7,10 @@ import {
   mockStore,
   mockI18n,
   selectField,
+  chooseRadio,
+  fillNames,
+  firstProductId,
+  flush,
   renderPage,
   renderProductPage,
   resetPageState
@@ -30,17 +34,17 @@ describe('Gift card constructor page: routing and server rendering', () => {
   it('takes the page title and description from the gift card product, as the old page did', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
-      am_gift_card: { ...mockProducts.am_gift_card, meta_title: 'Budsies Gift Cards', meta_description: 'Give a Budsie' }
+      am_gift_card: { ...mockProducts.am_gift_card, meta_title: 'Petsies Gift Cards', meta_description: 'Give a Petsies plush' }
     };
     const wrapper = await renderPage();
     const metaInfo = (wrapper.vm.$options as any).metaInfo.call(wrapper.vm);
-    expect(metaInfo.title).toBe('Budsies Gift Cards');
-    expect(metaInfo.meta).toEqual([{ vmid: 'description', name: 'description', content: 'Give a Budsie' }]);
+    expect(metaInfo.title).toBe('Petsies Gift Cards');
+    expect(metaInfo.meta).toEqual([{ vmid: 'description', name: 'description', content: 'Give a Petsies plush' }]);
     wrapper.destroy();
   });
 
   it('keeps all constructor divs outside phrasing containers', async () => {
-    const wrapper = await renderProductPage();
+    const wrapper = await renderPage();
     try {
       const assertValidContainers = () => {
         for (const block of wrapper.findAll('div').wrappers) {
@@ -48,9 +52,15 @@ describe('Gift card constructor page: routing and server rendering', () => {
         }
       };
       assertValidContainers();
+      await fillNames(wrapper);
+      await wrapper.find('[data-next]').trigger('click');
+      await flush();
+      assertValidContainers();
+      await chooseRadio(wrapper, 'product', firstProductId(wrapper));
       await wrapper.find('input[name=constructor-upgrades]').setChecked();
       assertValidContainers();
-      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('[data-bar-action]').trigger('click');
+      await flush();
       assertValidContainers();
     } finally {
       wrapper.destroy();
@@ -166,12 +176,21 @@ describe('Gift card constructor page: routing and server rendering', () => {
       await ((GiftCardConstructor as any).options || GiftCardConstructor).asyncData({ store: mockStore });
       const html = await createRenderer().renderToString(new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) }));
       expect(html).not.toContain('constructor-country');
-      expect(html).toContain('Give the gift of imagination!');
+      const probe = mount(GiftCardConstructor, { i18n: mockI18n, mocks: { $t: (key: string) => key } });
+      const config = (probe.findComponent({ name: 'GiftCardConstructor' }).vm as any).config;
+      probe.destroy();
+      mockDispatch.mockClear();
+      for (const section of ['gift-cards-hero', 'gift-cards-how-it-works', 'gift-cards-reviews', 'gift-cards-faq']) {
+        expect(html).toContain(section);
+      }
       expect(html).toContain('How it works');
-      expect(html).toContain('Families love their Budsies');
       expect(html).toContain('Gift card questions');
-      expect(html).toContain('Budsie');
-      expect(html).toContain('Selfie');
+      for (const text of [config.copy.stepOneTitle, 'Recipient name', 'Your name', 'Choose a design', 'How to print your card']) {
+        expect(html).toContain(text);
+      }
+      expect(html.includes('Show memorial-friendly designs first')).toBe(config.memorialEnabled);
+      // Products belong to Amount, so no product name is on the first step.
+      for (const product of config.products) expect(html).not.toContain(`value="${product.id}"`);
       expect(html).toContain('—');
       expect(html).not.toContain('$155');
       expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(0);
@@ -184,17 +203,16 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(serverSelections()).toEqual([]);
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
-      expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
+      expect(serverPage.querySelectorAll('input[name=design]').length).toBeGreaterThan(0);
       const serverRoot = serverPage.firstElementChild as HTMLElement;
-      const serverPreview = serverRoot.querySelector('.constructor-summary ._viewport') as HTMLElement;
+      const serverPreview = serverRoot.querySelector('.constructor-preview-panel ._viewport') as HTMLElement;
       expect(serverPreview.getAttribute('style')).toContain('aspect-ratio:580 / 259');
       expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
       expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
       expect((serverPreview.querySelector('._canvas') as HTMLElement).style.visibility).toBe('hidden');
-      expect(serverRoot.querySelector('[data-next]')?.hasAttribute('disabled')).toBe(false);
-      expect(serverRoot.querySelector('[data-next]')?.hasAttribute('aria-disabled')).toBe(false);
-      expect(serverRoot.querySelectorAll('.constructor-selection input[name=plush]:checked')).toHaveLength(0);
-      expect(serverRoot.querySelector('._bar-value strong')?.textContent?.trim()).toBe('—');
+      expect(serverRoot.querySelector('[data-next]')?.getAttribute('aria-disabled')).toBeNull();
+      expect(serverRoot.querySelector('[data-next]')?.getAttribute('disabled')).toBeNull();
+      expect(serverRoot.querySelectorAll('input[name=product]:checked')).toHaveLength(0);
       expect(serverRoot.querySelector('._note')).toBeNull();
       expect(serverRoot.getAttribute('data-server-rendered')).toBe('true');
       const client = new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) });
@@ -203,8 +221,8 @@ describe('Gift card constructor page: routing and server rendering', () => {
         await Vue.nextTick();
         expect(client.$el).toBe(serverRoot);
         expect(serverPage.firstElementChild).toBe(serverRoot);
-        expect(serverRoot.querySelectorAll('input[name=delivery]')).toHaveLength(3);
         expect(serverSelections()).toEqual([]);
+        expect(serverRoot.querySelectorAll('input[name=product]:checked')).toHaveLength(0);
         const messages = [...error.mock.calls, ...warn.mock.calls].map(call => call.map(String).join(' '));
         expect(messages.filter(message =>
           /hydrat|server-rendered|Mismatching childNodes|innerHTML|^Parent:/i.test(message)

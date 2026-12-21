@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { makeBuilderChoices } from 'src/modules/gift-card/helpers/amasty-contract';
+import { GiftCardBuilderChoices } from 'src/modules/gift-card/types/GiftCardBuilderChoices';
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
 import { getGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { AmGiftCardType } from 'src/modules/gift-card/types/AmGiftCard.type';
@@ -28,7 +29,7 @@ const options = {
 
 const longMessage = `${'Dear Emma, wishing you the happiest holidays. '.repeat(3)}Love, Joe`;
 
-function render (overrides = {}, mode: 'cart' | 'checkout' = 'cart', choices?: ReturnType<typeof makeBuilderChoices>) {
+function render (overrides = {}, mode: 'cart' | 'checkout' = 'cart', choices?: GiftCardBuilderChoices) {
   return mount(MGiftCardDetails, {
     propsData: { details: getGiftCardDetails({ ...options, ...overrides }, choices), mode },
     mocks: { $t: t }
@@ -42,14 +43,26 @@ describe('gift card details', () => {
 
   it('shows the cart fields with a short message whole and no control', () => {
     const wrapper = render();
-    expect(wrapper.text()).toContain('To');
-    expect(wrapper.text()).toContain('Emma');
-    expect(wrapper.text()).toContain('emma@example.com');
+    const rows = () => wrapper.findAll('._row').wrappers.map(row => [row.find('._label').text(), row.find('._value').text()]);
+    expect(rows().slice(0, 2)).toEqual([['For', 'Emma'], ['Email to', 'emma@example.com']]);
+    expect(wrapper.text()).not.toContain('To ');
     expect(wrapper.text()).toContain('Grandpa Joe');
     expect(wrapper.text()).toContain('Merry Christmas');
     expect(wrapper.text()).toContain('Right after checkout');
     expect(wrapper.find('button').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Covers');
+  });
+
+  it('shows only the populated recipient fields in the cart and keeps the compact checkout row', () => {
+    const labels = (overrides: object, mode: 'cart' | 'checkout' = 'cart') =>
+      render(overrides, mode).findAll('._label').wrappers.map(label => label.text());
+    expect(labels({ am_giftcard_recipient_email: '' }).slice(0, 1)).toEqual(['For']);
+    expect(labels({ am_giftcard_recipient_name: '' }).slice(0, 1)).toEqual(['Email to']);
+    expect(labels({ am_giftcard_recipient_name: '', am_giftcard_recipient_email: '' })).not.toEqual(expect.arrayContaining(['For', 'Email to']));
+    const checkout = render({}, 'checkout');
+    expect(checkout.find('._label').text()).toBe('To');
+    expect(checkout.find('._value').text()).toContain('Emma');
+    expect(checkout.find('._value').text()).toContain('emma@example.com');
   });
 
   it('omits an empty message row', () => {
@@ -75,6 +88,40 @@ describe('gift card details', () => {
     expect(wrapper.text()).not.toContain('CustomBudsie1_bundle');
   });
 
+  describe('saved shipping and tax choice', () => {
+    const saved = (extra: GiftCardBuilderChoices) => ({ ...budsies, ...extra });
+
+    it.each(['cart', 'checkout'] as const)('leaves out the shipping phrase and keeps the quantity and product when excluded in %s', (mode) => {
+      const wrapper = render({}, mode, saved({ email_to: 'buyer', include_shipping_and_tax: false }));
+      const covers = wrapper.findAll('._row').wrappers.find(row => row.find('._label').text() === 'Covers');
+      expect(covers?.find('._value').text()).toContain('2 Budsies');
+      expect(wrapper.text()).not.toContain('shipping to');
+      expect(wrapper.text()).not.toContain('Canada');
+      expect(wrapper.findAll('li').length).toBe(mode === 'cart' ? 2 : 0);
+    });
+
+    it.each([
+      ['included', { email_to: 'recipient', include_shipping_and_tax: true }],
+      ['older product choices', {}]
+    ] as const)('keeps the shipping phrase for %s', (_name, extra) => {
+      for (const mode of ['cart', 'checkout'] as const) {
+        expect(render({}, mode, saved(extra)).text()).toContain('2 Budsies · shipping to Canada');
+      }
+    });
+
+    it('shows no Covers row for a delivery-only card and never the recorded role', () => {
+      for (const email_to of ['buyer', 'recipient'] as const) {
+        for (const mode of ['cart', 'checkout'] as const) {
+          const text = render({}, mode, { email_to }).text();
+          expect(text).not.toContain('Covers');
+          expect(text).not.toContain('buyer');
+          expect(text).not.toMatch(/\brecipient\b/);
+        }
+      }
+      expect(render({}, 'cart', saved({ email_to: 'buyer', include_shipping_and_tax: true })).text()).not.toMatch(/\bbuyer\b/);
+    });
+  });
+
   it.each([
     [{ am_giftcard_date_delivery: '2026-12-25', am_giftcard_date_delivery_timezone: 'America/New_York' }, 'Christmas morning (Dec 25, 2026)'],
     [{ am_giftcard_date_delivery: '2027-01-02', am_giftcard_date_delivery_timezone: 'America/New_York' }, 'Scheduled for Jan 2, 2027'],
@@ -91,14 +138,14 @@ describe('gift card details', () => {
 
   it('uses available translations for labels and coverage wording but not personal input', () => {
     translations = {
-      To: 'Para', From: 'De', Delivery: 'Entrega', Covers: 'Cubre', Message: 'Mensaje', Budsies: 'Budsies ES',
+      For: 'Para', 'Email to': 'Enviar a', To: 'A', From: 'De', Delivery: 'Entrega', Covers: 'Cubre', Message: 'Mensaje', Budsies: 'Budsies ES',
       '{quantity} {plush}': '{quantity} {plush}', 'shipping to {country}': 'envío a {country}',
       'Right after checkout': 'Justo después de pagar', 'Faux Fur Fabrics': 'Telas de pelo sintético', Canada: 'Canadá', 'the United States': 'los Estados Unidos',
       Emma: 'TRANSLATED'
     };
     const wrapper = render({}, 'cart', budsies);
     const text = wrapper.text();
-    ['Para', 'De', 'Entrega', 'Cubre', 'Mensaje', 'Justo después de pagar', '2 Budsies ES · envío a Canadá', 'Telas de pelo sintético']
+    ['Para', 'Enviar a', 'De', 'Entrega', 'Cubre', 'Mensaje', 'Justo después de pagar', '2 Budsies ES · envío a Canadá', 'Telas de pelo sintético']
       .forEach(label => expect(text).toContain(label));
     expect(text).toContain('Emma');
     expect(text).not.toContain('TRANSLATED');
