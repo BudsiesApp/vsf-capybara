@@ -14,4 +14,4 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Run this branch's gift-card page and cart detail tests with the matching app.
+- [x] 3.1 Run this branch's gift-card page and cart detail tests with the matching app.
