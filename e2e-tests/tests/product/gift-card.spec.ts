@@ -1,19 +1,22 @@
 import { expect, test } from '../../fixtures/gift-card-product-page';
 
-test('validates the amount and personalization fields and moves keyboard focus to the recipient', async ({ giftCardProductPage: card }) => {
+test('validates the names, the amount and the address, and moves keyboard focus to the recipient', async ({ giftCardProductPage: card }) => {
+  await card.next.press('Enter');
+  await expect(card.recipient).toBeFocused();
+  await card.fillNames();
+  await card.next.click();
   await card.chooseAmount(0);
   await card.customAmount.blur();
   await expect(card.customAmount).toHaveAttribute('aria-invalid', 'true');
+  await expect(card.next).toBeDisabled();
   await card.chooseAmount(50);
-  await card.next.press('Enter');
-  await expect(card.recipient).toBeFocused();
+  await card.next.click();
+  await card.form.locator('input[name=constructor-route][value=direct]').check({ force: true });
   await card.addToCartButton.click();
-  for (const field of [card.recipient, card.email, card.sender]) {
-    await expect(field.locator('xpath=ancestor::div[contains(@class,"_form-field")]').getByText(/required/i)).toBeVisible();
-  }
+  await expect(card.email.locator('xpath=ancestor::div[contains(@class,"_form-field")]').getByText(/required/i)).toBeVisible();
   await card.email.fill('invalid-email');
   await card.addToCartButton.click();
-  await expect(card.page.getByText(/correct email address/i)).toBeVisible();
+  await expect(card.email.locator('xpath=ancestor::div[contains(@class,"_form-field")]').getByText(/correct email address/i)).toBeVisible();
 });
 
 for (const amount of [100, 400]) {
@@ -30,10 +33,33 @@ for (const amount of [100, 400]) {
 test('updates the live preview and preserves personalization when changing the amount', async ({ giftCardProductPage: card }) => {
   await card.fillFormData(100);
   await expect(card.preview).toContainText('$100.00');
-  await card.page.getByRole('button', { name: /Back to step 1/ }).click();
+  await card.stepButton(2).click();
   await card.chooseAmount(400);
   await card.next.click();
   for (const text of ['$400.00', 'Test Recipient', 'Test Sender', 'Test Message']) {
     await expect(card.preview).toContainText(text);
   }
+});
+
+test('sends the card to the buyer by default', async ({ cartPage, giftCardProductPage: card }) => {
+  await card.fillFormData(100, 'buyer');
+  await expect(card.form.locator('input[name=constructor-route][value=self]')).toBeChecked();
+  await card.addToCartButton.click();
+  await cartPage.waitPageToBeVisible();
+  const item = cartPage.getCartItemByProductName(card.PRODUCT_NAME);
+  await expect(item).toContainText('Test Recipient');
+  await expect(item).toContainText('buyer@example.com');
+});
+
+test('carries the chosen product to the cart', async ({ cartPage, giftCardProductPage: card }) => {
+  await card.fillNames();
+  await card.next.click();
+  await card.chooseProduct('Selfie');
+  await card.next.click();
+  await card.buyerEmail.fill('buyer@example.com');
+  await card.addToCartButton.click();
+  await cartPage.waitPageToBeVisible();
+  const item = cartPage.getCartItemByProductName(card.PRODUCT_NAME);
+  await expect(item).toBeVisible();
+  await expect(item).toContainText('Selfie');
 });

@@ -7,8 +7,10 @@ import {
   mockStore,
   mockI18n,
   selectField,
+  chooseRadio,
+  fillNames,
+  flush,
   renderPage,
-  renderProductPage,
   resetPageState
 } from './page-fixtures';
 import Vue from 'vue';
@@ -40,7 +42,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
   });
 
   it('keeps all constructor divs outside phrasing containers', async () => {
-    const wrapper = await renderProductPage();
+    const wrapper = await renderPage();
     try {
       const assertValidContainers = () => {
         for (const block of wrapper.findAll('div').wrappers) {
@@ -48,9 +50,15 @@ describe('Gift card constructor page: routing and server rendering', () => {
         }
       };
       assertValidContainers();
+      await fillNames(wrapper);
+      await wrapper.find('[data-next]').trigger('click');
+      await flush();
+      assertValidContainers();
+      await chooseRadio(wrapper, 'product', 'budsie');
       await wrapper.find('input[name=constructor-upgrades]').setChecked();
       assertValidContainers();
-      await wrapper.find('[data-next]').trigger('click');
+      await wrapper.find('[data-bar-action]').trigger('click');
+      await flush();
       assertValidContainers();
     } finally {
       wrapper.destroy();
@@ -170,8 +178,10 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(html).toContain('How it works');
       expect(html).toContain('Families love their Budsies');
       expect(html).toContain('Gift card questions');
-      expect(html).toContain('Budsie');
-      expect(html).toContain('Selfie');
+      for (const text of ['Personalize your Budsies gift card', 'Recipient name', 'Your name', 'Choose a design', 'How to print your card']) {
+        expect(html).toContain(text);
+      }
+      expect(html).not.toContain('Show memorial-friendly designs first');
       expect(html).toContain('—');
       expect(html).not.toContain('$155');
       expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(0);
@@ -184,9 +194,9 @@ describe('Gift card constructor page: routing and server rendering', () => {
       expect(serverSelections()).toEqual([]);
       const serverZone = serverPage.querySelector('[name=constructor-timezone]');
       expect(serverZone).toBeNull();
-      expect(serverPage.querySelectorAll('input[name=delivery]')).toHaveLength(2);
+      expect(serverPage.querySelectorAll('input[name=design]').length).toBeGreaterThan(0);
       const serverRoot = serverPage.firstElementChild as HTMLElement;
-      const serverPreview = serverRoot.querySelector('.constructor-summary ._viewport') as HTMLElement;
+      const serverPreview = serverRoot.querySelector('.constructor-preview-panel ._viewport') as HTMLElement;
       expect(serverPreview.getAttribute('style')).toContain('aspect-ratio:580 / 259');
       expect(serverPreview.getAttribute('style')).not.toContain('height:259px');
       expect(serverPreview.querySelector('._fluid-background')).not.toBeNull();
@@ -203,7 +213,6 @@ describe('Gift card constructor page: routing and server rendering', () => {
         await Vue.nextTick();
         expect(client.$el).toBe(serverRoot);
         expect(serverPage.firstElementChild).toBe(serverRoot);
-        expect(serverRoot.querySelectorAll('input[name=delivery]')).toHaveLength(3);
         expect(serverSelections()).toEqual([]);
         const messages = [...error.mock.calls, ...warn.mock.calls].map(call => call.map(String).join(' '));
         expect(messages.filter(message =>

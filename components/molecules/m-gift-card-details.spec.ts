@@ -42,14 +42,26 @@ describe('gift card details', () => {
 
   it('shows the cart fields with a short message whole and no control', () => {
     const wrapper = render();
-    expect(wrapper.text()).toContain('To');
-    expect(wrapper.text()).toContain('Emma');
-    expect(wrapper.text()).toContain('emma@example.com');
+    const rows = () => wrapper.findAll('._row').wrappers.map(row => [row.find('._label').text(), row.find('._value').text()]);
+    expect(rows().slice(0, 2)).toEqual([['For', 'Emma'], ['Email to', 'emma@example.com']]);
+    expect(wrapper.text()).not.toContain('To ');
     expect(wrapper.text()).toContain('Grandpa Joe');
     expect(wrapper.text()).toContain('Merry Christmas');
     expect(wrapper.text()).toContain('Right after checkout');
     expect(wrapper.find('button').exists()).toBe(false);
     expect(wrapper.text()).not.toContain('Covers');
+  });
+
+  it('shows only the populated recipient fields in the cart and keeps the compact checkout row', () => {
+    const labels = (overrides: object, mode: 'cart' | 'checkout' = 'cart') =>
+      render(overrides, mode).findAll('._label').wrappers.map(label => label.text());
+    expect(labels({ am_giftcard_recipient_email: '' }).slice(0, 1)).toEqual(['For']);
+    expect(labels({ am_giftcard_recipient_name: '' }).slice(0, 1)).toEqual(['Email to']);
+    expect(labels({ am_giftcard_recipient_name: '', am_giftcard_recipient_email: '' })).not.toEqual(expect.arrayContaining(['For', 'Email to']));
+    const checkout = render({}, 'checkout');
+    expect(checkout.find('._label').text()).toBe('To');
+    expect(checkout.find('._value').text()).toContain('Emma');
+    expect(checkout.find('._value').text()).toContain('emma@example.com');
   });
 
   it('omits an empty message row', () => {
@@ -91,14 +103,14 @@ describe('gift card details', () => {
 
   it('uses available translations for labels and coverage wording but not personal input', () => {
     translations = {
-      To: 'Para', From: 'De', Delivery: 'Entrega', Covers: 'Cubre', Message: 'Mensaje', Budsies: 'Budsies ES',
+      For: 'Para', 'Email to': 'Enviar a', To: 'A', From: 'De', Delivery: 'Entrega', Covers: 'Cubre', Message: 'Mensaje', Budsies: 'Budsies ES',
       '{quantity} {plush}': '{quantity} {plush}', 'shipping to {country}': 'envío a {country}',
       'Right after checkout': 'Justo después de pagar', 'Faux Fur Fabrics': 'Telas de pelo sintético', Canada: 'Canadá', 'the United States': 'los Estados Unidos',
       Emma: 'TRANSLATED'
     };
     const wrapper = render({}, 'cart', budsies);
     const text = wrapper.text();
-    ['Para', 'De', 'Entrega', 'Cubre', 'Mensaje', 'Justo después de pagar', '2 Budsies ES · envío a Canadá', 'Telas de pelo sintético']
+    ['Para', 'Enviar a', 'De', 'Entrega', 'Cubre', 'Mensaje', 'Justo después de pagar', '2 Budsies ES · envío a Canadá', 'Telas de pelo sintético']
       .forEach(label => expect(text).toContain(label));
     expect(text).toContain('Emma');
     expect(text).not.toContain('TRANSLATED');
