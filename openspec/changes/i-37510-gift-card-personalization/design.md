@@ -2,7 +2,7 @@
 
 ## Context
 
-`pages/GiftCardConstructor.vue` mounts the shared app form and supplies store-specific slots. `components/molecules/m-gift-card-details.vue` renders both cart and compact checkout details. Its single “To” row currently places the saved email beside the recipient's name. See the [three-step reference](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) for the storefront interactions. The simulated email, files and cart are outside the theme integration.
+`pages/GiftCardConstructor.vue` mounts the shared app form and supplies store-specific slots. `components/molecules/m-gift-card-details.vue` renders both cart and compact checkout details. Its single “To” row currently places the saved email beside the recipient's name. The matching app change contains the interactive reference at `openspec/changes/i-37510-gift-card-personalization/mockups/gift-card-personalization.html` in `vue-storefront`.
 
 ## Goals / Non-Goals
 
@@ -10,7 +10,10 @@ Keep theme responsibilities to presentation, translations and route integration.
 
 ## Decisions
 
+- Start common theme changes in `petsies-theme`. Both branches have the same cart detail component and tests. Carry the Petsies edits to Budsies unchanged. Each route passes `petsiesConstructorConfig` or `budsiesConstructorConfig` to the same `ConstructorPage` in the app. Keep products, labels, memorial eligibility, upgrade behavior, shipping display and scheduling differences in those configurations. Theme differences stay in translations, fonts, inherited CSS properties, artwork and marketing slots including the Budsies kit.
+- Preserve existing controls, typography, colors and spacing where the mockup differs only slightly. Use the existing shared layout and page styles for new interactions. Change styling only where the new layout, readability or accessibility requires it. Avoid brand-specific overrides of shared constructor internals.
 - In cart mode give `details.recipientName` and `details.recipientEmail` their own translated “For” and “Email to” labels. Render each when populated. Reuse the existing responsive detail rows, wrapping and escaped text. Keep compact checkout, sender, timing, physical-card exceptions, coverage and message disclosure intact. The saved address is authoritative across reloads. Inferring a destination choice from the checkout address would mislabel gifts sent to another address.
+- An estimate excluding shipping and tax reaches the theme as an amount-only card. Use the existing absence of builder choices to omit Covers, just as for Other amount. Product and upgrade details end at the Delivery review and stay out of the cart, order and email.
 - Keep `asyncData` and the theme configuration on each route. The picker is visible on first render; normal thumbnail requests may precede window load. The app's existing post-load batch handles speculative requests, reusing each image URL across steps. A second theme loader would duplicate requests. Check the [image contract](specs/gift-card-design-images/spec.md) through route rendering and the shared module's preload tests.
 - Maintain each theme's translations and adapt its existing page fixtures, SSR, marketing and browser test helpers to enter both names before Amount and select recipient delivery explicitly for scheduling. Keep the app's common tests responsible for calculation and step behavior.
 
