@@ -1,4 +1,4 @@
-import { renderPage, resetPageState } from './page-fixtures';
+import { mockGetters, mockSettings, renderPage, resetPageState } from './page-fixtures';
 
 describe('Gift card constructor page: marketing sections', () => {
   beforeEach(resetPageState);
@@ -9,11 +9,23 @@ describe('Gift card constructor page: marketing sections', () => {
     expect(sections).toEqual(['gift-cards-hero', 'gift-cards-how-it-works', 'gift-cards-reviews', 'gift-cards-faq']);
     expect(wrapper.find('main > ._constructor').element.previousElementSibling?.classList).toContain('gift-cards-hero');
     expect(wrapper.find('.gift-cards-hero h1').text()).toBe('Give the gift of imagination!');
+    expect(wrapper.findAll('.gift-cards-hero ._delivery').wrappers.map(paragraph => paragraph.text())).toEqual([
+      'Give your little artist something to unwrap on Christmas morning! Print a personalized Budsies Gift Card at home or order a photo print for pickup nearby. You can also send it by email in minutes or schedule it for Christmas Day.',
+      'Your little artist picks what to bring to life. Our artists make it by hand.'
+    ]);
     expect(wrapper.findAll('.gift-cards-how-it-works h3').wrappers.map(title => title.text()))
       .toEqual(['You send the surprise', 'Your artist creates', 'Voilà! Plushie magic!']);
     expect(wrapper.find('.gift-cards-reviews ._all-reviews').attributes('href')).toBe('/reviews/');
     expect(wrapper.find('.gift-cards-reviews [data-fera-widget]').attributes('data-fera-widget')).toBe('testimonial_carousel');
     wrapper.destroy();
+  });
+
+  it('promises scheduling in the hero only where scheduling settings exist', async () => {
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => undefined;
+    const wrapper = await renderPage();
+    expect(wrapper.find('.gift-cards-hero ._delivery').text()).toBe('Give your little artist something to unwrap on Christmas morning! Print a personalized Budsies Gift Card at home or order a photo print for pickup nearby. You can also send it by email in minutes.');
+    wrapper.destroy();
+    mockGetters['backend-settings/getSettingByCompositeKey'] = (key: string) => key === 'giftCard' ? mockSettings : undefined;
   });
 
   it('hides the decorative artwork from screen readers', async () => {
