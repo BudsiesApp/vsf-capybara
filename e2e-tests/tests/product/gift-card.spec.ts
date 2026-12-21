@@ -1,4 +1,5 @@
 import { expect, test } from '../../fixtures/gift-card-product-page';
+import type { GiftCardProductPage } from '../../page-model/product/gift-card-product';
 
 test('validates the names, the amount and the address, and moves keyboard focus to the recipient', async ({ giftCardProductPage: card }) => {
   await card.next.press('Enter');
@@ -57,4 +58,32 @@ test('carries the chosen product to the cart', async ({ cartPage, giftCardProduc
   await expect(item).toBeVisible();
   await expect(item).toContainText(product);
   await expect(item).toContainText('buyer@example.com');
+});
+
+test.describe('keyboard navigation between steps on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  // The card preview comes before the form, so Tab passes it first; the step's own controls must follow.
+  async function tabInto (card: GiftCardProductPage, container: string): Promise<void> {
+    for (let presses = 0; presses < 12; presses++) {
+      await card.page.keyboard.press('Tab');
+      if (await card.form.locator(`${container} :focus`).count()) return;
+    }
+    throw new Error(`Tab did not reach ${container}`);
+  }
+
+  test('moves focus to the new step heading after Next, so Tab continues into its controls', async ({ giftCardProductPage: card }) => {
+    const heading = card.form.locator('._step-title h1');
+    await card.fillNames();
+    await card.next.focus();
+    await card.next.press('Enter');
+    await expect(heading).toBeFocused();
+    await tabInto(card, '.constructor-selection');
+
+    await card.chooseAmount(50);
+    await card.next.focus();
+    await card.next.press('Enter');
+    await expect(heading).toBeFocused();
+    await tabInto(card, '.constructor-fields');
+  });
 });
