@@ -14,7 +14,7 @@
           {{ $t('Your friend uploads their photos. We handcraft a plush of their pet.') }}
         </p>
         <p class="_delivery">
-          {{ scheduling ? $t('We’ll email the gift card in minutes or on the date you choose.') : $t('We’ll email the gift card in minutes.') }}
+          {{ scheduling ? $t('Want something to wrap? Print your personalized gift card at home or order a photo print for pickup nearby. You can also send it by email in minutes or on the date you choose.') : $t('Want something to wrap? Print your personalized gift card at home or order a photo print for pickup nearby. You can also send it by email in minutes.') }}
         </p>
         <p class="_rating">
           <span class="_stars" aria-hidden="true">★★★★★</span>
