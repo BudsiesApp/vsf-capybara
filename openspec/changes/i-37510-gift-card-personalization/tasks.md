@@ -18,5 +18,5 @@
 
 ## 4. Amount headings, printing and mobile dialogs
 
-- [ ] 4.1 Refresh the Amount title, both headings and the guide introduction in 2.2–2.3 with the matching app. Verify that the real theme translations supply the exact wording and all guide keys resolve.
-- [ ] 4.2 Extend `gift-card-touch.spec.ts` to check that the enlarged card dialog and guide fill the phone screen without outer gaps. Retain the swipe checks and verify both dialogs can be closed. Carry the common test from Petsies to Budsies unchanged and rerun 3.1.
+- [x] 4.1 Refresh the Amount title, both headings and the guide introduction in 2.2–2.3 with the matching app. Verify that the real theme translations supply the exact wording and all guide keys resolve.
+- [x] 4.2 Extend `gift-card-touch.spec.ts` to check that the enlarged card dialog and guide fill the phone screen without outer gaps. Retain the swipe checks and verify both dialogs can be closed. Carry the common test from Petsies to Budsies unchanged and rerun 3.1.
