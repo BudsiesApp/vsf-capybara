@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { makeBuilderChoices } from 'src/modules/gift-card/helpers/amasty-contract';
+import { GiftCardBuilderChoices } from 'src/modules/gift-card/types/GiftCardBuilderChoices';
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
 import { getGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { AmGiftCardType } from 'src/modules/gift-card/types/AmGiftCard.type';
@@ -28,7 +29,7 @@ const options = {
 
 const longMessage = `${'Dear Emma, wishing you the happiest holidays. '.repeat(3)}Love, Joe`;
 
-function render (overrides = {}, mode: 'cart' | 'checkout' = 'cart', choices?: ReturnType<typeof makeBuilderChoices>) {
+function render (overrides = {}, mode: 'cart' | 'checkout' = 'cart', choices?: GiftCardBuilderChoices) {
   return mount(MGiftCardDetails, {
     propsData: { details: getGiftCardDetails({ ...options, ...overrides }, choices), mode },
     mocks: { $t: t }
@@ -73,6 +74,31 @@ describe('gift card details', () => {
     expect(wrapper.text()).toContain('2 Budsies · shipping to Canada');
     expect(wrapper.findAll('li').wrappers.map(item => item.text())).toEqual(['Faux Fur Fabrics', 'Sneak Peek + Design Guarantee']);
     expect(wrapper.text()).not.toContain('CustomBudsie1_bundle');
+  });
+
+  describe('restored Budsies estimates', () => {
+    it.each(['cart', 'checkout'] as const)('keeps the quantity and product without a shipping phrase when excluded in %s', (mode) => {
+      const wrapper = render({}, mode, { ...budsies, email_to: 'buyer', include_shipping_and_tax: false });
+      expect(wrapper.text()).toContain('2 Budsies');
+      expect(wrapper.text()).not.toContain('shipping to');
+      expect(wrapper.text()).not.toContain('Canada');
+      expect(wrapper.text()).not.toContain('·');
+      expect(wrapper.findAll('li').length).toBe(mode === 'cart' ? 2 : 0);
+    });
+
+    it('keeps the shipping phrase for included and older estimates', () => {
+      for (const choices of [{ ...budsies, email_to: 'recipient', include_shipping_and_tax: true }, budsies] as GiftCardBuilderChoices[]) {
+        for (const mode of ['cart', 'checkout'] as const) {
+          expect(render({}, mode, choices).text()).toContain('2 Budsies · shipping to Canada');
+        }
+      }
+    });
+
+    it('shows no Covers row for a card with only the email choice', () => {
+      for (const mode of ['cart', 'checkout'] as const) {
+        expect(render({}, mode, { email_to: 'buyer' }).text()).not.toContain('Covers');
+      }
+    });
   });
 
   it.each([

@@ -120,6 +120,10 @@ export default defineComponent({
         ...values,
         ...(typeof values.plush === 'string' ? { plush: translate(values.plush) } : {})
       });
+      if (coverage.includeShippingAndTax === false) {
+        return quantityPhrase;
+      }
+
       const country = translate('shipping to {country}', {
         country: translate(constructorCountryPhrase(coverage.countryCode))
       });
