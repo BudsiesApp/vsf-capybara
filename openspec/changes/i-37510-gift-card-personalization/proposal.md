@@ -11,6 +11,7 @@ The shared gift card constructor now needs design thumbnails as soon as the buye
 - Adapt theme tests and translations for the Petsies memorial checkbox, the two ways to set the gift card amount, separate shipping and tax values, a rounding note and one expandable estimate. Keep the bottom bar within the constructor on desktop Amount and all mobile steps. Use full-screen dialogs on phones and tablets.
 - Translate one full-size guide for “How to print your card” and `/giftcards/#printing`. Personalize and Amount always offer the link. Delivery offers it only below Your email for **Email it to me**. Preserve the ticket guide except for naming the high-resolution 4 × 6 PNG in both places and explaining that buyers print the card themselves at home or at a photo shop.
 - Give the recipient name and email destination separate localized labels in cart details. Keep both stores' translation resources and existing page tests aligned with the shared constructor.
+- Show Covers for calculated cards with or without shipping and tax. Omit the shipping phrase when excluded. Keep preset and custom amounts free of product details even though they now record the delivery choice.
 
 ## Capabilities
 
@@ -24,4 +25,4 @@ None.
 
 ## Impact
 
-Applies to the Petsies and Budsies branches of `vsf-capybara` paired with `vue-storefront` change `i-37510-gift-card-personalization`. The app owns the shared implementation and the `gift-card-constructor`, `gift-card-page-presentation`, `gift-card-preview-rendering` and `gift-card-cart-presentation` contracts. Keep brand artwork and marketing in the themes. No backend or email changes.
+Applies to the Petsies and Budsies branches of `vsf-capybara` paired with `vue-storefront` change `i-37510-gift-card-personalization`. The app owns the shared implementation and the `gift-card-constructor`, `gift-card-page-presentation`, `gift-card-preview-rendering` and `gift-card-cart-presentation` contracts. Magento's matching change preserves the choices. Keep brand artwork and marketing in the themes. Email behavior stays unchanged.
