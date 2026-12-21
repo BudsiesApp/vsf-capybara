@@ -12,7 +12,8 @@ Keep theme responsibilities to presentation, translations and route integration.
 
 - Start common theme changes in `petsies-theme`. Both branches have the same cart detail component and tests. Carry the Petsies edits to Budsies unchanged. Each route passes `petsiesConstructorConfig` or `budsiesConstructorConfig` to the same `ConstructorPage` in the app. Keep products, labels, memorial eligibility, upgrade behavior and scheduling differences in those configurations. Theme differences stay in translations, fonts, colors, artwork and marketing slots including the Budsies kit.
 - Only Petsies enables the optional checkbox “Show memorial-friendly designs first” with “We’ll also show relevant memorial upgrades.” The shared form records `yes` while checked and `unanswered` otherwise. Unchecking clears keepsakes and recalculates the balance. Existing cart lines with `no` retain their identity.
-- Both stores use the app's preview, sized to each template in the storefront's desktop and stacked layouts. The bottom bar stays inside the constructor on desktop Amount and all mobile steps. Keep Reviews and FAQ unobstructed. Translate the product prompt, recipient-specific upgrade explanation, separate shipping and tax labels and the rounding note. The note explains the calculated value without adding a cost row to Amount or the Delivery estimate.
+- Both stores use the shared layout. The desktop card and links stay on the left, shrink proportionally as needed and scroll at full size in very short windows. The Amount calculation follows the form and the Delivery review precedes it. On desktop Amount and all mobile steps the bar holds the only primary action and stops before Reviews and FAQ.
+- Translate the desktop Amount prompt for disabled Next, the fixed delivery question and named recipient option, the product prompt, recipient-specific upgrade explanation, separate shipping and tax labels and the rounding note. The note explains the calculated value without adding a cost row to Amount or the Delivery estimate.
 - Use one translation for “How to print your card” and one link per screen. Personalize places it in the note under the card. Amount and recipient delivery place it among the card’s links. Buyer delivery places it only below Your email. These links and `/giftcards/#printing` open the app's shared guide.
 - Preserve the [ticket guide's](https://redmine.gorbunov.studio/attachments/download/8135/37510-gift-card-mockup.html) sections, size and wording except for saying “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. Include instructions for the home PDF with the code and the 4 × 6 PNG without it from launch, with no feature flag or alternate wording. #37512 supplies the files separately.
 - Preserve existing controls, typography, colors and spacing where the mockup differs only slightly. Use the existing shared layout and page styles for new interactions. Change styling only where the new layout, readability or accessibility requires it. Avoid brand-specific overrides of shared constructor internals.
@@ -23,8 +24,7 @@ Keep theme responsibilities to presentation, translations and route integration.
 
 ## Risks / Trade-offs
 
-- The longer email label competes with narrow cart columns. Reuse inline labels and line wrapping and inspect the phone layout with a long address.
-- The shared app is compiled against one theme at a time. Pair the app branch with each corresponding theme branch for CI and browser inspection.
+- The longer email label competes with narrow cart columns. Reuse inline labels and line wrapping. The app's single browser inspection per store covers image reuse and the phone cart with a long address alongside the constructor. Pair the app with each corresponding theme branch for that inspection and CI.
 
 ## Migration Plan
 
