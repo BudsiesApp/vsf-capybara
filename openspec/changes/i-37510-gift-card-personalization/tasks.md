@@ -20,3 +20,8 @@
 
 - [x] 4.1 Refresh the Amount title, both headings and the guide introduction in 2.2–2.3 with the matching app. Verify that the real theme translations supply the exact wording and all guide keys resolve.
 - [x] 4.2 Extend `gift-card-touch.spec.ts` to check that the enlarged card dialog and guide fill the phone screen without outer gaps. Retain the swipe checks and verify both dialogs can be closed. Carry the common test from Petsies to Budsies unchanged and rerun 3.1.
+
+## 5. Cart and checkout coverage
+
+- [ ] 5.1 Update `m-gift-card-details.vue` and its tests in Petsies. Verify excluded calculations show the product or variant and quantity without a shipping phrase or dangling separator, with upgrades only in cart. Check included and legacy products retain the country, delivery-only and choice-less cards omit Covers, and neither view exposes the recorded role.
+- [ ] 5.2 Refresh translations with the paired app, removing the obsolete amount-only Delivery note. Merge the Petsies feature branch into Budsies, then apply any brand-specific translation adjustments. Run the affected cart, checkout and translation tests with each theme and include these cases in the app's combined inspection per store.
