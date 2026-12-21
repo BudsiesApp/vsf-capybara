@@ -7,6 +7,7 @@ The shared gift card constructor now needs design thumbnails as soon as the buye
 ## What Changes
 
 - Use the main Petsies theme as the foundation for both integrations. Keep existing store styles and configure the shared Personalize → Amount → Delivery flow. Show the picker on first render and reuse images across steps and the enlarged view.
+- Keep the Budsies Creativity Kit below the entire form across all steps whenever it is in season. Petsies continues to omit the promotion.
 - Adapt theme tests and translations for the Petsies memorial checkbox, separate shipping and tax values, a rounding note and one expandable estimate. Keep the bottom bar within the constructor on desktop Amount and all mobile steps.
 - Offer one “How to print your card” link per step to the same full-size guide. Match the ticket mockup's sections and wording from launch, describing the photo-print file as a high-resolution 4 × 6 PNG in both places.
 - Give the recipient name and email destination separate localized labels in cart details. Keep both stores' translation resources and existing page tests aligned with the shared constructor.
