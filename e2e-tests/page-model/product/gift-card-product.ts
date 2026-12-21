@@ -1,7 +1,5 @@
 import { expect, Locator, Page } from '@playwright/test';
 
-const MOBILE_MAX_WIDTH = 1024;
-
 export class GiftCardProductPage {
   public readonly form: Locator;
   public readonly PRODUCT_NAME = 'Gift Card';
