@@ -8,7 +8,7 @@ The shared gift card constructor now needs design thumbnails as soon as the buye
 
 - Use the main Petsies theme as the foundation for both integrations. Keep existing store styles and configure the shared Personalize → Amount → Delivery flow. Show the picker on first render and reuse images across steps and the enlarged view.
 - Adapt theme tests and translations for the Petsies memorial checkbox, separate shipping and tax values, a rounding note and one expandable estimate. Keep the bottom bar within the constructor on desktop Amount and all mobile steps.
-- Give both printing links the same label and one guide. Always show home printing. Reveal the photo-shop section only when the email links a file without the gift code.
+- Offer the same full-size “How to print your card” guide on Personalize, Amount and Delivery. Match the ticket mockup's wording and sections, including home and photo printing, from launch.
 - Give the recipient name and email destination separate localized labels in cart details. Keep both stores' translation resources and existing page tests aligned with the shared constructor.
 
 ## Capabilities
