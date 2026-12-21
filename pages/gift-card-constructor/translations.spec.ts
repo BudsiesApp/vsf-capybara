@@ -1,4 +1,4 @@
-import { chooseDelivery, flush, selectValue, renderProductPage, resetPageState } from './page-fixtures';
+import { chooseDelivery, flush, mockGetters, selectValue, renderProductPage, resetPageState } from './page-fixtures';
 
 describe('Gift card constructor page: translations', () => {
   beforeEach(resetPageState);
@@ -33,6 +33,23 @@ describe('Gift card constructor page: translations', () => {
       expect(placeholders()).toBeNull();
     } finally {
       wrapper.destroy();
+    }
+  });
+
+  it('finds every translation in the real CSV when only immediate delivery is available', async () => {
+    mockGetters['backend-settings/getSettingByCompositeKey'] = () => undefined;
+    const warn = jest.spyOn(console, 'warn');
+    const wrapper = await renderProductPage();
+    try {
+      expect(wrapper.text()).toContain('Arrives by email in minutes.');
+      await wrapper.find('[data-bar-action]').trigger('click');
+      await flush();
+      await chooseDelivery(wrapper, 'direct');
+      expect(wrapper.text()).toContain('Send it right after checkout.');
+      expect(warn.mock.calls.filter(call => String(call[0]).includes('[vue-i18n]'))).toEqual([]);
+    } finally {
+      wrapper.destroy();
+      warn.mockRestore();
     }
   });
 });
