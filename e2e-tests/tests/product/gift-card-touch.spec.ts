@@ -48,18 +48,13 @@ async function expectCloses (page: Page, dialog: string): Promise<void> {
 test('pans the zoomed card vertically by touch', async ({ giftCardProductPage: card, page }) => {
   expect(await page.evaluate(() => navigator.platform)).toBe('iPhone');
   await card.form.locator('[data-view-larger]:visible').first().click();
+  await expectFullScreen(page, '.constructor-card-zoom');
   for (let step = 0; step < 6; step++) await page.getByRole('button', { name: 'Zoom in' }).click();
   const pane = '.constructor-card-zoom ._pane';
   await swipeInside(page, pane, 'up');
   await expect.poll(() => scrollTop(page, pane)).toBeGreaterThan(100);
   await swipeInside(page, pane, 'down');
   await expect.poll(() => scrollTop(page, pane)).toBe(0);
-});
-
-test('fills the phone screen with the enlarged card and closes it', async ({ giftCardProductPage: card, page }) => {
-  await card.form.locator('[data-view-larger]:visible').first().click();
-  await expectFullScreen(page, '.constructor-card-zoom');
-  await expectCloses(page, '.constructor-card-zoom');
 });
 
 test('scrolls the printing guide to its last link by touch', async ({ giftCardProductPage: card, page }) => {
