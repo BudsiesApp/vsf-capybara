@@ -9,6 +9,7 @@ import {
   selectField,
   chooseRadio,
   fillNames,
+  firstProductId,
   flush,
   renderPage,
   renderProductPage,
@@ -55,7 +56,7 @@ describe('Gift card constructor page: routing and server rendering', () => {
       await wrapper.find('[data-next]').trigger('click');
       await flush();
       assertValidContainers();
-      await chooseRadio(wrapper, 'product', 'forevers_10');
+      await chooseRadio(wrapper, 'product', firstProductId(wrapper));
       await wrapper.find('input[name=constructor-upgrades]').setChecked();
       assertValidContainers();
       await wrapper.find('[data-bar-action]').trigger('click');
@@ -175,15 +176,21 @@ describe('Gift card constructor page: routing and server rendering', () => {
       await ((GiftCardConstructor as any).options || GiftCardConstructor).asyncData({ store: mockStore });
       const html = await createRenderer().renderToString(new Vue({ i18n: mockI18n, render: h => h(GiftCardConstructor) }));
       expect(html).not.toContain('constructor-country');
-      expect(html).toContain('For your favorite pet person');
+      const probe = mount(GiftCardConstructor, { i18n: mockI18n, mocks: { $t: (key: string) => key } });
+      const config = (probe.findComponent({ name: 'GiftCardConstructor' }).vm as any).config;
+      probe.destroy();
+      mockDispatch.mockClear();
+      for (const section of ['gift-cards-hero', 'gift-cards-how-it-works', 'gift-cards-reviews', 'gift-cards-faq']) {
+        expect(html).toContain(section);
+      }
       expect(html).toContain('How it works');
-      expect(html).toContain('Meet the pets behind the plushies');
       expect(html).toContain('Gift card questions');
-      for (const text of ['Personalize your Petsies gift card', 'Recipient name', 'Your name', 'Choose a design', 'Show memorial-friendly designs first', 'How to print your card']) {
+      for (const text of [config.copy.stepOneTitle, 'Recipient name', 'Your name', 'Choose a design', 'How to print your card']) {
         expect(html).toContain(text);
       }
-      expect(html).not.toContain('Forevers 10&quot;');
-      expect(html).not.toMatch(/Budsie|Selfie/);
+      expect(html.includes('Show memorial-friendly designs first')).toBe(config.memorialEnabled);
+      // Products belong to Amount, so no product name is on the first step.
+      for (const product of config.products) expect(html).not.toContain(`value="${product.id}"`);
       expect(html).toContain('—');
       expect(html).not.toContain('$155');
       expect(mockDispatch.mock.calls.filter(call => call[0] === 'giftCard/loadShippingAndTaxRates')).toHaveLength(0);

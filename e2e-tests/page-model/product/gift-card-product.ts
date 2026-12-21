@@ -22,7 +22,7 @@ export class GiftCardProductPage {
     this.buyerEmail = form.locator('#constructor-buyer-email');
     this.sender = form.locator('#constructor-sender');
     this.message = form.locator('#constructor-message');
-    this.preview = form.locator('.constructor-preview-panel .constructor-preview');
+    this.preview = form.locator('.constructor-preview-panel');
   }
 
   // The step's one visible primary action: Personalize has its own button on desktop, Amount uses the bar,
@@ -60,10 +60,23 @@ export class GiftCardProductPage {
     await expect(this.form.locator('._value-amount')).not.toHaveText('—');
   }
 
+  /** Chooses the store's first product and returns its name. */
+  public async chooseFirstProduct (): Promise<string> {
+    const name = (await this.page.locator('.constructor-selection ._product-option ._product-name').first().innerText()).trim();
+    await this.chooseProduct(name);
+    return name;
+  }
+
   public async chooseAmount (amount: number): Promise<void> {
     const preset = [50, 100, 150].includes(amount);
     await this.page.getByRole('button', { name: preset ? `$${amount}` : 'Other amount', exact: true }).click();
     if (!preset) await this.customAmount.fill(String(amount));
+  }
+
+  /** The routes are styled option cards, so the label is clicked rather than the hidden radio. */
+  public async sendToRecipient (): Promise<void> {
+    await this.form.locator('label:has(input[name=constructor-route][value=direct])').click();
+    await expect(this.form.locator('input[name=constructor-route][value=direct]')).toBeChecked();
   }
 
   public async fillNames (): Promise<void> {
@@ -79,7 +92,7 @@ export class GiftCardProductPage {
     await this.chooseAmount(amount);
     await this.next.click();
     if (sendTo === 'recipient') {
-      await this.form.locator('input[name=constructor-route][value=direct]').check({ force: true });
+      await this.sendToRecipient();
       await this.email.fill('recipient@example.com');
     } else {
       await this.buyerEmail.fill('buyer@example.com');
