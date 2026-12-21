@@ -6,7 +6,7 @@ The shared gift card constructor now needs design thumbnails as soon as the buye
 
 ## What Changes
 
-- Adapt both theme integrations to Personalize → Amount → Delivery. Show the picker on first render and reuse images across steps and the enlarged view.
+- Use the main Petsies theme as the foundation for both integrations. Keep existing store styles and configure the shared Personalize → Amount → Delivery flow. Show the picker on first render and reuse images across steps and the enlarged view.
 - Give the recipient name and email destination separate localized labels in cart details. Keep both stores' translation resources and existing page tests aligned with the shared constructor.
 
 ## Capabilities
