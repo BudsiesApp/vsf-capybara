@@ -3,6 +3,8 @@ import Vue from 'vue';
 import VueI18n from 'vue-i18n';
 import {
   chooseRadio,
+  fillNames,
+  flush,
   mockI18n,
   useTranslator
 } from 'src/modules/gift-card/test/unit/constructor/constructor-fixtures';
@@ -38,8 +40,18 @@ export async function renderPage () {
   return wrapper;
 }
 
-export async function renderProductPage () {
+/** Opens Amount with both names entered. */
+export async function renderAmountPage () {
   const wrapper = await renderPage();
+  await fillNames(wrapper);
+  await wrapper.find('[data-next]').trigger('click');
+  await flush();
+  await Vue.nextTick();
+  return wrapper;
+}
+
+export async function renderProductPage () {
+  const wrapper = await renderAmountPage();
   await chooseRadio(wrapper, 'product', 'forevers_10');
   return wrapper;
 }
