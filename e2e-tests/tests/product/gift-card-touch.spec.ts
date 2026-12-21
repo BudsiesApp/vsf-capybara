@@ -30,6 +30,21 @@ async function swipeInside (page: Page, selector: string, direction: 'up' | 'dow
 
 const scrollTop = (page: Page, selector: string) => page.locator(selector).evaluate(element => element.scrollTop);
 
+async function expectFullScreen (page: Page, dialog: string): Promise<void> {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The test has no viewport');
+  const edges = { x: 0, y: 0, width: viewport.width, height: viewport.height };
+  await expect.poll(() => page.locator(`${dialog} .sf-modal__container`).boundingBox()).toEqual(edges);
+  const content = await page.locator(`${dialog} .sf-modal__content`).boundingBox();
+  expect(content).toMatchObject({ x: 0, width: viewport.width });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+}
+
+async function expectCloses (page: Page, dialog: string): Promise<void> {
+  await page.locator(`${dialog} [aria-label="close"]`).click();
+  await expect(page.locator(`${dialog} .sf-modal__container`)).toHaveCount(0);
+}
+
 test('pans the zoomed card vertically by touch', async ({ giftCardProductPage: card, page }) => {
   expect(await page.evaluate(() => navigator.platform)).toBe('iPhone');
   await card.form.locator('[data-view-larger]:visible').first().click();
@@ -41,12 +56,20 @@ test('pans the zoomed card vertically by touch', async ({ giftCardProductPage: c
   await expect.poll(() => scrollTop(page, pane)).toBe(0);
 });
 
+test('fills the phone screen with the enlarged card and closes it', async ({ giftCardProductPage: card, page }) => {
+  await card.form.locator('[data-view-larger]:visible').first().click();
+  await expectFullScreen(page, '.constructor-card-zoom');
+  await expectCloses(page, '.constructor-card-zoom');
+});
+
 test('scrolls the printing guide to its last link by touch', async ({ giftCardProductPage: card, page }) => {
   await card.form.locator('[data-print-guide]:visible').first().click();
-  const guide = '.constructor-print-guide ._guide';
+  const guide = '.constructor-print-guide .sf-modal__content';
+  await expectFullScreen(page, '.constructor-print-guide');
   await swipeInside(page, guide, 'up');
   await swipeInside(page, guide, 'up');
   await expect.poll(() => scrollTop(page, guide)).toBeGreaterThan(100);
   const last = page.locator('.constructor-print-guide a').last();
   await expect(last).toBeInViewport();
+  await expectCloses(page, '.constructor-print-guide');
 });
