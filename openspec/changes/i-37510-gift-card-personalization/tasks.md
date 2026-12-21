@@ -10,8 +10,13 @@
 
 - [x] 2.1 Separate “For” and “Email to” in cart mode of `m-gift-card-details.vue`. Extend its tests for distinct labels using saved values, localized labels, wrapping, missing optional fields and unchanged compact checkout and physical-card behavior. Check the existing amount-only case omits Covers for a card without builder choices. Compare the component and test changes across branches to confirm they match.
 - [x] 2.2 Run `yarn update-i18n-files` in the app container with this theme and the shared constructor. Check the step, preview and cart labels, “Choose an amount to continue.”, the fixed delivery question and “Email it to {name}”. Verify the product prompt without an extra budget heading, named upgrade guidance, separate shipping and tax labels and the rounding note outside the cost rows.
-- [x] 2.3 Translate “How to print your card” and the complete guide once. Check the translation keys against the ticket mockup's wording and order, with “high-resolution 4 × 6 PNG” in the introduction and first photo-print step. Use the same keys for all entry points.
+- [x] 2.3 Translate “How to print your card” and the complete guide once for Personalize, Amount, Delivery below Your email for Email it to me, and `/giftcards/#printing`. Recipient delivery has no guide link. Preserve the ticket wording and order except for “high-resolution 4 × 6 PNG” in the introduction and first photo-print step and the new closing sentence of the introduction explaining that buyers print the card themselves at home or at a photo shop.
 
 ## 3. Integration
 
 - [x] 3.1 Run this branch's gift-card page and cart detail tests with the matching app.
+
+## 4. Follow-up from operator feedback
+
+- [ ] 4.1 Refresh the guide translation in 2.3 with the approved introduction. Verify the shared wording with the real theme translations and check that all guide keys resolve.
+- [ ] 4.2 Extend `gift-card-touch.spec.ts` to check that the enlarged card and guide fit the phone screen with equal side margins. Retain the swipe checks and verify both dialogs can be closed. Carry the common test from Petsies to Budsies unchanged and rerun 3.1.
