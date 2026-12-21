@@ -50,8 +50,12 @@ export async function renderAmountPage () {
   return wrapper;
 }
 
+/** The store's first product, taken from its configuration, so every selling theme shares this fixture. */
+export const firstProductId = (wrapper: ReturnType<typeof mount>): string =>
+  (wrapper.findComponent({ name: 'GiftCardConstructor' }).vm as any).config.products[0].id;
+
 export async function renderProductPage () {
   const wrapper = await renderAmountPage();
-  await chooseRadio(wrapper, 'product', 'budsie');
+  await chooseRadio(wrapper, 'product', firstProductId(wrapper));
   return wrapper;
 }

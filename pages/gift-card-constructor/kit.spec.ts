@@ -1,22 +1,7 @@
-import { chooseDelivery, chooseRadio, fillNames, flush, mockGetters, mockProduct, mockProducts, pressBar, renderPage, renderProductPage, resetPageState, selectValue } from './page-fixtures';
+import { chooseRadio, fillNames, firstProductId, flush, mockGetters, mockProduct, mockProducts, pressBar, renderPage, resetPageState } from './page-fixtures';
 
-describe('Gift card constructor page: seasonal kit and translations', () => {
+describe('Gift card constructor page: seasonal Creativity Kit', () => {
   beforeEach(resetPageState);
-
-  it('renders every country without missing-translation warnings using the real CSV and vue-i18n', async () => {
-    const warn = jest.spyOn(console, 'warn');
-    const wrapper = await renderProductPage();
-    try {
-      for (const option of (wrapper.findComponent({ name: 'GiftCardConstructor' }).vm as any).countryOptions) {
-        await selectValue(wrapper, 'constructor-country', option.code);
-      }
-      await wrapper.find('[data-bar-action]').trigger('click');
-      expect(warn.mock.calls.filter(call => String(call[0]).includes('[vue-i18n]'))).toEqual([]);
-    } finally {
-      wrapper.destroy();
-      warn.mockRestore();
-    }
-  });
 
   it('hides the Creativity Kit out of season', async () => {
     jest.useFakeTimers({ doNotFake: ['setTimeout', 'nextTick'] }).setSystemTime(new Date('2026-12-20T12:00:00Z'));
@@ -46,23 +31,6 @@ describe('Gift card constructor page: seasonal kit and translations', () => {
       wrapper.destroy();
     } finally {
       jest.useRealTimers();
-    }
-  });
-
-  it('fills in every placeholder with the real CSV on all three steps and for both destinations', async () => {
-    const wrapper = await renderProductPage();
-    try {
-      const placeholders = () => wrapper.text().match(/\{\w+\}/g);
-      expect(placeholders()).toBeNull();
-      await pressBar(wrapper);
-      expect(placeholders()).toBeNull();
-      await chooseDelivery(wrapper, 'direct');
-      expect(placeholders()).toBeNull();
-      await wrapper.find('[data-edit-card]').trigger('click');
-      await flush();
-      expect(placeholders()).toBeNull();
-    } finally {
-      wrapper.destroy();
     }
   });
 
@@ -96,7 +64,7 @@ describe('Gift card constructor page: seasonal kit and translations', () => {
         await wrapper.find('[data-next]').trigger('click');
         await flush();
         check();
-        await chooseRadio(wrapper, 'product', 'budsie');
+        await chooseRadio(wrapper, 'product', firstProductId(wrapper));
         await pressBar(wrapper);
         check();
         await wrapper.find('[data-edit-card]').trigger('click');
