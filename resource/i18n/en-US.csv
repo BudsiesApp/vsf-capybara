@@ -1246,7 +1246,7 @@
 "{amount} gift card","{amount} gift card"
 "{count} / {limit}","{count} / {limit}"
 "{name}'s time zone","{name}'s time zone"
-"Emoji and some special characters can't be printed on the card and will show as boxes.","Emoji and some special characters can't be printed on the card and will show as boxes."
+"Some characters can't be printed on the card and will show as boxes.","Some characters can't be printed on the card and will show as boxes."
 "I don't know","I don't know"
 "Recipient’s state (optional)","Recipient’s state (optional)"
 "Add our most popular upgrades","Add our most popular upgrades"

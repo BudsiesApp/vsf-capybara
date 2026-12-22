@@ -8,6 +8,7 @@ import {
   fitCardText
 } from 'src/modules/gift-card/helpers/card-text-fit';
 import { hasCardGlyph } from 'src/modules/gift-card/helpers/card-charset';
+import { prepareCardValue } from 'src/modules/gift-card/helpers/card-emoji';
 import { measureCardGlyph } from 'src/modules/gift-card/helpers/card-glyphs';
 
 const files: Record<string, string> = {
@@ -102,12 +103,15 @@ const exported: Record<string, PreviewField> = Object.fromEntries([
   style('balance', 58, 22, 'MontserratExtraBold', 25, 26),
   style('code', 115, 14, 'MontserratBold', 22, 28)
 ]);
+// Emoji images and generated boxes print as [E] and [B], as in the scratch output of Magento's fitter.
+const marked = (line: string) => line.replace(/[\uE000-\uF8FF]/g, '[E]').replace(/\u{F0000}/gu, '[B]');
 const fit = (name: string, value: string, balance?: number, override: Partial<PreviewField> = {}) => {
   const field = { ...exported[name], ...override };
-  const style = cardFieldStyle(field, value, balance);
-  const result = style && fitCardText(cardFieldText(name, value), style, field, advance);
+  const prepared = ['to', 'from', 'message'].includes(name) ? prepareCardValue(name, value, field.fontFamily) : value;
+  const style = cardFieldStyle(field, name === 'to' ? prepared : '', balance);
+  const result = style && fitCardText(cardFieldText(name, prepared), style, field, advance);
   if (!result) throw new Error(`${name} does not fit`);
-  return { size: Math.round(result.fontSize * 1200 / 580), lines: result.lines };
+  return { size: Math.round(result.fontSize * 1200 / 580), lines: result.lines.map(marked) };
 };
 const mixed = 'Merry Christmas! We love you! '.repeat(8);
 
@@ -137,7 +141,7 @@ describe('Card preview text fitting with the shipped fonts', () => {
 
   it('advances a character the face lacks by a space, as Dompdf does, not by the fallback font', () => {
     for (const family of Object.keys(files)) {
-      for (const char of ['🎄', '\ufe0f', '你', '\u2764']) {
+      for (const char of ['你', '\u0e01']) {
         expect(advance(family, char)).toBe(advance(family, ' '));
       }
     }
@@ -186,25 +190,43 @@ describe('Card preview text fitting with the shipped fonts', () => {
     ]],
     ['message', 'W'.repeat(240), 10, [...Array(6).fill('W'.repeat(38)), 'W'.repeat(12)]],
     ['message', 'Hi\n\n\n\n\n\n\n\nLove', 26, ['Hi', '', 'Love']],
-    ['message', 'Merry Christmas! 🎄 We love you! ', 26, ['Merry Christmas! 🎄 We love you! ']],
+    // Expected sizes and lines of Magento #37484's CardEmoji::substitute and CardTextFitter::fit with the same fonts.
+    ['message', 'Merry Christmas! 🎄 We love you! ', 26, ['Merry Christmas! [E] We love ', 'you! ']],
     ['message', 'Merry Christmas! 🎄 We love you! '.repeat(4), 19, [
-      'Merry Christmas! 🎄 We love you! Merry ',
-      'Christmas! 🎄 We love you! Merry Christmas! ',
-      '🎄 We love you! Merry Christmas! 🎄 We love ',
-      'you! '
+      'Merry Christmas! [E] We love you! Merry ',
+      'Christmas! [E] We love you! Merry ',
+      'Christmas! [E] We love you! Merry ',
+      'Christmas! [E] We love you! '
     ]],
     ['message', 'Merry Christmas! 🎄 We love you! '.repeat(6), 16, [
-      'Merry Christmas! 🎄 We love you! Merry Christmas! 🎄 ',
-      'We love you! Merry Christmas! 🎄 We love you! Merry ',
-      'Christmas! 🎄 We love you! Merry Christmas! 🎄 We ',
-      'love you! Merry Christmas! 🎄 We love you! '
+      'Merry Christmas! [E] We love you! Merry Christmas! ',
+      '[E] We love you! Merry Christmas! [E] We love you! ',
+      'Merry Christmas! [E] We love you! Merry Christmas! ',
+      '[E] We love you! Merry Christmas! [E] We love you! '
     ]],
+    ['message', '🎄'.repeat(13) + '👩🏽‍💻', 26, ['[E]'.repeat(13), '[E]']],
+    ['message', '🫪'.repeat(40) + 'END', 26, ['[B]'.repeat(32), '[B]'.repeat(8) + 'END']],
     ['from', 'Grandma', 27, ['— Grandma']],
     ['from', 'W'.repeat(20), 17, ['— ' + 'W'.repeat(20)]],
     ['code', 'W'.repeat(15), 13, ['W'.repeat(15)]],
     ['code', '0'.repeat(15), 22, ['0'.repeat(15)]]
   ])('fits %s %j like Magento', (name, value, size, lines) => {
     expect(fit(name, value)).toEqual({ size, lines });
+  });
+
+  it('counts the recipient\'s characters after substitution, before the comma', () => {
+    const start = (name: string, format?: string) =>
+      cardFieldStyle(exported.to, prepareCardValue('to', name, exported.to.fontFamily), undefined, format)?.start;
+    expect(start('👨‍👩‍👧 Annabelle')).toBe(52);
+    expect(fit('to', '👨‍👩‍👧 Annabelle').lines).toEqual(['[E] Annabelle,']);
+    expect(start('👨‍👩‍👧 Annabellea')).toBe(52);
+    expect(start('👨‍👩‍👧 Annabelleaa')).toBe(40);
+    // The space before the selector stays after the selector disappears, so the name has thirteen characters.
+    expect(start('Abcdefghijkl \uFE0F')).toBe(40);
+    expect(fit('to', 'Abcdefghijkl \uFE0F').lines).toEqual(['Abcdefghijkl ,']);
+    for (const name of ['👨‍👩‍👧 Annabelleaa', 'Abcdefghijkl \uFE0F']) {
+      expect(start(name, 'petsies-3x2-v1')).toBe(52);
+    }
   });
 
   it.each([
