@@ -1,5 +1,5 @@
 import Vue from 'vue';
-import { mockGetters, mockSettings, renderPage, resetPageState } from './page-fixtures';
+import { mockGetters, mockSettings, renderAmountPage, renderPage, resetPageState } from './page-fixtures';
 
 describe('Gift card constructor page: marketing sections', () => {
   beforeEach(resetPageState);
@@ -10,6 +10,7 @@ describe('Gift card constructor page: marketing sections', () => {
     expect(sections).toEqual(['gift-cards-hero', 'gift-cards-how-it-works', 'gift-cards-reviews', 'gift-cards-faq']);
     expect(wrapper.find('main > ._constructor').element.previousElementSibling?.classList).toContain('gift-cards-hero');
     expect(wrapper.find('.gift-cards-hero h1').text()).toBe('For your favorite pet person');
+    expect(wrapper.find('.gift-cards-hero ._delivery').text()).toBe('Want something to wrap? Print your personalized gift card at home or order a photo print for pickup nearby. You can also send it by email in minutes or on the date you choose.');
     expect(wrapper.find('.gift-cards-how-it-works h2').text()).toBe('From favorite photos to a familiar face');
     expect(wrapper.findAll('.gift-cards-how-it-works h3').wrappers.map(title => title.text()))
       .toEqual(['You send a gift card', 'Your friend uploads their photos', 'We make the plush']);
@@ -19,9 +20,9 @@ describe('Gift card constructor page: marketing sections', () => {
     wrapper.destroy();
   });
 
-  it('shows no Budsies content, drawing, kit or start button on either step', async () => {
+  it('shows no Budsies content, drawing, kit or start button on any step', async () => {
     const wrapper = await renderPage();
-    for (const step of [1, 2]) {
+    for (const step of [1, 2, 3]) {
       (wrapper.findComponent({ name: 'GiftCardConstructor' }).vm as any).step = step;
       await Vue.nextTick();
       expect(wrapper.text()).not.toMatch(/budsie|drawing|draw |creativity kit|start your gift card/i);
@@ -32,8 +33,8 @@ describe('Gift card constructor page: marketing sections', () => {
 
   it('promises a chosen delivery date only where scheduling settings exist', async () => {
     mockGetters['backend-settings/getSettingByCompositeKey'] = () => undefined;
-    const wrapper = await renderPage();
-    expect(wrapper.find('.gift-cards-hero ._delivery').text()).toBe('We’ll email the gift card in minutes.');
+    const wrapper = await renderAmountPage();
+    expect(wrapper.find('.gift-cards-hero ._delivery').text()).toBe('Want something to wrap? Print your personalized gift card at home or order a photo print for pickup nearby. You can also send it by email in minutes.');
     expect(wrapper.find('.gift-cards-how-it-works').text()).not.toContain('choose when');
     expect(wrapper.find('.gift-cards-faq').text()).not.toContain('date you pick');
     expect(wrapper.find('.constructor-summary ._reassurance').text()).toBe('Arrives by email in minutes.');

@@ -3,6 +3,8 @@ import Vue from 'vue';
 import VueI18n from 'vue-i18n';
 import {
   chooseRadio,
+  fillNames,
+  flush,
   mockI18n,
   useTranslator
 } from 'src/modules/gift-card/test/unit/constructor/constructor-fixtures';
@@ -38,8 +40,22 @@ export async function renderPage () {
   return wrapper;
 }
 
-export async function renderProductPage () {
+/** Opens Amount with both names entered. */
+export async function renderAmountPage () {
   const wrapper = await renderPage();
-  await chooseRadio(wrapper, 'product', 'forevers_10');
+  await fillNames(wrapper);
+  await wrapper.find('[data-next]').trigger('click');
+  await flush();
+  await Vue.nextTick();
+  return wrapper;
+}
+
+/** The store's first product, taken from its configuration, so every selling theme shares this fixture. */
+export const firstProductId = (wrapper: ReturnType<typeof mount>): string =>
+  (wrapper.findComponent({ name: 'GiftCardConstructor' }).vm as any).config.products[0].id;
+
+export async function renderProductPage () {
+  const wrapper = await renderAmountPage();
+  await chooseRadio(wrapper, 'product', firstProductId(wrapper));
   return wrapper;
 }
