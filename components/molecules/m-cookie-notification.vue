@@ -90,7 +90,7 @@ export default {
 .m-cookie-notification {
   z-index: 99999999999;
   position: fixed;
-  bottom: 0;
+  bottom: var(--mobile-sticky-bar-height, 0px);
   width: 100%;
   background-color: var(--c-dark-lighten);
   color: var(--c-light-darken);
