@@ -40,8 +40,6 @@ const CrossSells = () =>
   import(/* webpackChunkName: "vsf-cross-sells" */ 'theme/pages/CrossSells');
 const GiftCardConstructor = () =>
   import(/* webpackChunkName: "vsf-gift-card-constructor" */ 'theme/pages/GiftCardConstructor');
-const CreativityKitProduct = () =>
-  import(/* webpackChunkName: "vsf-creativity-kit-product" */ 'theme/pages/CreativityKitProduct');
 const Raffle = () =>
   import(/* webpackChunkName: "vsf-raffle" */ 'theme/pages/Raffle');
 const InspirationMachine = () =>
@@ -497,7 +495,10 @@ let routes = [
   {
     name: 'giftbox',
     path: '/gift-box/',
-    component: CreativityKitProduct
+    redirect: (route) => ({
+      name: 'gift-cards',
+      query: route.query
+    })
   },
   {
     name: 'cut-out-blankets-alias-1',
