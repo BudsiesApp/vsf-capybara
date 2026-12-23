@@ -70,7 +70,8 @@ describe('PromoCampaignBanner', () => {
     { linkUrl: fullAddress, targetBlank: '_blank' },
     { linkUrl: fullAddress, targetBlank: '' },
     { linkUrl: '/giftcards/', targetBlank: '_blank' },
-    { linkUrl: '/giftcards/', targetBlank: '' }
+    { linkUrl: '/giftcards/', targetBlank: '' },
+    { linkUrl: '/giftcards/?utm_source=https://www.budsies.com/', targetBlank: '' }
   ])('links both images to $linkUrl with target_blank "$targetBlank"', async ({ linkUrl, targetBlank }) => {
     wrapper = await createBanner({ link_url: linkUrl, target_blank: targetBlank });
 

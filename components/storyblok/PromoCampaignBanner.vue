@@ -78,6 +78,13 @@ export default Blok.extend({
 
       return true;
     },
+    isExternalLink (): boolean {
+      const linkUrl = this.imageBannerContent?.link_url || '';
+      // A storefront path stays internal even when its query or fragment holds a full address
+      const isSitePath = linkUrl.startsWith('/') && !linkUrl.startsWith('//');
+
+      return !isSitePath && isUrlExternal(linkUrl);
+    },
     wrapperAttributes (): Record<string, string | undefined> {
       if (!this.imageBannerContent?.link_url) {
         return {};
@@ -86,7 +93,7 @@ export default Blok.extend({
       const linkUrl = this.imageBannerContent.link_url;
 
       return {
-        ...(isUrlExternal(linkUrl) ? { href: linkUrl } : { to: linkUrl }),
+        ...(this.isExternalLink ? { href: linkUrl } : { to: linkUrl }),
         target: this.imageBannerContent.target_blank ? '_blank' : '_self',
         'aria-label': this.imageBannerContent.target_blank
           ? `${this.$t('Promotional campaign banner')} ${this.$t('opens in new tab')}`
@@ -98,7 +105,7 @@ export default Blok.extend({
         return 'div';
       }
 
-      return isUrlExternal(this.imageBannerContent.link_url) ? 'a' : 'router-link';
+      return this.isExternalLink ? 'a' : 'router-link';
     },
     desktopImage (): string {
       return this.imageBannerContent?.desktop_img_url || '';
