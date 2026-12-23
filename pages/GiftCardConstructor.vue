@@ -4,23 +4,6 @@
       <gift-cards-hero class="_section" :scheduling="scheduling" />
     </template>
 
-    <template #promotion>
-      <section v-if="kitAvailable" class="_kit">
-        <img v-if="kitImage" class="_kit-image" :src="kitImage" :alt="$t('Creativity Kit').toString()">
-        <div class="_kit-copy">
-          <h2 class="_kit-title">
-            {{ $t('Want something to unwrap under the tree?') }}
-          </h2>
-          <p class="_kit-text">
-            {{ $t('Our Creativity Kit gift box comes with crayons, a sketchpad, a storybook and a Budsie voucher — and still ships in time for Christmas (US).') }}
-          </p>
-          <router-link class="_kit-link" :to="localizedRoute('/gift-box/')">
-            {{ $t('Shop the Creativity Kit →') }}
-          </router-link>
-        </div>
-      </section>
-    </template>
-
     <template #how-it-works>
       <gift-cards-how-it-works class="_section" />
     </template>
@@ -36,15 +19,12 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent, onMounted, ref } from 'vue';
+import { computed, defineComponent } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { htmlDecode } from '@vue-storefront/core/filters';
-import { getThumbnailPath } from '@vue-storefront/core/helpers';
-import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import ConstructorPage from 'src/modules/gift-card/components/constructor/ConstructorPage.vue';
 import { budsiesConstructorConfig } from 'src/modules/gift-card/helpers/budsies-constructor-config';
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
-import { creativityKitInSeason } from 'src/modules/gift-card/helpers/constructor-timezones';
 import { giftCardSku, loadConstructorProducts } from 'src/modules/gift-card/helpers/load-constructor-products';
 import GiftCardsHero from 'theme/components/gift-card-constructor/GiftCardsHero.vue';
 import GiftCardsHowItWorks from 'theme/components/gift-card-constructor/GiftCardsHowItWorks.vue';
@@ -92,29 +72,14 @@ export default defineComponent({
       if (!budsie || !selfie) return null;
       return { budsie: Math.ceil(budsie / 7), selfie: Math.ceil(selfie / 7) };
     });
-    const kitAvailable = ref(false);
-    onMounted(() => {
-      kitAvailable.value = creativityKitInSeason(new Date());
-    });
-    // The kit bundle has no base image; its product page shows the first gallery image.
-    const kitImage = computed(() => {
-      const kit = products.value[budsiesConstructorConfig.kitSku as string];
-      const image = kit?.image && kit.image !== 'no_selection' ? kit.image : kit?.media_gallery?.[0]?.image;
-      return image ? getThumbnailPath(image, 264, 264, 'product') : '';
-    });
 
-    return { config: budsiesConstructorConfig, cardProduct, productionWeeks, kitAvailable, kitImage, localizedRoute };
+    return { config: budsiesConstructorConfig, cardProduct, productionWeeks };
   }
 });
 </script>
 
 <style lang="scss" scoped>
 @import '../components/gift-card-constructor/form';
-
-$kit-image-size: 8.25rem;
-$kit-image-mobile-size: 5.25rem;
-$kit-background: #fff6e4;
-$kit-border: #f1dfbd;
 
 // The shared constructor reads its brand colors from these properties.
 .gift-card-constructor {
@@ -127,73 +92,6 @@ $kit-border: #f1dfbd;
   --gift-card-control-border: #747683;
   --gift-card-title-color: #{$constructor-text};
   --widget-error-message-color: var(--c-danger);
-
-  ._kit {
-    display: flex;
-    align-items: center;
-    gap: var(--spacer-lg);
-    padding: 1.25rem var(--spacer-lg);
-    border: 1px solid $kit-border;
-    border-radius: 12px;
-    background: $kit-background;
-  }
-
-  ._kit-image {
-    flex: none;
-    width: $kit-image-size;
-    height: $kit-image-size;
-    object-fit: contain;
-    border-radius: 8px;
-    background: var(--c-white);
-  }
-
-  ._kit-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-  }
-
-  ._kit-title {
-    margin: 0;
-    color: $constructor-text;
-    font-size: 1.1875rem;
-    font-weight: var(--font-bold);
-  }
-
-  ._kit-text {
-    margin: 0;
-    color: $constructor-muted;
-    font-size: 0.9375rem;
-  }
-
-  ._kit-link {
-    color: var(--gift-card-accent);
-    font-weight: var(--font-bold);
-  }
-
-  @include for-mobile {
-    ._kit {
-      gap: 0.875rem;
-      padding: 0.875rem;
-    }
-
-    ._kit-image {
-      width: $kit-image-mobile-size;
-      height: $kit-image-mobile-size;
-    }
-
-    ._kit-title {
-      font-size: 1rem;
-    }
-
-    ._kit-text {
-      font-size: 0.8125rem;
-    }
-
-    ._kit-link {
-      font-size: 0.875rem;
-    }
-  }
 }
 </style>
 

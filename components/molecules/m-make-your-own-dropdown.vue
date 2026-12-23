@@ -162,12 +162,6 @@ export default Vue.extend({
           }
         },
         {
-          label: 'Gift Boxes',
-          url: {
-            name: 'giftbox'
-          }
-        },
-        {
           label: this.$t('Gift Cards'),
           url: '/purchase-gift-card/'
         }
