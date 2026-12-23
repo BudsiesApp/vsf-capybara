@@ -29,7 +29,6 @@
 
 <script lang="ts">
 import { CampaignContent } from 'src/modules/promotion-platform/types/CampaignContent.interface';
-import { isUrlExternal } from 'src/modules/vsf-storyblok-module';
 import { Blok } from 'src/modules/vsf-storyblok-module/components'
 
 import { BaseImage } from 'src/modules/budsies';
@@ -79,11 +78,7 @@ export default Blok.extend({
       return true;
     },
     isExternalLink (): boolean {
-      const linkUrl = this.imageBannerContent?.link_url || '';
-      // A storefront path stays internal even when its query or fragment holds a full address
-      const isSitePath = linkUrl.startsWith('/') && !linkUrl.startsWith('//');
-
-      return !isSitePath && isUrlExternal(linkUrl);
+      return !this.imageBannerContent?.link_url?.startsWith('/');
     },
     wrapperAttributes (): Record<string, string | undefined> {
       if (!this.imageBannerContent?.link_url) {

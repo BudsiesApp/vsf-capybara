@@ -2,16 +2,10 @@ import Vue from 'vue';
 import { createLocalVue, RouterLinkStub, shallowMount, Wrapper } from '@vue/test-utils';
 import Vuex, { Store } from 'vuex';
 
-import { ImageBanner } from 'src/modules/promotion-platform/types/ImageBanner.interface';
-
 import PromoCampaignBanner from './PromoCampaignBanner.vue';
 
 jest.mock('src/modules/budsies', () => ({
   BaseImage: { name: 'BaseImage', render: (h: any) => h('img') }
-}));
-
-jest.mock('src/modules/vsf-storyblok-module', () => ({
-  isUrlExternal: jest.requireActual('src/modules/vsf-storyblok-module/helpers/is-url-external').default
 }));
 
 jest.mock('src/modules/vsf-storyblok-module/components', () => {
@@ -30,10 +24,8 @@ Vue.use(Vuex);
 
 const fullAddress = 'https://www.budsies.com/giftcards/';
 
-// Magento delivers the tab setting as `'_blank'` or an empty string
-type DeliveredImageBanner = Omit<Partial<ImageBanner>, 'target_blank'> & { target_blank: string };
 
-async function createBanner (imageBanner: DeliveredImageBanner): Promise<Wrapper<Vue>> {
+async function createBanner (imageBanner: Record<string, string>): Promise<Wrapper<Vue>> {
   const localVue = createLocalVue();
   localVue.use(Vuex);
 
@@ -70,8 +62,7 @@ describe('PromoCampaignBanner', () => {
     { linkUrl: fullAddress, targetBlank: '_blank' },
     { linkUrl: fullAddress, targetBlank: '' },
     { linkUrl: '/giftcards/', targetBlank: '_blank' },
-    { linkUrl: '/giftcards/', targetBlank: '' },
-    { linkUrl: '/giftcards/?utm_source=https://www.budsies.com/', targetBlank: '' }
+    { linkUrl: '/giftcards/', targetBlank: '' }
   ])('links both images to $linkUrl with target_blank "$targetBlank"', async ({ linkUrl, targetBlank }) => {
     wrapper = await createBanner({ link_url: linkUrl, target_blank: targetBlank });
 

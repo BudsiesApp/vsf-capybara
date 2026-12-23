@@ -14,7 +14,7 @@ Magento delivers `link_url` either as a full address or as a path starting with 
 
 ## Decisions
 
-**Choose the wrapper by link format.** Keep the dynamic wrapper and add a third case. A link starting with a single `/` is a path, even when its query or fragment contains a full address. For other links, `isUrlExternal()`, already exported by `src/modules/vsf-storyblok-module`, decides. A full address gets a native `a` with `href`, a path gets `router-link` with `to`. `target` and `aria-label` are computed as today and shared by both, so the two images, the tab setting and the announcement need no separate handling.
+**Choose the wrapper by link format.** Keep the dynamic wrapper and add a third case. The first character decides, since Magento leaves a full address as it is and makes every other link start with `/`. A path gets `router-link` with `to`, a full address a native `a` with `href`. `target` and `aria-label` are computed as today and shared by both, so the two images, the tab setting and the announcement need no separate handling.
 
 **Do not use `sb-router-link`.** It makes the same choice, but it expects a Storyblok link field, which the campaign does not have. The banner would have to build one, convert `target_blank` to a boolean and pass the label only for new tabs. Two computed properties in the existing component are simpler.
 
