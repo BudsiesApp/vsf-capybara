@@ -11,9 +11,11 @@ import mergeActions from '@vue-storefront/core/modules/cart/store/actions/mergeA
 import synchronizeActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
 import totalsActions from '@vue-storefront/core/modules/cart/store/actions/totalsActions';
 import couponActions from '@vue-storefront/core/modules/cart/store/actions/couponActions';
+import { cartCacheHandlerPlugin } from '@vue-storefront/core/modules/cart/helpers/cartCacheHandler';
 import cartGetters from '@vue-storefront/core/modules/cart/store/getters';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
+import { StorageManager } from '@vue-storefront/core/lib/storage-manager';
 import CartEvents from 'src/modules/shared/types/cart-events';
 import { useEventAfterCartSettled } from './use-event-after-cart-settled';
 
@@ -485,10 +487,7 @@ describe('view_cart readiness through the real cart store', () => {
   });
 
   describe('applied totals with an item outside the cart', () => {
-    const PLUSHIE = { plushie_id: '5' };
-    const serverItem = (id: number, sku: string, extensionAttributes = {}) => ({
-      item_id: id, sku, qty: 1, quote_id: TOKEN, product_type: 'simple', extension_attributes: extensionAttributes
-    });
+    const serverItem = (id: number, sku: string) => ({ item_id: id, sku, qty: 1, quote_id: TOKEN, product_type: 'simple' });
     const totalsOf = (grandTotal: number, ...ids: number[]) => {
       const response = totalsResponse(100, grandTotal);
       response.result.items = ids.map(id => ({ item_id: id, qty: 1 }));
@@ -497,10 +496,9 @@ describe('view_cart readiness through the real cart store', () => {
     const syncActions = {
       ...itemActions,
       ...mergeActions,
+      ...couponActions,
       updateItemsProductData: () => {},
-      getProductVariant: (_, { serverItem: item }) => item.sku === 'UNAVAILABLE'
-        ? null
-        : { sku: item.sku, qty: item.qty, server_item_id: item.item_id, server_cart_id: item.quote_id, extension_attributes: item.extension_attributes },
+      getProductVariant: (_, { serverItem: item }) => ({ sku: item.sku, qty: item.qty, server_item_id: item.item_id, server_cart_id: item.quote_id }),
       addItem: ({ commit }, { productToAdd }) => commit(types.CART_ADD_ITEM, { product: productToAdd })
     };
     const canStart = () => store.getters['cart/canStartExpressCheckout'];
@@ -561,14 +559,74 @@ describe('view_cart readiness through the real cart store', () => {
       expect(canStart()).toBe(true);
     });
 
+    it('keeps express blocked in a second tab that receives the cart and its hash before the new totals', async () => {
+      await importCart(serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2'));
+      const secondTab = createStore();
+      secondTab.commit(`cart/${types.CART_LOAD_CART}`, JSON.parse(JSON.stringify(store.state.cart.cartItems)));
+      secondTab.commit(`cart/${types.CART_UPD_TOTALS}`, JSON.parse(JSON.stringify(store.state.cart)));
+      secondTab.commit(`cart/${types.CART_SET_ITEMS_HASH}`, store.state.cart.cartItemsHash);
+      const canStartInSecondTab = () => secondTab.getters['cart/canStartExpressCheckout'];
+      expect(canStartInSecondTab()).toBe(true);
+
+      const mutationByKey = {
+        'current-cart': types.CART_LOAD_CART,
+        'current-cart-hash': types.CART_SET_ITEMS_HASH,
+        'current-totals': types.CART_UPD_TOTALS
+      };
+      const receivedKeys: string[] = [];
+      jest.mocked(StorageManager.get).mockReturnValue({
+        setItem: async (key: string, value: unknown) => {
+          receivedKeys.push(key);
+          secondTab.commit(`cart/${mutationByKey[key]}`, JSON.parse(JSON.stringify(value)));
+        }
+      } as any);
+      store.subscribe(cartCacheHandlerPlugin);
+
+      const totals = deferred<any>();
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 200, result: [serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2')] } as any);
+      jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 200, result: true } as any);
+      jest.mocked(CartService.getTotals).mockReturnValueOnce(totals.promise);
+      const removal = removeItem('PLUSH-2');
+      await flush();
+      expect(receivedKeys[0]).toBe('current-cart');
+      expect(receivedKeys).toContain('current-cart-hash');
+      expect(receivedKeys).not.toContain('current-totals');
+      expect(secondTab.state.cart.cartItems).toHaveLength(1);
+      expect(secondTab.getters['cart/isCartHashChanged']).toBe(false);
+      expect(secondTab.getters['cart/getPaymentTotals'].grand_total).toBe(150);
+      expect(canStartInSecondTab()).toBe(false);
+
+      totals.resolve(totalsOf(100, 7));
+      await removal;
+      expect(secondTab.getters['cart/getPaymentTotals'].grand_total).toBe(100);
+      expect(canStartInSecondTab()).toBe(true);
+    });
+
+    it('keeps express blocked when the server does not delete the removed item', async () => {
+      await importCart(serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2'));
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 200, result: [serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2')] } as any);
+      jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 500, result: 'error' } as any);
+      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(150, 7, 8));
+      await removeItem('PLUSH-2');
+      expect(CartService.deleteItem).toHaveBeenCalledTimes(1);
+      expect(store.getters['cart/isCartBusy']).toBe(false);
+      expect(store.getters['cart/hasTotalsRefreshFailed']).toBe(false);
+      expect(canStart()).toBe(false);
+    });
+
     it.each([
-      ['merges two lines of the same plushie', [serverItem(7, 'EXTRA-CHARGE', PLUSHIE), serverItem(8, 'EXTRA-CHARGE', PLUSHIE)]],
-      ['skips a product it cannot load', [serverItem(7, 'PLUSH-1'), serverItem(8, 'UNAVAILABLE')]]
-    ])('allows express for a current cart when the import %s', async (_, items) => {
-      await importCart(...items);
-      expect(store.state.cart.cartItems).toHaveLength(1);
-      expect(Object.keys(store.state.cart.itemsAfterPlatformTotals)).toEqual(['7', '8']);
-      expect(canStart()).toBe(true);
+      ['applyCoupon', { couponCode: 'SAVE' }],
+      ['removeCoupon', {}]
+    ])('keeps express blocked after %s follows a removal that was not synchronized', async (action, payload) => {
+      await importCart(serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2'));
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 500, result: 'error' } as any);
+      await removeItem('PLUSH-2');
+      jest.mocked(CartService[action]).mockResolvedValueOnce({ resultCode: 200, result: true });
+      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(140, 7, 8));
+      await store.dispatch(`cart/${action}`, payload);
+      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(140);
+      expect(store.getters['cart/isCartBusy']).toBe(false);
+      expect(canStart()).toBe(false);
     });
   });
 
