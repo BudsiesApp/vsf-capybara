@@ -21,6 +21,8 @@ Magento delivers `link_url` either as a full address or as a path starting with 
 ## Risks / Trade-offs
 
 - [A full address of the current storefront reloads the page] → Accepted. It reaches the right page, and Marketing can use a path to avoid the reload.
+- [In the same tab, a path typed with capital letters, such as `/Pet-gifts/` for the page `/pet-gifts/`, shows the storefront's 404 page, as today. The redirect to lowercase works only when the page is requested from the server] → Accepted. Marketing types the path in lowercase.
+- [In the same tab, a path to a page outside the storefront, such as `/blog/`, shows the storefront's 404 page, as today] → Accepted. Marketing uses the full address for such pages.
 - [A link typed without a protocol, such as `www.budsies.com/giftcards/`, still fails because Magento delivers it as a path] → Accepted. No existing image banner uses this format.
 
 ## Migration Plan

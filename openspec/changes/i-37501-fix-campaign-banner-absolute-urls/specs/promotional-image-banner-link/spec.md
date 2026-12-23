@@ -8,7 +8,7 @@ Take shoppers who click a promotional image banner to the page Marketing chose f
 
 ### Requirement: Image banner opens the campaign link
 
-A promotional image banner with a link SHALL open the page Marketing chose from any storefront page, for both the desktop and the mobile image. A full web address SHALL open exactly as configured. A storefront path starting with `/` SHALL open that page on the current storefront, without a page reload when it opens in the same tab.
+A promotional image banner with a link SHALL open the page Marketing chose from any storefront page, for both the desktop and the mobile image. A full web address SHALL open exactly as configured. A path that starts with `/` and matches the address of a storefront page, including its letter case, SHALL open that page on the current storefront, without a page reload when it opens in the same tab.
 
 #### Scenario: Full web address from the homepage
 - **WHEN** the banner link is `https://www.budsies.com/giftcards/` and a shopper clicks the banner on the homepage
