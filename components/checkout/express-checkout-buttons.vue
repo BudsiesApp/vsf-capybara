@@ -1,7 +1,7 @@
 <template>
   <div class="express-checkout" v-if="braintreeClient">
     <CheckoutTotalsRetry v-if="sorted.length" class="_retry" express />
-    <div class="_buttons" v-show="hasPaymentTotals" :class="{ '-inactive': !canStartExpressCheckout }" :aria-disabled="!canStartExpressCheckout ? 'true' : null" :inert="!canStartExpressCheckout ? '' : null">
+    <div class="_buttons" v-show="hasPaymentTotals" :class="{ '-inactive': !areButtonsActive }" :aria-disabled="!areButtonsActive ? 'true' : null" :inert="!areButtonsActive ? '' : null">
       <component
         v-for="btn in sorted"
         class="_button"
@@ -96,8 +96,11 @@ export default defineComponent({
     const windowObj = inject<Window & typeof window>('WindowObject');
     const isPlacing = ref(false);
     const hasPaymentTotals = computed(() => !!applicationStore.getters['cart/getPaymentTotals']);
-    const canStartExpressCheckout = computed(() => !!applicationStore.getters['cart/canStartExpressCheckout']);
+    const areButtonsActive = computed(() => !!applicationStore.getters['cart/canStartExpressCheckout'] && !isPlacing.value);
 
+    let isUnmounted = false;
+    let isProgressStarted = false;
+    let isOrderSubmitted = false;
     let activeShippingDetailsChangedPromise: undefined | Promise<ExpressCheckoutUpdateData>;
     let nextShippingDetailsChangedData: undefined | ShippingDetailsChangedCallbackData;
 
@@ -180,8 +183,13 @@ export default defineComponent({
       applicationRouter.push({ name: 'checkout', params: { success: 'success' } });
     }
 
-    function onPaymentErrorEventHandler (hideNotification?: boolean) {
+    function stopProgress () {
+      isProgressStarted = false;
       EventBus.$emit('notification-progress-stop');
+    }
+
+    function onPaymentErrorEventHandler (hideNotification?: boolean) {
+      stopProgress();
 
       if (hideNotification) return;
       applicationStore.dispatch('notification/spawnNotification', {
@@ -190,6 +198,10 @@ export default defineComponent({
         action1: { label: applicationI18n.t('OK') }
       });
     }
+
+    const { validateAddress, completeValidation, cancelValidation } = useAddressValidation({
+      interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES']
+    });
 
     onBeforeMount(async () => {
       EventBus.$on(PAYMENT_ERROR_EVENT, onPaymentErrorEventHandler);
@@ -200,13 +212,17 @@ export default defineComponent({
     onBeforeUnmount(() => {
       EventBus.$off(PAYMENT_ERROR_EVENT, onPaymentErrorEventHandler);
       EventBus.$off('order-after-placed', onOrderAfterPlaced);
+
+      isUnmounted = true;
+
+      if (isOrderSubmitted) return;
+
+      cancelValidation();
+
+      if (isProgressStarted) stopProgress();
     });
 
     const { expressCheckoutTotals } = useExpressCheckoutTotals();
-
-    const { validateAddress, completeValidation } = useAddressValidation({
-      interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES']
-    });
 
     const shippingMethods = computed<ExpressCheckoutUpdateData['availableShippingMethods']>(() => {
       return applicationStore.getters['checkout/getShippingMethods'];
@@ -292,6 +308,8 @@ export default defineComponent({
     const { prepareOrderData } = useOrderCreation();
 
     const onExpressCheckoutAuthorized = async (data: ExpressCheckoutAuthorizedCallbackData): Promise<void> => {
+      isOrderSubmitted = false;
+      isProgressStarted = true;
       EventBus.$emit('notification-progress-start', applicationI18n.t('Processing order...'))
       await updateCustomerData(data.customer);
 
@@ -371,9 +389,12 @@ export default defineComponent({
     const onPaymentSuccess = async (): Promise<void> => {
       if (isPlacing.value) return;
       isPlacing.value = true;
+      isOrderSubmitted = false;
 
       try {
         await validateAddresses();
+
+        if (isUnmounted) return;
 
         registerModule(OrderModule);
 
@@ -391,6 +412,7 @@ export default defineComponent({
           applicationStore.commit(SET_PAYMENT_METHOD_NONCE_MUTATION, undefined);
         }
 
+        isOrderSubmitted = true;
         await applicationStore.dispatch(
           'checkout/placeOrder',
           { order }
@@ -403,7 +425,7 @@ export default defineComponent({
     return {
       braintreeClient,
       hasPaymentTotals,
-      canStartExpressCheckout,
+      areButtonsActive,
       onShippingDetailsChanged,
       onExpressCheckoutAuthorized,
       onPaymentStarted,

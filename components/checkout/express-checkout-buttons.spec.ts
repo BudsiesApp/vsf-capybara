@@ -21,16 +21,18 @@ jest.mock('@vue-storefront/core/lib/multistore', () => ({
   currentStoreView: () => ({ i18n: { defaultCountry: 'US' } })
 }));
 jest.mock('@vue-storefront/core/lib/logger', () => ({
-  Logger: { error: () => () => {} }
+  Logger: { warn: () => () => {}, error: () => () => {} }
 }));
 jest.mock('@vue-storefront/core/modules/order', () => ({ OrderModule: {} }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({}));
 jest.mock('@storefront-ui/vue', () => ({ SfButton: {} }));
 const mockValidateAddress = jest.fn();
+const mockCancelValidation = jest.fn();
 jest.mock('src/modules/address', () => ({
   useAddressValidation: () => ({
     validateAddress: (...args) => mockValidateAddress(...args),
-    completeValidation: () => {}
+    completeValidation: () => {},
+    cancelValidation: () => mockCancelValidation()
   })
 }));
 jest.mock('src/modules/persisted-customer-data', () => ({}));
@@ -56,6 +58,7 @@ Vue.use(Vuex);
 
 beforeEach(() => {
   mockValidateAddress.mockReset().mockResolvedValue(true);
+  mockCancelValidation.mockReset();
 });
 
 const address = Object.fromEntries(addressKeys.map(key => [key, '']));
@@ -66,6 +69,7 @@ function mountWithStore () {
     state: { user: { current: null }, cart: { cartItems: [], cartServerToken: 'quote', platformTotals: { base_grand_total: 0, quote_currency_code: 'USD' } } },
     getters: {
       'cart/getPaymentTotals': s => s.cart.platformTotals,
+      'cart/canStartExpressCheckout': () => true,
       'cart/isVirtualCart': () => true,
       'checkout/getPersonalDetails': () => ({}),
       'checkout/getShippingDetails': () => address,
@@ -129,6 +133,97 @@ describe('address validation timing', () => {
     EventBus.$off('notification-progress-stop', onStop);
     wrapper.destroy();
   });
+});
+
+describe('leaving the cart', () => {
+  const onStop = jest.fn();
+  const authorizedData = { shippingDetails: address, paymentDetails: address, paymentMethod: 'paypal' };
+
+  beforeEach(() => {
+    onStop.mockReset();
+    EventBus.$on('notification-progress-stop', onStop);
+  });
+
+  afterEach(() => {
+    EventBus.$off('notification-progress-stop', onStop);
+  });
+
+  it('cancels validation, stops progress and submits no order while the customer decision is pending', async () => {
+    const { wrapper, vm, placeOrder } = mountWithStore();
+    let settle: (value: boolean) => void = () => {};
+    mockValidateAddress.mockReturnValueOnce(new Promise<boolean>(resolve => { settle = resolve; }));
+    mockCancelValidation.mockImplementation(() => settle(false));
+
+    await vm.onExpressCheckoutAuthorized(authorizedData);
+    const pending = vm.onPaymentSuccess();
+    wrapper.destroy();
+    await pending;
+
+    expect(mockCancelValidation).toHaveBeenCalledTimes(1);
+    expect(onStop).toHaveBeenCalledTimes(1);
+    expect(placeOrder).not.toHaveBeenCalled();
+  });
+
+  it('stops progress between authorization and payment success', async () => {
+    const { wrapper, vm } = mountWithStore();
+
+    await vm.onExpressCheckoutAuthorized(authorizedData);
+    wrapper.destroy();
+
+    expect(onStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves progress of other operations alone when no checkout was started', () => {
+    const { wrapper } = mountWithStore();
+
+    wrapper.destroy();
+
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
+  it.each(['during', 'after'])('does not cancel or stop progress %s order submission', async (moment) => {
+    const { wrapper, vm, placeOrder } = mountWithStore();
+    let finishOrder: () => void = () => {};
+    const submitted = new Promise<void>(resolve => {
+      placeOrder.mockImplementationOnce(() => {
+        resolve();
+        return new Promise<void>(_resolve => { finishOrder = _resolve; });
+      });
+    });
+
+    await vm.onExpressCheckoutAuthorized(authorizedData);
+    const pending = vm.onPaymentSuccess();
+    await submitted;
+
+    if (moment === 'during') wrapper.destroy();
+    finishOrder();
+    await pending;
+    if (moment === 'after') wrapper.destroy();
+
+    expect(placeOrder).toHaveBeenCalledTimes(1);
+    expect(mockCancelValidation).not.toHaveBeenCalled();
+    expect(onStop).not.toHaveBeenCalled();
+  });
+});
+
+it('keeps payment buttons inert while an order is in progress', async () => {
+  const { wrapper, vm } = mountWithStore();
+  let answer: (value: boolean) => void = () => {};
+  mockValidateAddress.mockReturnValueOnce(new Promise<boolean>(resolve => { answer = resolve; }));
+  const buttons = wrapper.find('._buttons');
+  expect(buttons.attributes('inert')).toBeUndefined();
+
+  const pending = vm.onPaymentSuccess();
+  await Vue.nextTick();
+  expect(buttons.attributes('inert')).toBeDefined();
+  expect(buttons.attributes('aria-disabled')).toBe('true');
+  expect(buttons.classes()).toContain('-inactive');
+
+  answer(true);
+  await pending;
+  await Vue.nextTick();
+  expect(buttons.attributes('inert')).toBeUndefined();
+  wrapper.destroy();
 });
 
 it.each([['paypal', 'clear-nonce', 'payment_method_nonce'], ['amazon', 'clear-session', 'amazon_session_id']])(
