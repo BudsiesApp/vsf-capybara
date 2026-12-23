@@ -77,13 +77,18 @@ export default Blok.extend({
 
       return true;
     },
+    isExternalLink (): boolean {
+      return !this.imageBannerContent?.link_url?.startsWith('/');
+    },
     wrapperAttributes (): Record<string, string | undefined> {
       if (!this.imageBannerContent?.link_url) {
         return {};
       }
 
+      const linkUrl = this.imageBannerContent.link_url;
+
       return {
-        to: this.imageBannerContent.link_url,
+        ...(this.isExternalLink ? { href: linkUrl } : { to: linkUrl }),
         target: this.imageBannerContent.target_blank ? '_blank' : '_self',
         'aria-label': this.imageBannerContent.target_blank
           ? `${this.$t('Promotional campaign banner')} ${this.$t('opens in new tab')}`
@@ -95,7 +100,7 @@ export default Blok.extend({
         return 'div';
       }
 
-      return 'router-link';
+      return this.isExternalLink ? 'a' : 'router-link';
     },
     desktopImage (): string {
       return this.imageBannerContent?.desktop_img_url || '';
