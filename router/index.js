@@ -493,14 +493,6 @@ let routes = [
   { name: 'recover-cart', path: '/alerts/recover/cart/id/:id/code/:code/', component: CartRecovery },
   { name: 'gift-cards', path: '/giftcards/', component: GiftCardConstructor },
   {
-    name: 'giftbox',
-    path: '/gift-box/',
-    redirect: (route) => ({
-      name: 'gift-cards',
-      query: route.query
-    })
-  },
-  {
     name: 'cut-out-blankets-alias-1',
     path: '/blankets/index/create/type/cut-out-blankets/',
     redirect: (route) => ({

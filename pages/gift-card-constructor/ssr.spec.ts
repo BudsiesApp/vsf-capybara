@@ -31,12 +31,6 @@ describe('Gift card constructor page: routing and server rendering', () => {
     expect((await route.component()).default).toBe(GiftCardConstructor);
   });
 
-  it('redirects the Creativity Kit route to gift cards and keeps the query', () => {
-    const route = routes.find(item => item.path === '/gift-box/');
-    const query = { utm_source: 'newsletter' };
-    expect(route.redirect({ query })).toEqual({ name: 'gift-cards', query });
-  });
-
   it('takes the page title and description from the gift card product, as the old page did', async () => {
     mockGetters['product/getProductBySkuDictionary'] = {
       ...mockProducts,
