@@ -6,6 +6,7 @@ import { CartService } from '@vue-storefront/core/data-resolver';
 import { DiffLog } from '@vue-storefront/core/modules/cart/helpers/createDiffLog';
 import { getAvailableShippingMethod } from '@vue-storefront/core/modules/cart/helpers';
 import connectActions from '@vue-storefront/core/modules/cart/store/actions/connectActions';
+import itemActions from '@vue-storefront/core/modules/cart/store/actions/itemActions';
 import mergeActions from '@vue-storefront/core/modules/cart/store/actions/mergeActions';
 import synchronizeActions from '@vue-storefront/core/modules/cart/store/actions/synchronizeActions';
 import totalsActions from '@vue-storefront/core/modules/cart/store/actions/totalsActions';
@@ -19,7 +20,7 @@ import { useEventAfterCartSettled } from './use-event-after-cart-settled';
 jest.mock('@vue-storefront/core/application-services', () => ({ useStore: jest.fn() }));
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({ __esModule: true, default: { $emit: jest.fn() } }));
 jest.mock('config', () => ({ cart: { synchronize: true, synchronize_totals: true, serverMergeByDefault: true } }));
-jest.mock('src/modules/shared', () => ({}));
+jest.mock('src/modules/shared', () => ({ getProductOptions: () => undefined }));
 jest.mock('src/modules/customization-system', () => ({}));
 jest.mock('storefront-query-builder', () => ({}));
 jest.mock('@vue-storefront/core/lib/storage-manager', () => ({ StorageManager: { get: jest.fn() } }));
@@ -28,15 +29,15 @@ jest.mock('@vue-storefront/core/lib/logger', () => ({
   Logger: { info: () => () => {}, debug: () => () => {}, log: () => () => {}, warn: () => () => {}, error: () => () => {} }
 }));
 jest.mock('@vue-storefront/core/data-resolver', () => ({
-  CartService: { getTotals: jest.fn(), setShippingInfo: jest.fn(), getCartToken: jest.fn(), getItems: jest.fn(), applyCoupon: jest.fn(), removeCoupon: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn() }
+  CartService: { getTotals: jest.fn(), setShippingInfo: jest.fn(), getCartToken: jest.fn(), getItems: jest.fn(), applyCoupon: jest.fn(), removeCoupon: jest.fn(), updateItem: jest.fn(), deleteItem: jest.fn(), mergeGuestAndCustomer: jest.fn() }
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
   prepareShippingInfoForUpdateTotals: jest.requireActual('@vue-storefront/core/modules/cart/helpers/prepareShippingInfoForUpdateTotals').default,
   createDiffLog: () => new (jest.requireActual('@vue-storefront/core/modules/cart/helpers/createDiffLog').DiffLog)(),
+  productsEquals: jest.requireActual('@vue-storefront/core/modules/cart/helpers/productsEquals').default,
   createCartItemForUpdate: item => item,
   createOrderData: () => ({ country: 'US' }), createShippingInfoData: () => ({}), getAvailableShippingMethod: jest.fn()
 }));
-jest.mock('@vue-storefront/core/modules/cart/helpers/productsEquals', () => ({ __esModule: true, default: (a, b) => a.sku === b.sku }));
 jest.mock('@vue-storefront/core/helpers', () => ({
   onlineHelper: { isOnline: true }, isServer: false,
   calcItemsHmac: jest.requireActual('@vue-storefront/core/helpers/calc-items-hmac').calcItemsHmac
@@ -481,5 +482,127 @@ describe('view_cart readiness through the real cart store', () => {
       await store.dispatch('cart/syncTotals', { forceServerSync: true });
       expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
     });
+  });
+
+  describe('applied totals with an item outside the cart', () => {
+    const PLUSHIE = { plushie_id: '5' };
+    const serverItem = (id: number, sku: string, extensionAttributes = {}) => ({
+      item_id: id, sku, qty: 1, quote_id: TOKEN, product_type: 'simple', extension_attributes: extensionAttributes
+    });
+    const totalsOf = (grandTotal: number, ...ids: number[]) => {
+      const response = totalsResponse(100, grandTotal);
+      response.result.items = ids.map(id => ({ item_id: id, qty: 1 }));
+      return response;
+    };
+    const syncActions = {
+      ...itemActions,
+      ...mergeActions,
+      updateItemsProductData: () => {},
+      getProductVariant: (_, { serverItem: item }) => item.sku === 'UNAVAILABLE'
+        ? null
+        : { sku: item.sku, qty: item.qty, server_item_id: item.item_id, server_cart_id: item.quote_id, extension_attributes: item.extension_attributes },
+      addItem: ({ commit }, { productToAdd }) => commit(types.CART_ADD_ITEM, { product: productToAdd })
+    };
+    const canStart = () => store.getters['cart/canStartExpressCheckout'];
+
+    async function importCart (...items: object[]) {
+      store = createStore(syncActions);
+      store.commit(`cart/${types.CART_LOAD_CART}`, []);
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 200, result: items } as any);
+      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(150, 7, 8));
+      await store.dispatch('cart/sync', { forceSync: true });
+    }
+
+    function removeItem (sku: string) {
+      const product = store.state.cart.cartItems.find(item => item.sku === sku);
+      return store.dispatch('cart/removeItem', { product });
+    }
+
+    it('keeps express blocked when the removal is not synchronized and allows it after a later synchronization', async () => {
+      await importCart(serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2'));
+      expect(store.state.cart.cartItems).toHaveLength(2);
+      expect(canStart()).toBe(true);
+
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 500, result: 'error' } as any);
+      await removeItem('PLUSH-2');
+      expect(store.state.cart.cartItems.map(item => item.sku)).toEqual(['PLUSH-1']);
+      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(150);
+      expect(store.getters['cart/isCartBusy']).toBe(false);
+      expect(store.getters['cart/hasTotalsRefreshFailed']).toBe(false);
+      expect(store.getters['cart/hasPendingQuantityChange']).toBe(false);
+      expect(canStart()).toBe(false);
+
+      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(150, 7, 8));
+      await store.dispatch('cart/syncTotals', { forceServerSync: true });
+      expect(canStart()).toBe(false);
+
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 200, result: [serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2')] } as any);
+      jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 200, result: true } as any);
+      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(100, 7));
+      await store.dispatch('cart/sync', { forceClientState: true });
+      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(100);
+      expect(canStart()).toBe(true);
+    });
+
+    it('allows express with the new total after a successful removal', async () => {
+      await importCart(serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2'));
+      const totals = deferred<any>();
+      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 200, result: [serverItem(7, 'PLUSH-1'), serverItem(8, 'PLUSH-2')] } as any);
+      jest.mocked(CartService.deleteItem).mockResolvedValueOnce({ resultCode: 200, result: true } as any);
+      jest.mocked(CartService.getTotals).mockReturnValueOnce(totals.promise);
+      const removal = removeItem('PLUSH-2');
+      expect(canStart()).toBe(false);
+      await flush();
+      expect(CartService.deleteItem).toHaveBeenCalledWith(TOKEN, expect.objectContaining({ item_id: 8 }));
+      expect(canStart()).toBe(false);
+      totals.resolve(totalsOf(100, 7));
+      await removal;
+      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(100);
+      expect(canStart()).toBe(true);
+    });
+
+    it.each([
+      ['merges two lines of the same plushie', [serverItem(7, 'EXTRA-CHARGE', PLUSHIE), serverItem(8, 'EXTRA-CHARGE', PLUSHIE)]],
+      ['skips a product it cannot load', [serverItem(7, 'PLUSH-1'), serverItem(8, 'UNAVAILABLE')]]
+    ])('allows express for a current cart when the import %s', async (_, items) => {
+      await importCart(...items);
+      expect(store.state.cart.cartItems).toHaveLength(1);
+      expect(Object.keys(store.state.cart.itemsAfterPlatformTotals)).toEqual(['7', '8']);
+      expect(canStart()).toBe(true);
+    });
+  });
+
+  it.each([
+    ['succeeds', 200, NEW_TOKEN, 180],
+    ['fails', 500, TOKEN, 200]
+  ])('blocks express while the guest and customer carts merge and allows it after the merge %s', async (_, resultCode, token, grandTotal) => {
+    const merge = deferred<any>();
+    store = createStore({ pullServerCart: ({ dispatch }) => dispatch('syncTotals', { forceServerSync: true }) });
+    store.state.cart.platformTotals = totalsResponse(100, 200).result;
+    jest.mocked(CartService.mergeGuestAndCustomer).mockReturnValueOnce(merge.promise);
+    jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsResponse(90, 180));
+    expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
+    const connection = store.dispatch('cart/mergeGuestAndCustomer');
+    await flush();
+    expect(CartService.mergeGuestAndCustomer).toHaveBeenCalledTimes(1);
+    expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(200);
+    expect(store.getters['cart/isCartBusy']).toBe(false);
+    expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
+    merge.resolve({ resultCode, result: resultCode === 200 ? NEW_TOKEN : 'error' });
+    await connection;
+    expect(store.state.cart.cartServerToken).toBe(token);
+    expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(grandTotal);
+    expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
+  });
+
+  it('allows express again after the merge request rejects', async () => {
+    let rejectMerge!: (error: Error) => void;
+    store.state.cart.platformTotals = totalsResponse(100, 200).result;
+    jest.mocked(CartService.mergeGuestAndCustomer).mockReturnValueOnce(new Promise((resolve, reject) => { rejectMerge = reject; }));
+    const connection = store.dispatch('cart/mergeGuestAndCustomer');
+    expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
+    rejectMerge(new Error('network'));
+    await expect(connection).rejects.toThrow('network');
+    expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
   });
 });
