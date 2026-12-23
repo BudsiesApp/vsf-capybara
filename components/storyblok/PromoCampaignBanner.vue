@@ -29,6 +29,7 @@
 
 <script lang="ts">
 import { CampaignContent } from 'src/modules/promotion-platform/types/CampaignContent.interface';
+import { isUrlExternal } from 'src/modules/vsf-storyblok-module';
 import { Blok } from 'src/modules/vsf-storyblok-module/components'
 
 import { BaseImage } from 'src/modules/budsies';
@@ -82,8 +83,10 @@ export default Blok.extend({
         return {};
       }
 
+      const linkUrl = this.imageBannerContent.link_url;
+
       return {
-        to: this.imageBannerContent.link_url,
+        ...(isUrlExternal(linkUrl) ? { href: linkUrl } : { to: linkUrl }),
         target: this.imageBannerContent.target_blank ? '_blank' : '_self',
         'aria-label': this.imageBannerContent.target_blank
           ? `${this.$t('Promotional campaign banner')} ${this.$t('opens in new tab')}`
@@ -95,7 +98,7 @@ export default Blok.extend({
         return 'div';
       }
 
-      return 'router-link';
+      return isUrlExternal(this.imageBannerContent.link_url) ? 'a' : 'router-link';
     },
     desktopImage (): string {
       return this.imageBannerContent?.desktop_img_url || '';
