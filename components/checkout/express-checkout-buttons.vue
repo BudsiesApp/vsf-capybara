@@ -308,6 +308,8 @@ export default defineComponent({
     const { prepareOrderData } = useOrderCreation();
 
     const onExpressCheckoutAuthorized = async (data: ExpressCheckoutAuthorizedCallbackData): Promise<void> => {
+      if (isUnmounted) return;
+
       isOrderSubmitted = false;
       isProgressStarted = true;
       EventBus.$emit('notification-progress-start', applicationI18n.t('Processing order...'))

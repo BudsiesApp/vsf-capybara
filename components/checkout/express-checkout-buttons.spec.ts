@@ -173,6 +173,18 @@ describe('leaving the cart', () => {
     expect(onStop).toHaveBeenCalledTimes(1);
   });
 
+  it('does not start progress when authorization finishes after leaving', async () => {
+    const { wrapper, vm } = mountWithStore();
+    const onStart = jest.fn();
+    EventBus.$on('notification-progress-start', onStart);
+
+    wrapper.destroy();
+    await vm.onExpressCheckoutAuthorized(authorizedData);
+
+    expect(onStart).not.toHaveBeenCalled();
+    EventBus.$off('notification-progress-start', onStart);
+  });
+
   it('leaves progress of other operations alone when no checkout was started', () => {
     const { wrapper } = mountWithStore();
 
