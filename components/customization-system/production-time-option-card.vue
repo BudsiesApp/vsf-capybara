@@ -229,12 +229,12 @@ export default defineComponent({
         return applicationI18n.t('Always Available').toString();
       }
 
-      if (props.isHolidayPeriod) {
-        return applicationI18n.t('Only {slotsLeft} holiday spots left at this price', { slotsLeft: props.slotsLeft }).toString();
-      }
-
       if (props.slotsLeft === 0) {
         return applicationI18n.t('Sold out').toString();
+      }
+
+      if (props.isHolidayPeriod) {
+        return applicationI18n.t('Only {slotsLeft} holiday spots left at this price', { slotsLeft: props.slotsLeft }).toString();
       }
 
       if (props.slotsLeft === 1) {

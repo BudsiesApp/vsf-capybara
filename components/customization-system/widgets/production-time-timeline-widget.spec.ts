@@ -13,7 +13,7 @@ jest.mock('@vue-storefront/core/application-services', () => ({ useStore: () => 
 jest.mock('@vue-storefront/core/request-services', () => ({ useRequestServices: () => ({ getCookie: mockGetCookie }) }));
 jest.mock('src/modules/persisted-customer-data', () => ({ PERSISTED_CUSTOMER_SHIPPING_COUNTRY: 'persisted/country', PERSISTED_CUSTOMER_SHIPPING_COUNTRY_SETTLED: 'persisted/settled' }));
 jest.mock('theme/helpers/use-error-accessibility', () => ({ useErrorAccessibility: () => ({ ariaDescribedby: undefined, ariaInvalid: undefined, errorMessageId: 'error' }) }));
-jest.mock('../production-time-option-card.vue', () => ({ name: 'ProductionTimeOptionCard', render (h) { return h('span', this.optionName); }, props: ['optionName', 'price', 'slotsLeft'] }));
+jest.mock('../production-time-option-card.vue', () => ({ name: 'ProductionTimeOptionCard', render (h) { return h('span', this.optionName); }, props: ['optionName', 'price', 'slotsLeft', 'isFastestAvailable', 'isSelected', 'isDisabled'] }));
 jest.mock('src/modules/customization-system', () => {
   const { computed } = require('vue');
   const location = require('src/modules/customization-system/composables/use-holiday-delivery-location');
@@ -223,7 +223,7 @@ describe('production time Holiday loading', () => {
     mockStore.getters['budsies/getProductRushAddons'] = () => [
       { id: '', isDomestic: false, text: 'Standard', turnaroundTime: 10 },
       { id: 'rush', isDomestic: false, text: 'Rush', turnaroundTime: 5, slotsLeft: 5 },
-      { id: 'fast', isDomestic: false, text: 'Fast', turnaroundTime: 2, slotsLeft: 0 }
+      { id: 'fast', isDomestic: false, text: 'Fast', turnaroundTime: 2, slotsLeft: 0, isHolidayOffer: false }
     ];
     const values = [
       { id: 'fast-id', sku: 'fast', sn: 0, testPrice: { regular: 99, special: null } },
@@ -242,6 +242,91 @@ describe('production time Holiday loading', () => {
     await inputs.at(1).setChecked();
     expect(wrapper.emitted('input')).toEqual([['rush-id']]);
     expect(wrapper.find('._options-list').exists()).toBe(true);
+    wrapper.destroy();
+  });
+
+  it('shows a display-only sold-out Holiday Rush beside the real regular Rush', async () => {
+    mockStore.getters['persisted/settled'] = true;
+    mockGetCookie.mockReturnValue('US');
+    mockStore.getters['budsies/getProductRushAddons'] = () => [
+      { id: '', isDomestic: true, text: 'Standard', turnaroundTime: 56, isHolidayOffer: false },
+      { id: 'rush', isDomestic: true, text: 'Regular Rush', turnaroundTime: 42, isHolidayOffer: false },
+      { id: 'rush', isDomestic: true, text: 'Holiday Rush', turnaroundTime: 42, isHolidayOffer: true, slotsLeft: 0 },
+      { id: '', isDomestic: false, text: 'International Standard', turnaroundTime: 56 },
+      { id: 'rush', isDomestic: false, text: 'International Rush', turnaroundTime: 42, slotsLeft: 4 }
+    ];
+    const values = [{ id: 'standard', sn: 0 }, { id: 'rush-id', sku: 'rush', sn: 1 }];
+    const wrapper = mount(Widget, { propsData: { ...propsData, values, value: 'rush-id', restorationSettled: true }, mocks });
+    await Vue.nextTick();
+    expect(wrapper.findAll('._option').wrappers.map(option => option.text())).toEqual(['Standard', 'Holiday Rush', 'Regular Rush']);
+    expect(wrapper.findAll('input')).toHaveLength(2);
+    expect(wrapper.findAll('._option').at(1).classes()).not.toContain('-selected');
+    expect(wrapper.findAll('._option').at(2).classes()).toContain('-selected');
+    const renderedCards = wrapper.findAllComponents({ name: 'ProductionTimeOptionCard' });
+    expect(renderedCards.wrappers.map(card => !!card.props('isFastestAvailable'))).toEqual([false, false, true]);
+    expect(wrapper.emitted('input')).toBeUndefined();
+    await wrapper.find('button').trigger('click');
+    expect(wrapper.findAll('._option').wrappers.map(option => option.text())).toEqual(['International Standard', 'International Rush']);
+    expect(wrapper.emitted('input')).toBeUndefined();
+    wrapper.destroy();
+  });
+
+  it.each([0, undefined])('reconciles a sold-out regular Rush after restore, capacity %s', async slotsLeft => {
+    mockStore.getters['persisted/settled'] = true;
+    mockGetCookie.mockReturnValue('US');
+    const rows = [
+      { id: '', isDomestic: true, text: 'Standard', turnaroundTime: 56, isHolidayOffer: false },
+      { id: 'rush', isDomestic: true, text: 'Holiday Rush', turnaroundTime: 42, slotsLeft: 0, isHolidayOffer: true },
+      { id: 'rush', isDomestic: true, text: 'Rush', turnaroundTime: 42, slotsLeft, isHolidayOffer: false }
+    ];
+    mockStore.getters['budsies/getProductRushAddons'] = () => rows;
+    const values = [{ id: 'standard', sn: 0 }, { id: 'rush-id', sku: 'rush', sn: 1 }];
+    const wrapper = mount(Widget, { propsData: { ...propsData, values, value: 'rush-id', restorationSettled: true }, mocks });
+    await Vue.nextTick();
+    if (slotsLeft === 0) {
+      expect(wrapper.emitted('input')).toEqual([['standard']]);
+      const cards = wrapper.findAllComponents({ name: 'ProductionTimeOptionCard' });
+      expect(cards.at(1).props('isFastestAvailable')).toBeFalsy();
+      expect(cards.at(2).props('isFastestAvailable')).toBeFalsy();
+    } else {
+      expect(wrapper.emitted('input')).toBeUndefined();
+      await wrapper.setProps({ isDisabled: true });
+      expect(wrapper.emitted('input')).toBeUndefined();
+      expect(wrapper.findAllComponents({ name: 'ProductionTimeOptionCard' }).wrappers.every(card => !card.props('isFastestAvailable'))).toBe(true);
+    }
+    wrapper.destroy();
+  });
+
+  it('retains a restored zero-slot selection outside Holiday mode', async () => {
+    mockStore.getters['budsies/getProductRushAddons'] = () => [
+      { id: '', text: 'Standard', turnaroundTime: 56 },
+      { id: 'rush', text: 'Rush', turnaroundTime: 42, slotsLeft: 0 }
+    ];
+    const values = [{ id: 'standard', sn: 0 }, { id: 'rush-id', sku: 'rush', sn: 1 }];
+    const wrapper = mount(Widget, { propsData: { ...propsData, isHolidayPeriod: false, values, value: 'rush-id' }, mocks });
+    await Vue.nextTick();
+    expect(wrapper.emitted('input')).toBeUndefined();
+    expect((wrapper.findAll('input').at(1).element as HTMLInputElement).disabled).toBe(true);
+    expect(wrapper.findAll('._option').at(1).classes()).toContain('-selected');
+    wrapper.destroy();
+  });
+
+  it('falls back when changing to a location where regular Rush is sold out', async () => {
+    mockStore.getters['persisted/settled'] = true;
+    mockGetCookie.mockReturnValue('FR');
+    mockStore.getters['budsies/getProductRushAddons'] = () => [
+      { id: '', isDomestic: true, text: 'Standard', turnaroundTime: 56, isHolidayOffer: false },
+      { id: 'rush', isDomestic: true, text: 'Rush', turnaroundTime: 42, isHolidayOffer: false, slotsLeft: 0 },
+      { id: 'rush', isDomestic: true, text: 'Holiday Rush', turnaroundTime: 42, isHolidayOffer: true, slotsLeft: 0 },
+      { id: '', isDomestic: false, text: 'International Standard', turnaroundTime: 56 },
+      { id: 'rush', isDomestic: false, text: 'International Rush', turnaroundTime: 42, slotsLeft: 2 }
+    ];
+    const values = [{ id: 'standard', sn: 0 }, { id: 'rush-id', sku: 'rush', sn: 1 }];
+    const wrapper = mount(Widget, { propsData: { ...propsData, values, value: 'rush-id', restorationSettled: true }, mocks });
+    await Vue.nextTick();
+    expect(wrapper.emitted('input')).toBeUndefined();
+    await wrapper.find('button').trigger('click');
+    expect(wrapper.emitted('input')).toEqual([['standard']]);
     wrapper.destroy();
   });
 
