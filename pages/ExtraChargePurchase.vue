@@ -37,6 +37,7 @@ import {
   useCustomizationsBundleOptions
 } from 'src/modules/customization-system';
 import { getCustomizationIdByOptionValueId } from 'src/modules/customization-system/helpers/get-customization-id-by-option-value-id';
+import { ServerError } from 'src/modules/shared';
 
 import { useAddToCart } from 'theme/helpers/use-add-to-cart';
 
@@ -277,7 +278,9 @@ export default defineComponent({
         await addToCartHandler();
         await applicationRouter.replace({ name: 'detailed-cart' });
       } catch (error) {
-        errorMessage.value = applicationI18n.t('Sorry, we were unable to update your cart').toString();
+        errorMessage.value = error instanceof ServerError
+          ? error.message
+          : applicationI18n.t('Sorry, we were unable to update your cart').toString();
         pageStatus.value = '';
         Logger.error((error as Error).message, 'extra-charge-purchase')();
       } finally {

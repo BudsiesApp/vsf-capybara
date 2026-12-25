@@ -67,7 +67,7 @@
               :product-options="productOptions"
               :removable-options="removableOptions"
               :removed-options="removedOptions"
-              :is-options-manage-disabled="isCartLocked"
+              :is-options-manage-disabled="isCartLocked || isSubmittingOptions"
               @remove-option="removeOption"
               @restore-option="restoreOption"
             />
@@ -437,6 +437,7 @@ export default defineComponent({
       hasCustomizableProperties,
       isCartLocked,
       isCartUpdating,
+      isSubmittingOptions: cartItemRemovableOptions.isSubmitting,
       plushieName,
       productOptions,
       selectionsCount,

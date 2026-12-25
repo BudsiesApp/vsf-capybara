@@ -7,6 +7,7 @@ import CartLineItem from './cart-line-item.vue';
 
 const mockPending: Record<string, number> = {};
 let mockMaxQuantity = 1;
+let mockSubmittingOptions = false;
 const mockRouter = { currentRoute: {} as any, push: jest.fn() };
 
 const mockStore = {
@@ -53,6 +54,7 @@ jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getPr
 jest.mock('theme/helpers/use-cart-item-removable-options', () => ({
   useCartItemRemovableOptions: () => ({
     initialCustomizationState: ref([]), removableOptions: ref([]), removedOptions: ref([]),
+    isSubmitting: ref(mockSubmittingOptions),
     removeOption: jest.fn(), restoreOption: jest.fn()
   })
 }));
@@ -71,7 +73,7 @@ jest.mock('theme/components/molecules/m-expandable-section.vue', () => ({
   render (h) { return h('div', { class: 'expandable-section' }, this.$slots.default); }
 }));
 jest.mock('./cart-item-configuration-extended.vue', () => ({
-  props: ['productOptions'],
+  props: ['productOptions', 'isOptionsManageDisabled'],
   render (h) { return h('div', { class: 'fallback-options' }, this.productOptions.map(option => `${option.label}: ${option.value}`)); }
 }));
 
@@ -184,5 +186,13 @@ describe('cart line item actions', () => {
     (wrapper.vm as any).removeHandler();
 
     expect(wrapper.emitted('remove')).toBeUndefined();
+  });
+
+  it('disables the option buttons while an option edit is submitting', () => {
+    mockSubmittingOptions = true;
+    const wrapper = mountLine(mug);
+    mockSubmittingOptions = false;
+
+    expect(wrapper.find('.fallback-options').vm.$props.isOptionsManageDisabled).toBe(true);
   });
 });
