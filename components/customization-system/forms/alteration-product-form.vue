@@ -94,7 +94,7 @@
             <SfButton
               class="_add-to-cart color-primary"
               type="submit"
-              :disabled="!canAddToCart || isSubmitting"
+              :disabled="!canAddToCart || isSubmitting || isCartLocked"
               v-show="isContentExpanded"
             >
               {{ addToCartButtonText }}
@@ -399,7 +399,7 @@ export default defineComponent({
       return orderItem.value.quantity;
     });
 
-    const { addToCartHandler, isSubmitting } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting } = useAddToCart(
       alterationProduct,
       quantity,
       customizationState,
@@ -545,6 +545,7 @@ export default defineComponent({
       onOptionValueExpandClicked,
       isExpanded,
       isSomeEntityBusy,
+      isCartLocked,
       isSubmitting,
       onAddToCart,
       onCustomizationOptionInput,

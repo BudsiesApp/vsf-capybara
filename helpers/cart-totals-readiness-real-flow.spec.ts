@@ -6,10 +6,8 @@ import { CartService } from '@vue-storefront/core/data-resolver';
 import { getAvailableShippingMethod } from '@vue-storefront/core/modules/cart/helpers';
 import connectActions from '@vue-storefront/core/modules/cart/store/actions/connectActions';
 import { cartStore } from '@vue-storefront/core/modules/cart/store';
-import { getItemsFromStorage } from '@vue-storefront/core/modules/cart/helpers/get-local-storage-items.function';
 import cartMutations from '@vue-storefront/core/modules/cart/store/mutations';
 import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
-import rootStore from '@vue-storefront/core/store';
 import CartEvents from 'src/modules/shared/types/cart-events';
 import { useEventAfterCartSettled } from './use-event-after-cart-settled';
 
@@ -19,12 +17,8 @@ jest.mock('config', () => ({ cart: { synchronize_totals: true }, queues: {}, ent
 jest.mock('@vue-storefront/core/store', () => ({ __esModule: true, default: {} }));
 jest.mock('@vue-storefront/core/app', () => ({ router: {} }));
 jest.mock('@vue-storefront/core/lib/multistore', () => ({ localizedRoute: (path: string) => path }));
-jest.mock('src/modules/shared/helpers/check-multi-store-local-storage-key.function', () => ({
-  checkMultiStoreLocalStorageKey: (key: string, path: string) => key === path
-}));
 jest.mock('src/modules/shared', () => ({
-  getProductOptions: () => ({ extension_attributes: {} }),
-  parseLocalStorageValue: (value: string) => JSON.parse(value)
+  getProductOptions: () => ({ extension_attributes: {} })
 }));
 jest.mock('src/modules/customization-system', () => ({ getCartItemExtensionAttributes: () => undefined }));
 jest.mock('storefront-query-builder', () => ({ SearchQuery: class { public applyFilter () { return this; } } }));
@@ -139,8 +133,7 @@ describe('view_cart readiness through the real cart store', () => {
   afterEach(() => { page?.$destroy(); page = undefined; });
 
   it.each([
-    [types.CART_ADDING_ITEM, { isAdding: true }, { isAdding: false }],
-    [types.SET_IS_CART_SYNCING, true, false],
+    [types.SET_IS_CART_UPDATING, true, false],
     [types.SET_IS_COUPON_PROCESSING, true, false]
   ])('blocks express while %s is active', (mutation, active, idle) => {
     store.state.cart.platformTotals = totalsResponse(100, 200).result;
@@ -405,18 +398,14 @@ describe('view_cart readiness through the real cart store', () => {
     expect(clearCart).not.toHaveBeenCalled();
     expect(store.state.cart.cartServerToken).toBe(NEW_TOKEN);
     expect(store.state.cart.platformTotals).toBeNull();
-    expect(store.state.cart.cartItems).toEqual([]);
   });
 
-  it('clears a cart that a read finds missing and reconnects without waiting for itself', async () => {
-    const reconnected = deferred<boolean>();
-    store = createStore({
-      clear: connectActions.clear,
-      create: ({ state }) => reconnected.resolve(state.syncPromise === null)
-    });
+  it('clears a cart that a pull finds missing and reconnects', async () => {
+    const create = jest.fn();
+    store = createStore({ clear: connectActions.clear, create });
     jest.mocked(CartService.getItems).mockResolvedValue(NOT_FOUND as any);
     await store.dispatch('cart/pullServerCart');
-    await expect(reconnected.promise).resolves.toBe(true);
+    expect(create).toHaveBeenCalledTimes(1);
     expect(store.state.cart.cartItems).toEqual([]);
     expect(store.state.cart.cartServerToken).toBeNull();
     expect(busy()).toEqual([false, false]);
@@ -526,46 +515,6 @@ describe('view_cart readiness through the real cart store', () => {
       await flush();
       expect(canStart()).toBe(false);
     });
-
-    it('blocks only express after a lost write until the cart is read and its totals refreshed', async () => {
-      await importCart();
-      jest.mocked(CartService.deleteItem).mockRejectedValueOnce(new Error('lost'));
-      jest.mocked(CartService.getItems).mockResolvedValueOnce({ resultCode: 500, result: 'error' } as any);
-      await expect(removeItem('PLUSH-2')).rejects.toThrow();
-      await flush();
-      expect(store.getters['cart/isCartBusy']).toBe(false);
-      expect(canStart()).toBe(false);
-
-      jest.mocked(CartService.getTotals).mockResolvedValueOnce(totalsOf(150, 7, 8));
-      await store.dispatch('cart/pullServerCart');
-      expect(canStart()).toBe(true);
-    });
-
-    it('takes matching totals of another tab for payment only after an own refresh', async () => {
-      const receiveTotals = (grandTotal: number) => {
-        const { result } = totalsOf(grandTotal, 7, 8);
-        localStorage.setItem('cart/current-totals', JSON.stringify({
-          cartId: TOKEN, platformTotals: result, platformTotalSegments: [],
-          itemsAfterPlatformTotals: { 7: { item_id: 7, qty: 1 }, 8: { item_id: 8, qty: 1 } }
-        }));
-        getItemsFromStorage({ key: 'cart/current-totals' });
-      };
-      const connectStorage = () => Object.assign(rootStore, { commit: store.commit, dispatch: store.dispatch, state: store.state });
-
-      store = createStore();
-      store.commit(`cart/${types.CART_LOAD_CART}`, [createItem(), { ...createItem(), sku: 'PLUSH-2', server_item_id: 8 }]);
-      store.commit(`cart/${types.CART_RESET_TOTALS_SYNC}`);
-      connectStorage();
-      receiveTotals(100);
-      expect(store.getters['cart/getPaymentTotals']).toBeNull();
-      expect(canStart()).toBe(false);
-
-      await importCart();
-      connectStorage();
-      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(150);
-      receiveTotals(100);
-      expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(100);
-    });
   });
 
   it.each([
@@ -582,7 +531,6 @@ describe('view_cart readiness through the real cart store', () => {
     await flush();
     expect(CartService.mergeGuestAndCustomer).toHaveBeenCalledTimes(1);
     expect(store.getters['cart/getPaymentTotals'].grand_total).toBe(200);
-    expect(store.getters['cart/isCartBusy']).toBe(true);
     expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
     merge.resolve({ resultCode, result: resultCode === 200 ? NEW_TOKEN : 'error' });
     await connection;

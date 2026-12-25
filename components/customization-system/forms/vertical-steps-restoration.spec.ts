@@ -42,7 +42,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({ isServer: false, PriceHelper:
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: value => value } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ notifications: { createNotification: jest.fn() } }));
 jest.mock('@vue-storefront/core/additional-content', () => ({ AdditionalContentOutlet: {}, useAdditionalContent: () => [] }));
-jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isSubmitting: ref(false) }) }));
+jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isCartLocked: ref(false), isSubmitting: ref(false) }) }));
 jest.mock('theme/helpers/use-bulk-images-upload', () => ({ useBulkImagesUpload: () => ({}) }));
 jest.mock('theme/helpers/use-customize-action', () => ({ useCustomizeAction: () => ({ confirmCustomization: jest.fn(), isSubmitting: ref(false) }) }));
 jest.mock('theme/helpers/use-image-upload', () => ({ useImageUpload: () => ({ uploadImage: jest.fn() }) }));

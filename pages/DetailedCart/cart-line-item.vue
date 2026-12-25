@@ -67,7 +67,7 @@
               :product-options="productOptions"
               :removable-options="removableOptions"
               :removed-options="removedOptions"
-              :is-options-manage-disabled="isCartSyncing"
+              :is-options-manage-disabled="isCartLocked"
               @remove-option="removeOption"
               @restore-option="restoreOption"
             />
@@ -88,7 +88,7 @@
             <a-custom-product-quantity
               v-if="showQuantitySelector"
               :value="displayQuantity"
-              :disabled="isCartSyncing"
+              :disabled="isCartUpdating"
               @input="changeProductQuantity"
             />
 
@@ -99,7 +99,7 @@
             <SfButton
               v-if="showEditButton"
               class="-small _action-button"
-              :disabled="isCartSyncing"
+              :disabled="isCartLocked"
               @click="editHandler"
             >
               {{ $t('Edit') }}
@@ -107,7 +107,7 @@
 
             <SfButton
               class="-small color-secondary _action-button"
-              :aria-disabled="isCartSyncing.toString()"
+              :aria-disabled="isCartLocked.toString()"
               @click="removeHandler"
             >
               {{ $t('Remove') }}
@@ -128,7 +128,7 @@ import {
   SfButton
 } from '@storefront-ui/vue';
 import { getThumbnailForProduct } from '@vue-storefront/core/modules/cart/helpers';
-import { CART_ITEM_LOCALIZED_PRICE_DICTIONARY, IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
+import { CART_ITEM_LOCALIZED_PRICE_DICTIONARY, IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function';
 import { GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 import {
@@ -231,7 +231,9 @@ export default defineComponent({
     const applicationI18n = useI18n();
     const imageHandlerService = inject<ImageHandlerService>('ImageHandlerService');
 
-    const isCartSyncing = computed<boolean>(() => applicationStore.getters[IS_CART_SYNCING]);
+    const isCartUpdating = computed<boolean>(() => applicationStore.getters[IS_CART_UPDATING]);
+    // Also blocked while a new quantity waits to be sent
+    const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/getIsAdding']);
 
     const cartItemKey = computed<string>(() => getCartItemKey(props.product));
     const cartItem: Ref<HTMLElement | null> = ref(null);
@@ -325,7 +327,7 @@ export default defineComponent({
     );
 
     function changeProductQuantity (qty: number): void {
-      if (isCartSyncing.value || !qty || Number.isNaN(qty) || qty < 1) {
+      if (isCartUpdating.value || !qty || Number.isNaN(qty) || qty < 1) {
         return;
       }
 
@@ -333,7 +335,7 @@ export default defineComponent({
     }
 
     function removeHandler (): void {
-      if (isCartSyncing.value) {
+      if (isCartLocked.value) {
         return;
       }
 
@@ -355,10 +357,7 @@ export default defineComponent({
       return true;
     }
 
-    async function editHandler (): Promise<void> {
-      // The edit form starts with the confirmed quantity
-      await applicationStore.dispatch('cart/flushPendingQuantities');
-
+    function editHandler (): void {
       const product = props.product;
       const productFlow = normalizeProductPurchaseFlow(product.extension_attributes?.flow);
 
@@ -436,7 +435,8 @@ export default defineComponent({
       formattedPrice,
       giftCardDetails,
       hasCustomizableProperties,
-      isCartSyncing,
+      isCartLocked,
+      isCartUpdating,
       plushieName,
       productOptions,
       selectionsCount,

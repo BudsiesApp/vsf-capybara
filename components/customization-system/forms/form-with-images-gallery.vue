@@ -475,7 +475,7 @@ export default defineComponent({
       }
     });
 
-    const { addToCartHandler, isSubmitting: isSubmittingAddToCart } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting: isSubmittingAddToCart } = useAddToCart(
       product,
       quantity,
       customizationState,
@@ -570,7 +570,7 @@ export default defineComponent({
     );
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isSomeEntityBusy.value || isDisabled.value;
+      return isSomeEntityBusy.value || isDisabled.value || isCartLocked.value;
     });
 
     const submitButtonText = computed<string>(() => {

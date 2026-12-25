@@ -67,7 +67,7 @@ jest.mock('@vue-storefront/core/modules/checkout', () => ({
 jest.mock('@vue-storefront/core/modules/cart', () => ({
   __esModule: true,
   default: {},
-  IS_CART_SYNCING: jest.fn(() => ({}))
+  IS_CART_UPDATING: jest.fn(() => ({}))
 }));
 jest.mock('theme/store/ui/modals', () => ({
   __esModule: true,

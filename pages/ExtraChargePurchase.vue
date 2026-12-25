@@ -36,7 +36,6 @@ import {
   useCustomizationState,
   useCustomizationsBundleOptions
 } from 'src/modules/customization-system';
-import ServerError from 'src/modules/shared/types/server-error';
 import { getCustomizationIdByOptionValueId } from 'src/modules/customization-system/helpers/get-customization-id-by-option-value-id';
 
 import { useAddToCart } from 'theme/helpers/use-add-to-cart';
@@ -256,7 +255,10 @@ export default defineComponent({
         return;
       }
 
-      await applicationStore.dispatch('cart/removeItem', { product: existingCartItem });
+      await applicationStore.dispatch('cart/removeItem', {
+        product: existingCartItem,
+        removeByParentSku: false
+      });
     }
 
     async function executePurchaseFlow (): Promise<void> {
@@ -266,22 +268,16 @@ export default defineComponent({
         return;
       }
 
-      let isAdding = false;
-
       try {
         isLoading.value = true;
         errorMessage.value = null;
         pageStatus.value = ADDING_TO_CART_MESSAGE;
 
         await removeMatchingAlterationCartItem();
-        isAdding = true;
         await addToCartHandler();
         await applicationRouter.replace({ name: 'detailed-cart' });
       } catch (error) {
-        // A failed add says why: the connection was lost or the cart is gone
-        errorMessage.value = isAdding && error instanceof ServerError
-          ? error.message
-          : applicationI18n.t('Sorry, we were unable to update your cart').toString();
+        errorMessage.value = applicationI18n.t('Sorry, we were unable to update your cart').toString();
         pageStatus.value = '';
         Logger.error((error as Error).message, 'extra-charge-purchase')();
       } finally {

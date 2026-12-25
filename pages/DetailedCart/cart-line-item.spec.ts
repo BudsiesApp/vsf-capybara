@@ -13,6 +13,7 @@ const mockStore = {
   getters: {
     'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
     'cart/isSyncing': false,
+    'cart/getIsAdding': false,
     'currency/active': { symbol: '$' },
     'cart/getDisplayQuantity': (product: any) => mockPending[product.id] || product.qty
   },
@@ -33,7 +34,7 @@ jest.mock('@storefront-ui/vue', () => ({
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ getThumbnailForProduct: () => 'thumb.png' }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
   CART_ITEM_LOCALIZED_PRICE_DICTIONARY: 'cart/prices',
-  IS_CART_SYNCING: 'cart/isSyncing'
+  IS_CART_UPDATING: 'cart/isSyncing'
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function', () => ({ __esModule: true, default: (item: any) => item.id }));
 jest.mock('@vue-storefront/core/helpers', () => ({ onlineHelper: { isOnline: true } }));
@@ -137,6 +138,7 @@ describe('cart line item actions', () => {
     mockRouter.currentRoute = { name: 'detailed-cart' };
     delete mockPending.mug;
     mockStore.getters['cart/isSyncing'] = false;
+    mockStore.getters['cart/getIsAdding'] = false;
   });
 
   afterAll(() => { mockMaxQuantity = 1; });
@@ -155,6 +157,7 @@ describe('cart line item actions', () => {
 
   it('keeps its controls inactive while a request runs', () => {
     mockStore.getters['cart/isSyncing'] = true;
+    mockStore.getters['cart/getIsAdding'] = true;
     const wrapper = mountLine(mug);
 
     expect(selector(wrapper).props('disabled')).toBe(true);
@@ -173,17 +176,13 @@ describe('cart line item actions', () => {
     expect(wrapper.emitted('remove')).toEqual([[mug]]);
   });
 
-  it('opens the edit form only after waiting quantities are sent', async () => {
-    let flushed: () => void = () => undefined;
-    mockStore.dispatch.mockReturnValueOnce(new Promise<void>(resolve => { flushed = resolve; }));
-    const wrapper = mountLine({ ...mug, sku: 'ForeversDog_bundle' });
-    const edit = (wrapper.vm as any).editHandler();
+  it('keeps only the quantity working while a new quantity waits', () => {
+    mockStore.getters['cart/getIsAdding'] = true;
+    const wrapper = mountLine(mug);
 
-    expect(mockStore.dispatch).toHaveBeenCalledWith('cart/flushPendingQuantities');
-    expect(mockRouter.push).not.toHaveBeenCalled();
-    flushed();
-    await edit;
+    expect(selector(wrapper).props('disabled')).toBe(false);
+    (wrapper.vm as any).removeHandler();
 
-    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted('remove')).toBeUndefined();
   });
 });

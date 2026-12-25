@@ -15,7 +15,7 @@
       aria-live="polite"
       aria-atomic="true"
     >
-      {{ isCartSyncing ? $t('Cart is syncing') : $t('Cart is synchronized') }}
+      {{ isCartUpdating ? $t('Cart is syncing') : $t('Cart is synchronized') }}
     </span>
 
     <div class="loader-container" v-if="isLoading">
@@ -159,7 +159,7 @@ import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import ProductionSpotCountdown from 'src/modules/promotion-platform/components/ProductionSpotCountdown.vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { ORDER_ERROR_EVENT, useRedirectedSectionHashRemoval } from '@vue-storefront/core/modules/checkout';
-import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
+import { IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 import { ModalList } from 'theme/store/ui/modals';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
 import MDropdown from 'theme/components/molecules/m-dropdown.vue';
@@ -354,7 +354,7 @@ export default {
     }),
     ...mapGetters({
       products: 'cart/getCartItems',
-      isCartSyncing: IS_CART_SYNCING
+      isCartUpdating: IS_CART_UPDATING
     }),
     ...mapMobileObserver(),
     isLoading () {

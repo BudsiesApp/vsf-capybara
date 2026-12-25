@@ -35,7 +35,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({
   PriceHelper: {}
 }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
-  IS_CART_SYNCING: 'cart/IS_CART_SYNCING', IS_TOTALS_SYNCING: 'cart/IS_TOTALS_SYNCING', IS_COUPON_PROCESSING: 'cart/IS_COUPON_PROCESSING'
+  IS_CART_UPDATING: 'cart/IS_CART_UPDATING', IS_TOTALS_SYNCING: 'cart/IS_TOTALS_SYNCING', IS_COUPON_PROCESSING: 'cart/IS_COUPON_PROCESSING'
 }));
 
 Vue.use(Vuex);

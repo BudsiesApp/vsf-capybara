@@ -547,7 +547,7 @@ export default defineComponent({
       );
 
     const { quantity } = useProductQuantity(existingCartItem);
-    const { addToCartHandler, isSubmitting: isSubmittingAddToCart } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting: isSubmittingAddToCart } = useAddToCart(
       currentProduct,
       quantity,
       customizationState,
@@ -647,7 +647,7 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value ||
+      return isDisabled.value || isSomeEntityBusy.value || isCartLocked.value ||
         (hasHolidayTimeline(filteredCustomizations.value) && (!holidayLocationReady.value || !restorationSettled.value));
     });
 
