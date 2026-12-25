@@ -51,6 +51,11 @@ When a category cannot load its category data, initial products or required rout
 - **WHEN** entering a category or switching to a different category fails while loading its required data or rewrite
 - **THEN** navigation completes through the existing error route, without leaving the navigation pending or displaying an empty category
 
+#### Scenario: Browser lookup succeeds after SSR could not show the category
+- **WHEN** SSR rendered the error page or page-not-found for a category URL and the browser's category lookup then finds the category
+- **THEN** the browser loads the category's products, including a requested non-first page, with the same error handling as in-app entry, instead of showing "No products found!"
+- **AND** a category whose products SSR loaded, including an empty one, is not searched again during hydration
+
 #### Scenario: Successful empty category
 - **WHEN** a category loads successfully and its product count is zero
 - **THEN** the existing "No products found!" presentation remains
@@ -66,7 +71,7 @@ When infinite scroll, pagination or a sort-triggered reload of the current non-f
 
 #### Scenario: Pagination fails and retries
 - **WHEN** a shown category's requested page fails to load
-- **THEN** the last successful page's products and selected page remain visible and the danger notification appears
+- **THEN** the last successful page's products and selected page remain visible, the danger notification appears and the page-loading progress bar stops
 - **AND** clicking the requested page again retries it and changes the selected page only after successful loading
 
 #### Scenario: Sort-triggered current-page reload fails

@@ -390,6 +390,7 @@ describe('existing category loading', () => {
     }
     return vm;
   };
+  const dispatchedActions = () => dispatch.mock.calls.map(call => call[0]);
 
   beforeEach(() => {
     dispatch = jest.fn().mockResolvedValue(undefined);
@@ -401,6 +402,80 @@ describe('existing category loading', () => {
     Object.assign(store, { getters, dispatch });
     (useStore as jest.Mock).mockReturnValue(store);
     (catalogHooksExecutors.categoryPageVisited as jest.Mock).mockClear();
+  });
+
+  describe('when the products fail to load', () => {
+    beforeEach(() => {
+      dispatch.mockImplementation(async action => {
+        if (action === 'category-next/loadCategoryProducts') throw new Error('search failed');
+      });
+    });
+
+    it('sends browser entry to the error route without visiting the category', async () => {
+      const next = jest.fn();
+      await (Page as any).beforeRouteEnter(route, from, next);
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next).toHaveBeenCalledWith({ name: 'error' });
+      expect(catalogHooksExecutors.categoryPageVisited).not.toHaveBeenCalled();
+    });
+
+    it('sends a failed initial page 2 to the error route', async () => {
+      dispatch.mockImplementation(async action => {
+        if (action === 'category-next/fetchPageProducts') throw new Error('search failed');
+      });
+      const next = jest.fn();
+      await (Page as any).beforeRouteEnter(secondPage, from, next);
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next).toHaveBeenCalledWith({ name: 'error' });
+    });
+
+    it('sends a category switch to the error route without visiting the category', async () => {
+      const next = jest.fn();
+      const vm = createPageVm({ $route: { ...route, path: '/c/other/', params: { slug: 'other' } } });
+      await (Page as any).beforeRouteUpdate.call(vm, route, vm.$route, next);
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(next).toHaveBeenCalledWith({ name: 'error' });
+      expect(catalogHooksExecutors.categoryPageVisited).not.toHaveBeenCalled();
+    });
+
+    it('rejects the SSR prefetch', async () => {
+      await expect((Page as any).serverPrefetch.call(createPageVm())).rejects.toThrow('search failed');
+      expect(catalogHooksExecutors.categoryPageVisited).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('hydration', () => {
+    const ssrRoutesWithoutProducts = [
+      { name: 'error', path: '/error/' },
+      { name: 'category-not-found', path: '/category-not-found/' },
+      undefined
+    ];
+
+    it.each(ssrRoutesWithoutProducts)('loads the products in the browser when SSR rendered %p', async ssrRoute => {
+      getters['url/getCurrentRoute'] = ssrRoute;
+      for (const to of [route, secondPage]) {
+        dispatch.mockClear();
+        const next = jest.fn();
+        await (Page as any).beforeRouteEnter(to, { name: undefined }, next);
+        expect(next).toHaveBeenCalledTimes(1);
+        expect(next).toHaveBeenCalledWith(expect.any(Function));
+        expect(dispatch).toHaveBeenCalledWith('category-next/loadCategoryProducts', expect.objectContaining({ route: to, category }));
+        const pageLoads = dispatch.mock.calls.filter(call => call[0] === 'category-next/fetchPageProducts');
+        expect(pageLoads).toEqual(to === secondPage
+          ? [['category-next/fetchPageProducts', expect.objectContaining({ page: 2, route: to })]]
+          : []);
+      }
+    });
+
+    it('keeps the products of an empty category rendered by SSR without searching again', async () => {
+      getters['url/getCurrentRoute'] = { name: 'category', path: route.path };
+      getters['category-next/getCategorySearchProductsStats'] = { total: 0 };
+      const next = jest.fn();
+      await (Page as any).beforeRouteEnter(route, { name: undefined }, next);
+      expect(next).toHaveBeenCalledTimes(1);
+      await next.mock.calls[0][0](createPageVm());
+      expect(dispatchedActions()).toEqual(['category-next/cacheProducts']);
+    });
   });
 
   it('loads page 2 of the category it switches to', async () => {
@@ -421,5 +496,29 @@ describe('existing category loading', () => {
     expect(vm.currentPage).toBe(2);
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it('finishes the progress bar when paging the shown category fails, and leaves a successful retry to the router', async () => {
+    dispatch.mockImplementation(async action => {
+      if (action === 'category-next/fetchPageProducts') throw new Error('search failed');
+    });
+    const vm = createPageVm();
+    const next = jest.fn();
+    await (Page as any).beforeRouteUpdate.call(vm, secondPage, route, next);
+
+    expect(dispatchedActions().filter(action => action === 'notification/spawnNotification')).toHaveLength(1);
+    expect(vm.$Progress.finish).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith(false);
+    expect(vm.currentPage).toBe(1);
+
+    dispatch.mockResolvedValue(undefined);
+    vm.$Progress.finish.mockClear();
+    next.mockClear();
+    await (Page as any).beforeRouteUpdate.call(vm, secondPage, route, next);
+    expect(vm.$Progress.finish).not.toHaveBeenCalled();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith(undefined);
+    expect(vm.currentPage).toBe(2);
   });
 });

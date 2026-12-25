@@ -326,6 +326,13 @@ const resolveCategoryRoute = async (to) => {
   return rewrite ? { route, rewritten: true } : { route: { name: 'category-not-found' } };
 }
 
+// When SSR cannot show the category, the document keeps its URL but holds the error or category-not-found route.
+const areProductsLoadedBySsr = (to) => {
+  const ssrRoute = store.getters['url/getCurrentRoute'];
+  return ssrRoute?.path === to.path &&
+    store.getters['category-next/getCategorySearchProductsStats'].total !== undefined;
+}
+
 export default {
   name: 'CategoryPage',
   components: {
@@ -549,6 +556,11 @@ export default {
         () => this.updatePage(to)
       );
 
+      if (!isPageLoaded) {
+        // Vue Router does not run afterEach hooks for an aborted navigation.
+        this.$Progress.finish();
+      }
+
       next(isPageLoaded ? undefined : false);
       return;
     }
@@ -589,7 +601,7 @@ export default {
     }
 
     // SSR no need to invoke SW caching here
-    if (!from.name) {
+    if (!from.name && areProductsLoadedBySsr(to)) {
       next(async vm => {
         vm.loading = true;
         vm.currentPage = page;
