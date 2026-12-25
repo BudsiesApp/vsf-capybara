@@ -2,6 +2,7 @@ import { useStore } from '@vue-storefront/core/application-services';
 import { Ref, ref } from 'vue';
 
 import { Logger } from '@vue-storefront/core/lib/logger';
+import { CartAddResult } from '@vue-storefront/core/modules/cart/store/actions/itemActions';
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
 import { SelectedBundleOption } from '@vue-storefront/core/modules/catalog/types/BundleOption';
 import { setBundleProductOptionsAsync } from '@vue-storefront/core/modules/catalog/helpers';
@@ -23,12 +24,11 @@ export function useAddToCart (
   const applicationStore = useStore();
   const isSubmitting = ref<boolean>(false);
 
-  async function editItem (payload: {
+  function editItem (payload: {
     product: CartItem,
-    forceClientState?: boolean,
     waitForTotalsUpdate?: boolean
   }): Promise<void> {
-    await applicationStore.dispatch('cart/editItem', payload);
+    return applicationStore.dispatch('cart/editItem', payload);
   }
 
   async function addToCart (): Promise<void> {
@@ -68,9 +68,15 @@ export function useAddToCart (
     }
 
     try {
-      await applicationStore.dispatch('cart/addItem', {
+      const result: CartAddResult = await applicationStore.dispatch('cart/addItem', {
         productToAdd: Object.assign({}, product.value, productToAddData)
       });
+      // Validation rejects the product without throwing
+      const rejections = result.clientNotifications.filter((notification) => notification.type === 'error');
+
+      if (rejections.length) {
+        throw new ServerError(rejections.map((notification) => notification.message).join(' '));
+      }
     } catch (err) {
       if (propagateAllErrors) {
         throw err;
@@ -144,11 +150,7 @@ export function useAddToCart (
   }
 
   async function addToCartHandler (): Promise<void> {
-    if (existingCartItem.value) {
-      return updateExistingCartItem();
-    }
-
-    await addToCart();
+    return existingCartItem.value ? updateExistingCartItem() : addToCart();
   }
 
   return {

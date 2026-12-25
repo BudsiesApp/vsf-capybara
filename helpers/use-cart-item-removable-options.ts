@@ -1,5 +1,5 @@
 import { useStore } from '@vue-storefront/core/application-services';
-import { computed, ComputedRef, nextTick, onMounted, ref, Ref, set } from 'vue';
+import { computed, ComputedRef, nextTick, onMounted, ref, Ref, set, watch } from 'vue';
 
 import i18n from '@vue-storefront/core/i18n';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
@@ -31,6 +31,15 @@ function getRemovedOptionKey (customizationId: string, optionValue: Customizatio
   return `${customizationId}-${optionValueIds.sort().join('__')}`;
 }
 
+// Equal selections compare equal whatever the order of the customizations and of their values
+function getSelectionKey (items: CustomizationStateItem[]): string {
+  return items
+    .filter((item) => !!item.value)
+    .map((item) => `${item.customization_id}:${JSON.stringify(toOptionValueArray(item.value).map((value) => JSON.stringify(value)).sort())}`)
+    .sort()
+    .join('|');
+}
+
 export function useCartItemRemovableOptions (
   existingCartItem: Ref<CartItem>
 ) {
@@ -52,18 +61,19 @@ export function useCartItemRemovableOptions (
   });
 
   const initialCustomizationState: Ref<CustomizationStateItem[]> = ref([]);
+  const getLineState = (): CustomizationStateItem[] => existingCartItem.value.extension_attributes?.customization_state || [];
 
-  onMounted(() => {
-    const stateItems = existingCartItem.value.extension_attributes?.customization_state || [];
-
-    initialCustomizationState.value = stateItems
+  function fillInitialState (): void {
+    initialCustomizationState.value = getLineState()
       .filter((item) => !!item.value)
       .map((item) => ({
         customization_id: item.customization_id,
         quantity: item.quantity || 1,
         value: item.value
       }));
-  });
+  }
+
+  onMounted(fillInitialState);
 
   const initialCustomizationOptionValue: ComputedRef<Record<string, CustomizationOptionValue>> = computed(() => {
     const dictionary: Record<string, CustomizationOptionValue> = {};
@@ -79,6 +89,8 @@ export function useCartItemRemovableOptions (
     addCustomizationOptionValue,
     customizationOptionValue,
     customizationState,
+    mergeCustomizationState,
+    resetCustomizationState,
     selectedOptionValuesIds,
     updateCustomizationOptionValue
   } = useCustomizationState(existingCartItem);
@@ -287,6 +299,25 @@ export function useCartItemRemovableOptions (
 
     set(relatedRemovedOptionsByOptionKey.value, removedOptionKey, []);
   }
+
+  function rebaseOnLine (): void {
+    fillInitialState();
+    relatedRemovedOptionsByOptionKey.value = {};
+    resetCustomizationState();
+    // The values are copied, because editing a list must not change the line
+    mergeCustomizationState(getLineState().map((item) => ({
+      ...item,
+      value: (Array.isArray(item.value) ? [...item.value] : item.value) as CustomizationOptionValue
+    })));
+  }
+
+  // Another tab can save other selections for the line that this row shows
+  watch(() => getSelectionKey(getLineState()), (selectionKey) => {
+    // Own accepted edits are already shown
+    if (selectionKey !== getSelectionKey(customizationState.value)) {
+      rebaseOnLine();
+    }
+  });
 
   function getOptionValueIdentifier (optionValueId: string): string | undefined {
     const optionValue = optionValueDictionary.value[optionValueId];

@@ -63,11 +63,11 @@ export default {
         // TODO using of `addItems` action lead to unpredictable behavior.
         // probably caused by synchronization logic.
         for (const product of productsToAdd) {
-          const diffLog = await this.$store.dispatch('cart/addItem', {
+          const addResult = await this.$store.dispatch('cart/addItem', {
             productToAdd: product
           });
 
-          diffLog.clientNotifications.forEach(notificationData => {
+          addResult.clientNotifications.forEach(notificationData => {
             notificationData.type = 'info'
             notificationData.timeToLive = 10 * 1000
 

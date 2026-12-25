@@ -544,7 +544,7 @@ export default defineComponent({
       } catch (error) {
         applicationStore.dispatch('notification/spawnNotification', {
           type: 'danger',
-          message: 'Error: ' + error,
+          message: (error as Error).message,
           action1: { label: i18n.t('OK') }
         });
       }

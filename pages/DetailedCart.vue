@@ -48,8 +48,7 @@
                 ref="cartLineItems"
                 :key="getCartItemKey(product)"
                 :product="product"
-                @removing="onItemRemoving"
-                @removed="onItemRemoved"
+                @remove="onItemRemove"
               />
             </transition-group>
 
@@ -154,7 +153,7 @@ import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-i
 import CartEvents from 'src/modules/shared/types/cart-events';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { mapMobileObserver } from '@storefront-ui/vue/src/utilities/mobile-observer';
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import ProductionSpotCountdown from 'src/modules/promotion-platform/components/ProductionSpotCountdown.vue';
@@ -375,32 +374,41 @@ export default {
   beforeDestroy () {
     EventBus.$off(ORDER_ERROR_EVENT, this.onOrderErrorEventHandler);
   },
+  beforeRouteLeave (to, from, next) {
+    // Checkout sends the waiting quantities itself and then refreshes the totals once
+    if (to.name !== 'checkout') {
+      this.$store.dispatch('cart/flushPendingQuantities');
+    }
+
+    next();
+  },
   methods: {
-    onItemRemoving (cartItemKey) {
-      this.cartItemRemovalAnnouncement = '';
-
-      nextTick(() => {
-        this.cartItemRemovalAnnouncement = this.$t('Product removed from cart.').toString();
-      });
-
+    async onItemRemove (product) {
+      // The target is taken before the deletion, and it is focused when the row leaves
+      const cartItemKey = this.getCartItemKey(product);
       const cartItemIndex = this.products.findIndex(
-        (product) => this.getCartItemKey(product) === cartItemKey
+        (item) => this.getCartItemKey(item) === cartItemKey
       );
-      const nextCartItem = this.products[cartItemIndex + 1];
-      const previousCartItem = this.products[cartItemIndex - 1];
-      const focusCartItem = nextCartItem || previousCartItem;
+      const focusCartItem = this.products[cartItemIndex + 1] || this.products[cartItemIndex - 1];
 
+      this.cartItemRemovalAnnouncement = '';
       this.pendingCartItemFocusKey = focusCartItem
         ? this.getCartItemKey(focusCartItem)
         : null;
-    },
-    onItemRemoved () {
-      if (this.totalItems) {
-        return;
-      }
+      this.shouldFocusEmptyCart = !focusCartItem;
 
-      this.pendingCartItemFocusKey = null;
-      this.shouldFocusEmptyCart = true;
+      try {
+        await this.$store.dispatch('cart/removeItem', { product });
+        this.cartItemRemovalAnnouncement = this.$t('Product removed from cart.').toString();
+      } catch (error) {
+        this.$store.dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: error.message,
+          action1: { label: this.$t('OK') }
+        });
+        this.pendingCartItemFocusKey = null;
+        this.shouldFocusEmptyCart = false;
+      }
     },
     onCartItemLeaveComplete () {
       const cartItemFocusKey = this.pendingCartItemFocusKey;
