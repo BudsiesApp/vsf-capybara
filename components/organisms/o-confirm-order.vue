@@ -102,7 +102,13 @@
                 </template>
 
                 <template #configuration>
+                  <m-gift-card-details
+                    v-if="getGiftCardDetails(product)"
+                    :details="getGiftCardDetails(product)"
+                    mode="checkout"
+                  />
                   <cart-item-configuration
+                    v-else
                     :customizations="product.customizations"
                     :customization-state="(product.extension_attributes || {}).customization_state"
                     :product-options="getCartItemOptions(product)"
@@ -312,11 +318,13 @@ import { PAYMENT_ERROR_EVENT, PriceHelper } from 'src/modules/shared';
 import { SupportedMethodCodes as AmazonSupportedMethodCodes } from 'src/modules/vsf-amazon-pay';
 
 import { createSmoothscroll } from 'theme/helpers';
+import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
 import { getCartItemTitle } from 'theme/helpers/get-cart-item-title.function';
 
 import APromoCode from 'theme/components/atoms/a-promo-code';
 import MPriceSummary from 'theme/components/molecules/m-price-summary';
+import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
 import OCartItemsTable from 'theme/components/organisms/o-cart-items-table';
 import OGiftCardPayment from 'theme/components/organisms/o-gift-card-payment.vue';
 import CheckoutTotalsRetry from 'theme/components/checkout/checkout-totals-retry.vue';
@@ -327,6 +335,7 @@ export default {
     APromoCode,
     CartItemConfiguration,
     CheckoutTotalsRetry,
+    MGiftCardDetails,
     MPriceSummary,
     OCartItemsTable,
     OGiftCardPayment,
@@ -520,6 +529,7 @@ export default {
       return PriceHelper.formatPrice(price, this.selectedCurrency.symbol);
     },
     getCartItemOptions,
+    getGiftCardDetails: getCartItemGiftCardDetails,
     getThumbnailForProduct (product) {
       const customizationSystemThumbnail =
         getCustomizationSystemThumbnail(
