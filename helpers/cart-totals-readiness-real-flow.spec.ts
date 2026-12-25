@@ -79,7 +79,7 @@ function createStore (actionOverrides = {}) {
     } },
     product: {
       namespaced: true,
-      getters: { getProductBySkuDictionary: () => ({}) },
+      getters: { getProductBySkuDictionary: () => ({ 'PLUSH-1': createItem(), 'PLUSH-2': { ...createItem(), sku: 'PLUSH-2' } }) },
       actions: { findProducts: () => ({ items: [] }) }
     },
     notification: { namespaced: true, actions: { spawnNotification: () => {} } },
@@ -95,7 +95,6 @@ function createStore (actionOverrides = {}) {
       mutations: cartMutations,
       actions: {
         ...(cartStore.actions as any),
-        getProductVariant: (_, { serverItem }) => ({ ...createItem(), sku: serverItem.sku }),
         pullMethods, clear: clearCart, applyPendingCouponInCartTransaction: () => {}, ...actionOverrides
       }
     }
