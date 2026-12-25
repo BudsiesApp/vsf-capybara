@@ -15,7 +15,7 @@
       aria-live="polite"
       aria-atomic="true"
     >
-      {{ isCartUpdating ? $t('Cart is syncing') : $t('Cart is synchronized') }}
+      {{ isCartUpdating ? $t('Cart is updating') : $t('Cart is updated') }}
     </span>
 
     <div class="loader-container" v-if="isLoading">
