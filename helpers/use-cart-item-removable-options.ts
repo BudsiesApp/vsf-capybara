@@ -307,10 +307,8 @@ export function useCartItemRemovableOptions (
 
   onMounted(fillFromCartItem);
 
-  const getSavedSelectionKey = (): string => getSelectionKey(existingCartItemCustomizationOptionValue.value);
-
   // Another tab or a pull can change the selections of the line. The row's own edit leaves them equal to its own.
-  watch(getSavedSelectionKey, (savedKey) => {
+  watch(() => getSelectionKey(existingCartItemCustomizationOptionValue.value), (savedKey) => {
     if (savedKey !== getSelectionKey(customizationOptionValue.value)) {
       fillFromCartItem();
     }
@@ -328,11 +326,8 @@ export function useCartItemRemovableOptions (
 
   async function syncCartItem (
     optionValueId: string,
-    successEvent: CartEvents,
-    rollback: () => void
+    successEvent: CartEvents
   ): Promise<void> {
-    const keyBeforeEdit = getSavedSelectionKey();
-
     await nextTick();
 
     try {
@@ -344,11 +339,8 @@ export function useCartItemRemovableOptions (
         EventBus.$emit(successEvent, optionIdentifier);
       }
     } catch (error) {
-      // A pull after a lost response can have filled the row with the saved edit, which a rollback would undo
-      if (getSavedSelectionKey() === keyBeforeEdit) {
-        rollback();
-      }
-
+      // The line has what Magento saved: nothing after a rejection, or the edit found by the pull after a lost response
+      fillFromCartItem();
       applicationStore.dispatch('notification/spawnNotification', {
         type: 'danger',
         message: getCartItemOptionErrorMessage(error),
@@ -365,11 +357,7 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     remove({ customizationId, optionValue });
 
-    await syncCartItem(
-      optionValue,
-      CartEvents.CART_UPGRADE_REMOVED,
-      () => restoreRelatedOptions(customizationId, optionValue)
-    );
+    await syncCartItem(optionValue, CartEvents.CART_UPGRADE_REMOVED);
   }
 
   async function restoreOption (
@@ -380,11 +368,7 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     restoreRelatedOptions(customizationId, optionValue);
 
-    await syncCartItem(
-      optionValue,
-      CartEvents.CART_UPGRADE_RESTORE,
-      () => remove({ customizationId, optionValue })
-    );
+    await syncCartItem(optionValue, CartEvents.CART_UPGRADE_RESTORE);
   }
 
   return {

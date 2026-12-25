@@ -89,21 +89,27 @@ describe('options of a cart line', () => {
     expect(item.value.extension_attributes.customization_state[1].value).toEqual(['heart']);
   });
 
-  it('rolls back a rejected edit, but not over an edit that a pull found saved', async () => {
-    const { item, row } = await mountRow(line('Rex', ['bean', 'heart']));
-
+  it('shows the option as before after a rejected removal', async () => {
+    const { row } = await mountRow(line('Rex', ['bean', 'heart']));
     mockAddToCart.mockRejectedValueOnce(new Error('rejected'));
+
     await row.removeOption(extras);
 
-    expect(sent()).toEqual(['Rex', ['heart', 'bean']]);
+    expect(row.removableOptions.value.bean).toBe(false);
+    expect(sent()).toEqual(['Rex', ['bean', 'heart']]);
+  });
 
+  it('shows the option as removed when Magento saved a removal whose response was lost', async () => {
+    const { item, row } = await mountRow(line('Rex', ['bean', 'heart']));
     mockAddToCart.mockImplementationOnce(async () => {
       item.value = line('Rex', ['heart']);
       await nextTick();
       throw new Error('lost');
     });
+
     await row.removeOption(extras);
 
+    expect(row.initialCustomizationState.value[1].value).toEqual(['heart']);
     expect(sent()).toEqual(['Rex', ['heart']]);
   });
 });
