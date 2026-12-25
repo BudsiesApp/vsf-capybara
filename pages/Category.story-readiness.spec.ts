@@ -10,6 +10,7 @@ import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next
 import { beforeEachGuard } from '@vue-storefront/core/modules/url/router/beforeEach';
 import { CategoryService } from '@vue-storefront/core/data-resolver/CategoryService';
 import { quickSearchByQuery } from '@vue-storefront/core/lib/search';
+import { useCategoryProductsLoading } from 'theme/helpers/use-category-products-loading';
 
 import Page from './Category.vue';
 import ErrorPage from './Error.vue';
@@ -364,5 +365,61 @@ describe('missing category navigation', () => {
     } finally {
       helpers.isServer = false;
     }
+  });
+});
+
+describe('existing category loading', () => {
+  const category = { id: 7, slug: 'present' };
+  const route = { name: 'category', path: '/c/present/', params: { slug: 'present' }, query: {} };
+  const secondPage = { ...route, fullPath: '/c/present/?page=2', query: { page: '2' } };
+  const from = { name: 'home', path: '/', params: {}, query: {} };
+  let dispatch: jest.Mock;
+  let getters: Record<string, any>;
+
+  const createPageVm = (overrides = {}) => {
+    const vm: any = {
+      currentPage: 1,
+      $route: route,
+      $store: store,
+      $Progress: { finish: jest.fn() },
+      runRecoverableProductsLoad: useCategoryProductsLoading().runRecoverableProductsLoad,
+      ...overrides
+    };
+    for (const [name, method] of Object.entries((Page as any).methods)) {
+      vm[name] = (method as Function).bind(vm);
+    }
+    return vm;
+  };
+
+  beforeEach(() => {
+    dispatch = jest.fn().mockResolvedValue(undefined);
+    getters = {
+      'category-next/getCategoryFrom': () => category,
+      'category-next/getCategorySearchProductsStats': {},
+      'url/getCurrentRoute': {}
+    };
+    Object.assign(store, { getters, dispatch });
+    (useStore as jest.Mock).mockReturnValue(store);
+    (catalogHooksExecutors.categoryPageVisited as jest.Mock).mockClear();
+  });
+
+  it('loads page 2 of the category it switches to', async () => {
+    let finishPageLoad: () => void = () => {};
+    dispatch.mockImplementation(action => action === 'category-next/fetchPageProducts'
+      ? new Promise<void>(resolve => { finishPageLoad = resolve; })
+      : Promise.resolve());
+    const previous = { ...route, path: '/c/other/', params: { slug: 'other' } };
+    const vm = createPageVm({ $route: previous });
+    const next = jest.fn();
+    const navigation = (Page as any).beforeRouteUpdate.call(vm, secondPage, previous, next);
+    await flushRenderQueue();
+
+    expect(dispatch).toHaveBeenCalledWith('category-next/fetchPageProducts', expect.objectContaining({ page: 2, route: secondPage }));
+    expect(vm.currentPage).toBe(1);
+    finishPageLoad();
+    await navigation;
+    expect(vm.currentPage).toBe(2);
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(next).toHaveBeenCalledWith();
   });
 });

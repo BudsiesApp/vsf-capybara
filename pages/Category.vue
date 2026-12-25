@@ -642,8 +642,8 @@ export default {
     EventBus.$off('product-after-list', this.initPagination);
   },
   methods: {
-    async changePage (page = this.currentPage) {
-      await this.$store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route: this.$route });
+    async changePage (page = this.currentPage, route = this.$route) {
+      await this.$store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route });
       this.currentPage = page;
     },
     initPagination () {
@@ -699,7 +699,7 @@ export default {
     },
     async updatePage (route) {
       if (route.query.page) {
-        await this.changePage(getPageFromRoute(route));
+        await this.changePage(getPageFromRoute(route), route);
       } else {
         this.initPagination();
       }
