@@ -94,7 +94,7 @@
             <SfButton
               class="_add-to-cart color-primary"
               type="submit"
-              :disabled="!canSubmit || isSubmitting"
+              :disabled="!canSubmit"
               v-show="isContentExpanded"
             >
               {{ addToCartButtonText }}
@@ -473,11 +473,16 @@ export default defineComponent({
     async function onAddToCart () {
       const pendingOperation = operation.value;
 
-      if (!pendingOperation || isSubmitting.value) {
+      if (!pendingOperation || !canSubmit.value) {
         return;
       }
 
       if (pendingOperation === 'save' && !(await formValidation.validateAndGoToFirstError())) {
+        return;
+      }
+
+      // Another submission or cart sync can start while validation is pending
+      if (!canSubmit.value) {
         return;
       }
 

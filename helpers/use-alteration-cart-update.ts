@@ -1,6 +1,7 @@
 import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref } from 'vue';
 
+import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
 import throwServerErrorFromDiffLog from '@vue-storefront/core/modules/cart/helpers/throwServerErrorFromDiffLog';
 import { PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID } from 'src/modules/customization-system';
@@ -29,11 +30,12 @@ export function useAlterationCartUpdate (
 
     return undefined;
   });
-  const canSubmit = computed<boolean>(() => {
-    return !!operation.value;
-  });
   const isSubmitting = computed<boolean>(() => {
     return isRemoving.value || isAddingToCart.value;
+  });
+  const isCartSyncing = computed<boolean>(() => store.getters[IS_CART_SYNCING]);
+  const canSubmit = computed<boolean>(() => {
+    return !!operation.value && !isSubmitting.value && !isCartSyncing.value;
   });
 
   async function submit (pendingOperation: AlterationCartOperation): Promise<void> {
