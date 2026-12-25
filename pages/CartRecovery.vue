@@ -98,10 +98,7 @@ export default Vue.extend({
           cartToken
         );
 
-        await this.$store.dispatch(
-          'cart/pullServerCart',
-          { forceSync: true }
-        );
+        await this.$store.dispatch('cart/pullServerCart');
 
         EventBus.$emit('after-cart-recovery', cartToken);
 

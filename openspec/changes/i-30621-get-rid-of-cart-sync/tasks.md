@@ -10,5 +10,5 @@
 
 ## 2. Verification
 
-- [ ] 2.1 Run the full test round with the companion app.
-- [ ] 2.2 Check controls, errors, quantity changes on navigation and option edits across two tabs in the browser.
+- [x] 2.1 Run the full test round with the companion app.
+- [x] 2.2 Check controls, errors, quantity changes on navigation and option edits across two tabs in the browser.

@@ -324,7 +324,7 @@ export function useCartItemRemovableOptions (
     return optionValue.sku || optionValue.id;
   }
 
-  async function syncCartItem (
+  async function saveCartItem (
     optionValueId: string,
     successEvent: CartEvents
   ): Promise<void> {
@@ -357,7 +357,7 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     remove({ customizationId, optionValue });
 
-    await syncCartItem(optionValue, CartEvents.CART_UPGRADE_REMOVED);
+    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_REMOVED);
   }
 
   async function restoreOption (
@@ -368,7 +368,7 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     restoreRelatedOptions(customizationId, optionValue);
 
-    await syncCartItem(optionValue, CartEvents.CART_UPGRADE_RESTORE);
+    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_RESTORE);
   }
 
   return {
