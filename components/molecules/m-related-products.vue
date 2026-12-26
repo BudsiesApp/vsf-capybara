@@ -12,6 +12,7 @@
 <script>
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import config from 'config';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { mapGetters } from 'vuex';
 import { SfSection } from '@storefront-ui/vue';
 import { prepareRelatedQuery } from '@vue-storefront/core/modules/catalog/queries/related';
@@ -64,6 +65,7 @@ export default {
     async refreshList () {
       let items = [];
       const key = 'sku';
+      const currentProduct = this.getCurrentProduct;
       const sku = this.productLinks
         ? this.productLinks
           .filter(pl => pl.link_type === this.type)
@@ -73,15 +75,23 @@ export default {
       if (sku !== null && sku.length > 0) {
         let relatedProductsQuery = prepareRelatedQuery(key, sku);
 
-        const response = await this.$store.dispatch('product/findProducts', {
-          query: relatedProductsQuery,
-          size: 8,
-          prefetchGroupProducts: false,
-          updateState: false
-        });
+        try {
+          const response = await this.$store.dispatch('product/findProducts', {
+            query: relatedProductsQuery,
+            size: 8,
+            prefetchGroupProducts: false,
+            updateState: false
+          });
 
-        if (response && response.items) {
-          items = response.items;
+          if (response && response.items) {
+            items = response.items;
+          }
+        } catch (error) {
+          Logger.error(error, 'related-products')();
+        }
+
+        if (this.getCurrentProduct !== currentProduct) {
+          return;
         }
       }
 

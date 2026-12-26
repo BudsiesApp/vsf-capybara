@@ -16,4 +16,4 @@ Handle only the combined search rejection in the browser. Log it, settle the fai
 
 ## Risks / Trade-offs
 
-- The kit page has its own two-product contract → keep this small branch-specific change independent of the shared single-product helper. Merge into `budsies-theme` after the main changes and retain the shared category fixes when releasing the UI.
+- The kit page has its own two-product contract → keep this small branch-specific change independent of the shared single-product helper. The branch contains the shared theme changes, including the category fixes, so Budsies gets them together.
