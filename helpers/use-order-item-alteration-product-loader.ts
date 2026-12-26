@@ -26,7 +26,6 @@ export function useOrderItemAlterationProductLoader (
 ) {
   const applicationStore = useStore();
   const isLoading = ref<boolean>(false);
-  const settledSku = ref<string | undefined>();
 
   const alterationProductSku = computed<string | undefined>(() => {
     if (!orderItem.value) {
@@ -63,12 +62,6 @@ export function useOrderItemAlterationProductLoader (
     );
   });
 
-  const isSettled = computed<boolean>(() => {
-    const sku = alterationProductSku.value;
-
-    return !sku || !!alterationProduct.value || settledSku.value === sku;
-  });
-
   async function loadAlterationProduct (): Promise<void> {
     const sku = alterationProductSku.value;
 
@@ -96,7 +89,6 @@ export function useOrderItemAlterationProductLoader (
       Logger.error(error, 'alteration-product-loader')();
     } finally {
       isLoading.value = false;
-      settledSku.value = sku;
     }
   }
 
@@ -111,7 +103,6 @@ export function useOrderItemAlterationProductLoader (
   return {
     alterationProduct,
     isLoading,
-    isSettled,
     loadAlterationProduct
   };
 }

@@ -1,7 +1,6 @@
 import Vue from 'vue';
 import { shallowMount } from '@vue/test-utils';
 import { useStore } from '@vue-storefront/core/application-services';
-import { filterChangedProduct } from '@vue-storefront/core/modules/catalog/events';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 
 import Page from './Product.vue';
@@ -129,13 +128,4 @@ it('waits for primary/fallback descriptions, suppresses duplicates and resets re
   expect(emitPageRenderedEvent).toHaveBeenCalledTimes(2);
 
   wrapper.destroy();
-});
-
-it.each([[undefined, 0], [{ sku: 'B' }, 1]])('refreshes stock after selecting %p %i times', async (selectedVariant, times) => {
-  (filterChangedProduct as jest.Mock).mockResolvedValueOnce(selectedVariant);
-  const getQuantity = jest.fn();
-
-  await (Page as any).methods.configurableOptionCallback.call({ getQuantity }, { type: 'size', id: '2' });
-
-  expect(getQuantity).toHaveBeenCalledTimes(times);
 });

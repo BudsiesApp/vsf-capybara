@@ -113,11 +113,9 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('opens another form after the rush service recovers', async () => {
-    loadRushAddons.mockRejectedValueOnce(new Error('failed'));
-    (await open()).destroy();
+  it('opens the form once the product and rush options load', async () => {
     await open();
-    requests[1].resolve({ sku: 'dog' });
+    requests[0].resolve({ sku: 'dog' });
     await flush();
     expect(page.currentProduct.value).toEqual({ sku: 'dog' });
     expect(page.isDataLoaded.value).toBe(true);

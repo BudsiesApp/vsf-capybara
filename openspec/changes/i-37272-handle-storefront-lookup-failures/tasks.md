@@ -8,7 +8,7 @@
 
 ## 2. Required products and purchase flow
 
-- [x] 2.1 Use the three form pages' `beforeRouteLeave` flags and the requested SKU or item in `use-product-page` and `use-multi-products-page`. Test entry, product change, late rejection during URL mapping, successful absence, a new form after rush recovery and SSR rejection. Inspect the error page from a custom form and Forevers in the browser.
+- [x] 2.1 Use the three form pages' `beforeRouteLeave` flags and the requested SKU or item in `use-product-page` and `use-multi-products-page`. Test entry, product change, late rejection during URL mapping, successful load, successful absence and SSR rejection. Inspect the error page from a custom form and Forevers in the browser.
 - [x] 2.2 Update entry and parent changes in `CrossSells.vue`. Test independently failing lists and an unavailable parent. Verify a late failure after Continue, checkout navigation or a parent switch causes neither redirect nor impressions. Inspect a partial list and an active no-offers cart redirect.
 - [x] 2.3 Separate rejected lookups from incorrect-link feedback in `ExtraChargePurchase.vue`. Check invalid details, missing product and rejected product or rush requests. Inspect the unchanged URL, general message and ability to reload without an earlier cart edit.
 

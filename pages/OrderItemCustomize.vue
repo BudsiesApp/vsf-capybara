@@ -143,34 +143,26 @@ export default defineComponent({
 
     const {
       alterationProduct,
-      isSettled: isAlterationProductSettled
+      isLoading: isAlterationProductLoading
     } = useOrderItemAlterationProductLoader(
       orderItem,
       order
     );
 
-    const isUpgradeSettled = computed<boolean>(() => {
-      return !orderDetails.isLoading.value && isAlterationProductSettled.value;
-    });
-
-    // Remembered per item so that reloading the order after confirmation doesn't unmount the form
-    const settledUpgradeOrderItemId = ref<string | undefined>();
+    // Stays true so that reloading the order after confirmation doesn't unmount the form
+    const isUpgradeSettled = ref(false);
 
     // `useOrderDetails` starts loading in its own `onBeforeMount`, registered earlier
     onBeforeMount(() => {
       watch(
-        [isUpgradeSettled, orderItemId],
-        () => {
-          if (isUpgradeSettled.value) {
-            settledUpgradeOrderItemId.value = orderItemId.value;
+        () => orderDetails.isLoading.value || isAlterationProductLoading.value,
+        (isLoading) => {
+          if (!isLoading) {
+            isUpgradeSettled.value = true;
           }
         },
         { immediate: true }
       );
-    });
-
-    watch([sku, orderItemId], () => {
-      isLeavePage.value = false;
     });
 
     const additionalSteps = computed<CreationWizardFormAdditionalStep[]>(() => {
@@ -198,7 +190,7 @@ export default defineComponent({
       return (
         isProductLoaded.value &&
         isDraftOrderItemLoaded.value &&
-        settledUpgradeOrderItemId.value === orderItemId.value &&
+        isUpgradeSettled.value &&
         !!currentProduct.value &&
         !!draftOrderItem.value
       );
