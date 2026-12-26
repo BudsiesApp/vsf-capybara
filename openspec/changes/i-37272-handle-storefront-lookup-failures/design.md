@@ -24,10 +24,6 @@ Use the same browser failure path in `use-product-page` and `use-multi-products-
 
 In `OrderItemCustomize.vue`, wait for order details and the optional alteration loader on initial entry only. Keep the existing ready path when an upgrade is available. Once the form is mounted for this item, reloading order details during confirmation must not make `showForm` false: that would destroy the wizard before it advances. Handle a rejected optional load at the loader, retain its `finally` and offer the extra step only for an available upgrade. Keep the main product and draft required.
 
-### Distinguish a customer choice from page preselection
-
-In `creation-wizard-form.vue`, wrap the selection action passed to the product type buttons. After the customer successfully chooses a product, signal the UI app's draft preservation composable to resume saving for that draft. Keep automatic `setProductType` calls in `use-creation-wizard-product-type-step` outside this callback. Neither preselection nor its resulting step and SKU updates may unlock writes or cleanup after a failed restore.
-
 ### Use existing local outcomes
 
 - In `ExtraChargePurchase.vue`, retain the explicit parameter, absent-product and customization validation branches. Use the translated general error in the failed product/rush load path and return before replacement or add. Preserve separate cart-update feedback.
@@ -41,6 +37,5 @@ In `mixins/story.ts` and `GiftCardConstructor.vue`, call `addCacheTag('no-cache'
 ## Risks / Trade-offs
 
 - A failed reload after an accepted confirmation leaves the previous list editable → the general message can prompt a second confirmation. Magento rejects it without submitting twice; the following reload can refresh the list. Accept this possible second error and keep the existing wording.
-- After a failed restore, even choosing the same product can replace the draft's photos and answers → only the customer's explicit choice permits replacement. Leaving or reloading after page preselection alone preserves the draft.
 - An optional section can disappear for the affected visit → retain the useful content and log the failed request without adding a retry loop.
 - Constructor configuration varies by brand → preserve each configuration and the failure tag during propagation. Budsies and Waggables need the shared category changes with the UI release. The Pals Kit and Bulk Orders changes follow the main merges on their own branches; include optional quote stories before the shared UI reaches Bulk Orders.

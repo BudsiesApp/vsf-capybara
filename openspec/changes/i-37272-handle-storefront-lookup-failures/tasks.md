@@ -16,7 +16,6 @@
 
 - [ ] 3.1 Replace failed lists in `m-related-products.vue` and finish suggestion loading in `orders-history-suggested-items.vue`. Check a product switch and order history with some or no known suggestions; inspect that no stale list or spinner remains.
 - [ ] 3.2 Handle optional alteration failure and limit the loading check to initial readiness in `OrderItemCustomize.vue`. Extend `OrderItemCustomize.spec.ts` for absent, rejected and available upgrades. Toggle reactive order loading during a deferred confirmation reload and verify the same mounted wizard advances to the upgrade step. Inspect the form with and without upgrades.
-- [ ] 3.3 In `creation-wizard-form.vue` resume draft saving through the customer selection callback. Test a failed restore with page preselection and reload, then an explicit same-product choice and new edits. Verify only the customer choice allows draft replacement and the wizard advances.
 
 ## 4. Integration
 
