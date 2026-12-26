@@ -67,10 +67,11 @@
 </template>
 
 <script lang="ts">
-import { computed, defineComponent } from 'vue';
+import { computed, defineComponent, ref } from 'vue';
 import { SfButton } from '@storefront-ui/vue';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 import rootStore from '@vue-storefront/core/store';
@@ -113,7 +114,10 @@ export default defineComponent({
       loadList: loadUpSellsProductsList
     } = useRelatedProducts(currentProduct, UP_SELL);
 
+    const offersVisitId = ref(0);
+
     return {
+      offersVisitId,
       crossSellsProducts,
       preparedCrossSellsProducts,
       upSellsProducts,
@@ -128,16 +132,10 @@ export default defineComponent({
     return (this as any).loadData();
   },
   async beforeMount (): Promise<void> {
-    await this.loadData();
-
-    if (!this.crossSellsProducts.length && !this.upSellsProducts.length) {
-      this.redirectToCart();
-      return;
-    }
-
-    this.onAfterListsShow();
+    await this.showOffers();
   },
   beforeRouteLeave (to, from, next) {
+    this.offersVisitId++;
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     next();
   },
@@ -186,6 +184,31 @@ export default defineComponent({
         }
       )
     },
+    async showOffers (): Promise<void> {
+      const visitId = ++this.offersVisitId;
+
+      await this.loadAvailableOffers();
+
+      if (visitId !== this.offersVisitId) {
+        return;
+      }
+
+      if (!this.crossSellsProducts.length && !this.upSellsProducts.length) {
+        this.redirectToCart();
+        return;
+      }
+
+      this.onAfterListsShow();
+    },
+    async loadAvailableOffers (): Promise<void> {
+      const logError = (error: Error) => Logger.error(error, 'cross-sells')();
+
+      await this.loadProduct().catch(logError);
+      await Promise.all([
+        this.loadCrossSellsProductsList().catch(logError),
+        this.loadUpSellsProductsList().catch(logError)
+      ]);
+    },
     async loadData (): Promise<void> {
       await this.loadProduct();
       await Promise.all([
@@ -210,14 +233,7 @@ export default defineComponent({
   },
   watch: {
     async parentSku (): Promise<void> {
-      await this.loadData();
-
-      if (!this.crossSellsProducts.length && !this.upSellsProducts.length) {
-        this.redirectToCart();
-        return;
-      }
-
-      this.onAfterListsShow();
+      await this.showOffers();
     }
   }
 });

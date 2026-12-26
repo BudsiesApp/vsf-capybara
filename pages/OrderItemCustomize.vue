@@ -40,8 +40,11 @@ import { useI18n } from '@vue-storefront/core/application-services';
 import {
   computed,
   defineComponent,
+  onBeforeMount,
   PropType,
-  toRefs
+  ref,
+  toRefs,
+  watch
 } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 
@@ -118,7 +121,8 @@ export default defineComponent({
     const applicationI18n = useI18n();
     const { sku, orderItemId, orderId, layout, plushieType } = toRefs(props);
 
-    const { currentProduct, isDataLoaded: isProductLoaded } = useProductPage(sku);
+    const isLeavePage = ref(false);
+    const { currentProduct, isDataLoaded: isProductLoaded } = useProductPage(sku, isLeavePage);
     const { draftOrderItem, isDataLoaded: isDraftOrderItemLoaded } = useDraftOrderItem(orderItemId);
 
     const orderDetails = useOrderDetails(orderId.value || '')
@@ -137,24 +141,37 @@ export default defineComponent({
       return order.value.items.find((item) => item.item_id === targetOrderItemId);
     });
 
-    const shouldWaitForAlterationProduct = computed<boolean>(() => {
-      if (!orderId.value) {
-        return false;
-      }
-
-      if (orderDetails.isLoading.value) {
-        return true;
-      }
-
-      return !!orderItem.value?.extension_attributes?.alteration_product;
-    });
-
     const {
-      alterationProduct
+      alterationProduct,
+      isSettled: isAlterationProductSettled
     } = useOrderItemAlterationProductLoader(
       orderItem,
       order
     );
+
+    const isUpgradeSettled = computed<boolean>(() => {
+      return !orderDetails.isLoading.value && isAlterationProductSettled.value;
+    });
+
+    // Remembered per item so that reloading the order after confirmation doesn't unmount the form
+    const settledUpgradeOrderItemId = ref<string | undefined>();
+
+    // `useOrderDetails` starts loading in its own `onBeforeMount`, registered earlier
+    onBeforeMount(() => {
+      watch(
+        [isUpgradeSettled, orderItemId],
+        () => {
+          if (isUpgradeSettled.value) {
+            settledUpgradeOrderItemId.value = orderItemId.value;
+          }
+        },
+        { immediate: true }
+      );
+    });
+
+    watch([sku, orderItemId], () => {
+      isLeavePage.value = false;
+    });
 
     const additionalSteps = computed<CreationWizardFormAdditionalStep[]>(() => {
       if (!orderItem.value || !alterationProduct.value) {
@@ -178,12 +195,10 @@ export default defineComponent({
     }
 
     const showForm = computed<boolean>(() => {
-      const isAlterationProductReady = !shouldWaitForAlterationProduct.value || !!alterationProduct.value;
-
       return (
         isProductLoaded.value &&
         isDraftOrderItemLoaded.value &&
-        isAlterationProductReady &&
+        settledUpgradeOrderItemId.value === orderItemId.value &&
         !!currentProduct.value &&
         !!draftOrderItem.value
       );
@@ -251,6 +266,7 @@ export default defineComponent({
       currentProduct,
       draftOrderItem,
       additionalSteps,
+      isLeavePage,
       formComponent,
       formPlaceholderComponent,
       mainTitleText,
@@ -263,6 +279,7 @@ export default defineComponent({
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+    this.isLeavePage = true;
     next();
   }
 });

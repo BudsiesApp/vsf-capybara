@@ -2,6 +2,7 @@ import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref, watch } from 'vue';
 import { SearchQuery } from 'storefront-query-builder';
 
+import { Logger } from '@vue-storefront/core/lib/logger';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 
 import {
@@ -25,6 +26,7 @@ export function useOrderItemAlterationProductLoader (
 ) {
   const applicationStore = useStore();
   const isLoading = ref<boolean>(false);
+  const settledSku = ref<string | undefined>();
 
   const alterationProductSku = computed<string | undefined>(() => {
     if (!orderItem.value) {
@@ -61,6 +63,12 @@ export function useOrderItemAlterationProductLoader (
     );
   });
 
+  const isSettled = computed<boolean>(() => {
+    const sku = alterationProductSku.value;
+
+    return !sku || !!alterationProduct.value || settledSku.value === sku;
+  });
+
   async function loadAlterationProduct (): Promise<void> {
     const sku = alterationProductSku.value;
 
@@ -84,8 +92,11 @@ export function useOrderItemAlterationProductLoader (
         'budsies/loadProductsRushAddons',
         { productSku: '' }
       );
+    } catch (error) {
+      Logger.error(error, 'alteration-product-loader')();
     } finally {
       isLoading.value = false;
+      settledSku.value = sku;
     }
   }
 
@@ -100,6 +111,7 @@ export function useOrderItemAlterationProductLoader (
   return {
     alterationProduct,
     isLoading,
+    isSettled,
     loadAlterationProduct
   };
 }

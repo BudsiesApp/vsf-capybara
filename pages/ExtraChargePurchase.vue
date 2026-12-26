@@ -238,7 +238,7 @@ export default defineComponent({
 
         return true;
       } catch (error) {
-        errorMessage.value = INCORRECT_PURCHASE_LINK_MESSAGE;
+        errorMessage.value = applicationI18n.t('Something went wrong. Please try again.').toString();
         pageStatus.value = '';
         Logger.error((error as Error).message, 'extra-charge-purchase')();
         product.value = undefined;
