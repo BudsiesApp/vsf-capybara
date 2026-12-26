@@ -263,8 +263,8 @@ import { PRODUCT_LOCALIZED_PRICE_DICTIONARY } from '@vue-storefront/core/modules
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { useRequestServices } from '@vue-storefront/core/request-services';
 
-import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
-import { mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
+import { emitPageRenderedEvent, NAVIGATION_ABORTED, ProductEvent } from 'src/modules/shared';
+import { resolveUrlRewrite } from 'src/modules/url-rewrite';
 
 import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
 import isObjectEmpty from 'theme/helpers/is-object-empty.function';
@@ -310,20 +310,16 @@ const resolveCategoryRoute = async (to) => {
     await store.dispatch('category-next/loadCategory', { filters });
   if (category) return { category };
 
-  let rewrite;
-  const route = await mappingFallbackForUrlRewrite(
+  const { matched, route } = await resolveUrlRewrite(
     {
-      dispatch: async (...args) => {
-        rewrite = await store.dispatch(...args);
-        return rewrite;
-      }
+      dispatch: store.dispatch
     },
     {
       url: to.path,
       params: to.query
     }
   );
-  return rewrite ? { route, rewritten: true } : { route: { name: 'category-not-found' } };
+  return matched ? { route, rewritten: true } : { route: { name: 'category-not-found' } };
 }
 
 // When SSR cannot show the category, the document keeps its URL but holds the error or category-not-found route.
@@ -557,8 +553,7 @@ export default {
       );
 
       if (!isPageLoaded) {
-        // Vue Router does not run afterEach hooks for an aborted navigation.
-        this.$Progress.finish();
+        EventBus.$emit(NAVIGATION_ABORTED, to);
       }
 
       next(isPageLoaded ? undefined : false);

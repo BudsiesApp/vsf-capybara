@@ -3,8 +3,9 @@ import VueRouter from 'vue-router';
 import { shallowMount } from '@vue/test-utils';
 import { useStore } from '@vue-storefront/core/application-services';
 import { emitPageRenderedEvent } from 'src/modules/shared';
+import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import store from '@vue-storefront/core/store';
-import { mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
+import { resolveUrlRewrite } from 'src/modules/url-rewrite';
 import { serverHarness } from '@vue-storefront/core/scripts/utils/test/unit/fixtures/output-cache';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import { beforeEachGuard } from '@vue-storefront/core/modules/url/router/beforeEach';
@@ -25,7 +26,11 @@ jest.mock('@vue-storefront/core/request-services', () => ({
 jest.mock('src/modules/vsf-storyblok-module', () =>
   require('src/modules/vsf-storyblok-module/composables/use-storyblok-readiness-tracker')
 );
-jest.mock('src/modules/shared', () => ({ emitPageRenderedEvent: jest.fn(), ProductEvent: {} }));
+jest.mock('src/modules/shared', () => ({
+  emitPageRenderedEvent: jest.fn(),
+  NAVIGATION_ABORTED: 'navigation-aborted',
+  ProductEvent: {}
+}));
 jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
   __esModule: true,
   default: { $on: jest.fn(), $off: jest.fn(), $emit: jest.fn() }
@@ -92,7 +97,7 @@ jest.mock('@vue-storefront/core/modules/catalog', () => ({
 jest.mock('src/modules/url-rewrite', () => ({
   __esModule: true,
   default: {},
-  mappingFallbackForUrlRewrite: jest.fn(() => ({}))
+  resolveUrlRewrite: jest.fn()
 }));
 jest.mock('theme/helpers/get-current-theme-class', () => ({ __esModule: true, default: () => '' }));
 jest.mock('theme/helpers/use-infinity-scroll', () => ({
@@ -201,10 +206,7 @@ describe('missing category navigation', () => {
     (quickSearchByQuery as jest.Mock).mockClear();
     (catalogHooksExecutors.categoryPageVisited as jest.Mock).mockClear();
     Object.assign(store, { getters: { 'category-next/getCategoryFrom': () => null }, dispatch });
-    (mappingFallbackForUrlRewrite as jest.Mock).mockImplementation(async (context, payload) => {
-      const rewrite = await context.dispatch('urlRewrite/loadUrlRewrite', { requestPath: payload.url });
-      return rewrite ? { name: 'rewrite', params: { targetPath: rewrite.targetPath } } : undefined;
-    });
+    (resolveUrlRewrite as jest.Mock).mockReset().mockResolvedValue({ matched: false });
   });
 
   it('selects page-not-found once without loading products for browser entry and hydration', async () => {
@@ -215,20 +217,25 @@ describe('missing category navigation', () => {
       expect(next).toHaveBeenCalledWith({ name: 'category-not-found' });
     }
     expect(dispatch.mock.calls.map(call => call[0])).toEqual([
-      'category-next/loadCategory', 'urlRewrite/loadUrlRewrite',
-      'category-next/loadCategory', 'urlRewrite/loadUrlRewrite'
+      'category-next/loadCategory',
+      'category-next/loadCategory'
+    ]);
+    expect((resolveUrlRewrite as jest.Mock).mock.calls.map(call => call[1])).toEqual([
+      { url: route.path, params: route.query },
+      { url: route.path, params: route.query }
     ]);
     expect(catalogHooksExecutors.categoryPageVisited).not.toHaveBeenCalled();
   });
 
   it('preserves rewrites and routes lookup failures to the error page', async () => {
-    dispatch.mockImplementation(async action => action === 'urlRewrite/loadUrlRewrite' ? { targetPath: 'target' } : null);
+    const rewriteRoute = { name: 'rewrite', params: { targetPath: 'target' } };
+    (resolveUrlRewrite as jest.Mock).mockResolvedValue({ matched: true, route: rewriteRoute });
     const next = jest.fn();
     await (Page as any).beforeRouteEnter(route, from, next);
-    expect(next).toHaveBeenCalledWith({ name: 'rewrite', params: { targetPath: 'target' } });
+    expect(next).toHaveBeenCalledWith(rewriteRoute);
     expect(next).toHaveBeenCalledTimes(1);
 
-    dispatch.mockRejectedValue(new Error('lookup failed'));
+    (resolveUrlRewrite as jest.Mock).mockRejectedValue(new Error('lookup failed'));
     next.mockClear();
     await (Page as any).beforeRouteEnter(route, from, next);
     expect(next).toHaveBeenCalledWith({ name: 'error' });
@@ -262,7 +269,8 @@ describe('missing category navigation', () => {
     await completed;
     expect(router.currentRoute.name).toBe('category-not-found');
     expect(dispatch.mock.calls.filter(call => call[0] === 'category-next/loadCategory')).toHaveLength(1);
-    expect(dispatch.mock.calls.map(call => call[0])).toEqual(['category-next/loadCategory', 'urlRewrite/loadUrlRewrite']);
+    expect(dispatch.mock.calls.map(call => call[0])).toEqual(['category-next/loadCategory']);
+    expect(resolveUrlRewrite).toHaveBeenCalledTimes(1);
     expect(mappings).toHaveBeenCalledTimes(2);
   });
 
@@ -286,7 +294,7 @@ describe('missing category navigation', () => {
     expect(dispatch).toHaveBeenCalledWith('category-next/loadCategory', { filters: {} });
     expect(quickSearchByQuery).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith('category-next/loadCategoryProducts', expect.objectContaining({ category }));
-    expect(dispatch.mock.calls.map(call => call[0])).not.toContain('urlRewrite/loadUrlRewrite');
+    expect(resolveUrlRewrite).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
     expect(next.mock.calls[0][0]).toEqual(expect.any(Function));
 
@@ -316,11 +324,7 @@ describe('missing category navigation', () => {
       expect(next).toHaveBeenCalledTimes(1);
       expect(next).toHaveBeenCalledWith({ name: 'category-not-found' });
 
-      dispatch.mockImplementation(async action => action === 'urlRewrite/loadUrlRewrite' ? { targetPath: 'target' } : null);
-      (mappingFallbackForUrlRewrite as jest.Mock).mockImplementation(async context => {
-        await context.dispatch('urlRewrite/loadUrlRewrite', {});
-        return undefined;
-      });
+      (resolveUrlRewrite as jest.Mock).mockResolvedValue({ matched: true });
       next.mockClear();
       await (Page as any).beforeRouteEnter(route, { name: undefined }, next);
       expect(next).toHaveBeenCalledTimes(1);
@@ -381,7 +385,6 @@ describe('existing category loading', () => {
       currentPage: 1,
       $route: route,
       $store: store,
-      $Progress: { finish: jest.fn() },
       runRecoverableProductsLoad: useCategoryProductsLoading().runRecoverableProductsLoad,
       ...overrides
     };
@@ -498,25 +501,26 @@ describe('existing category loading', () => {
     expect(next).toHaveBeenCalledWith();
   });
 
-  it('finishes the progress bar when paging the shown category fails, and leaves a successful retry to the router', async () => {
+  it('announces the aborted navigation when paging the shown category fails, but not a successful retry', async () => {
     dispatch.mockImplementation(async action => {
       if (action === 'category-next/fetchPageProducts') throw new Error('search failed');
     });
+    (EventBus.$emit as jest.Mock).mockClear();
     const vm = createPageVm();
     const next = jest.fn();
     await (Page as any).beforeRouteUpdate.call(vm, secondPage, route, next);
 
     expect(dispatchedActions().filter(action => action === 'notification/spawnNotification')).toHaveLength(1);
-    expect(vm.$Progress.finish).toHaveBeenCalledTimes(1);
+    expect((EventBus.$emit as jest.Mock).mock.calls).toEqual([['navigation-aborted', secondPage]]);
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith(false);
     expect(vm.currentPage).toBe(1);
 
     dispatch.mockResolvedValue(undefined);
-    vm.$Progress.finish.mockClear();
+    (EventBus.$emit as jest.Mock).mockClear();
     next.mockClear();
     await (Page as any).beforeRouteUpdate.call(vm, secondPage, route, next);
-    expect(vm.$Progress.finish).not.toHaveBeenCalled();
+    expect(EventBus.$emit).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith(undefined);
     expect(vm.currentPage).toBe(2);
