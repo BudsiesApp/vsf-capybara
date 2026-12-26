@@ -8,15 +8,19 @@ Keep optional recommendations relevant and let customers continue shopping when 
 
 ### Requirement: Post-add offers use available lists
 
-After adding a product, the browser SHALL show available offers for that product even if another lookup fails. If none are available it SHALL proceed to the cart.
+After adding a product, the browser SHALL show available offers for that product even if another lookup fails. If none are available it SHALL proceed to the cart. Only the active offers visit for the current product may redirect or report impressions.
 
 #### Scenario: Only one offer list loads
 - **WHEN** a cross-sell or upsell lookup fails and the other list has offers
 - **THEN** the successful offers appear and only displayed lists generate impressions
 
 #### Scenario: No offers can be shown
-- **WHEN** the parent or offer requests fail and no current offers are available
+- **WHEN** the parent or offer requests fail while the customer is still on that offers page and no current offers are available
 - **THEN** the cart replaces the empty offers page
+
+#### Scenario: Customer continues before offers settle
+- **WHEN** a lookup fails after the customer continues to the cart or checkout, leaves for another page or changes the parent product
+- **THEN** the superseded load neither redirects to the cart nor reports impressions, including while the next address is still resolving
 
 ### Requirement: Related products belong to the current product
 

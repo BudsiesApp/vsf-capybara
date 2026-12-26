@@ -11,7 +11,7 @@ Keep ordered-item customization available through partial catalog failures and p
 If the draft or product lookup fails, bulk customization SHALL end loading, show “Something went wrong. Please try again.” and retain the prior list and work. It MUST NOT show “No Customizable Order Items Found” or redirect on that failure.
 
 #### Scenario: Initial load fails
-- **WHEN** a required lookup fails before any list has loaded
+- **WHEN** a required lookup fails before any list has loaded, including a rejected request for unknown order items
 - **THEN** the existing general error replaces the loading placeholder and the empty-list message stays hidden
 
 #### Scenario: Reload after confirmation fails
@@ -26,13 +26,17 @@ After confirmation, the page SHALL redirect to order history only when the reloa
 - **WHEN** a successful reload has one completed customizable item and one discontinued product
 - **THEN** the customer proceeds to order history
 
-#### Scenario: Empty or unfinished list
-- **WHEN** a successful reload finds no customizable items or at least one unfinished item
-- **THEN** the customer stays on the page with the existing empty state or remaining form respectively
+#### Scenario: All products are discontinued
+- **WHEN** the drafts load and the successful product lookup finds none of their products available
+- **THEN** the existing empty state appears without an automatic redirect
+
+#### Scenario: Unfinished items remain
+- **WHEN** a successful reload finds at least one customizable item unfinished
+- **THEN** the customer stays on the page with the remaining form
 
 ### Requirement: Optional upgrades cannot block customization
 
-An ordered-item form with its required data SHALL open without the upgrade step if an optional upgrade is unavailable.
+An ordered-item form with its required data SHALL open without the upgrade step if an optional upgrade is unavailable. The form SHALL remain mounted during the order reload after confirmation.
 
 #### Scenario: Order references an unavailable upgrade
 - **WHEN** the upgrade lookup rejects or successfully finds no upgrade product
@@ -41,3 +45,7 @@ An ordered-item form with its required data SHALL open without the upgrade step 
 #### Scenario: Upgrade is available
 - **WHEN** the referenced upgrade loads successfully
 - **THEN** the existing upgrade step remains available
+
+#### Scenario: Confirmation reloads the order
+- **WHEN** confirmation succeeds with an available upgrade and the wizard reloads the order before advancing
+- **THEN** the same wizard stays mounted during loading and opens the upgrade step on success without restarting
