@@ -8,7 +8,7 @@ Vue does not wait for an asynchronous `beforeMount` before running `mounted`. `B
 
 **Goals:** Order the dependent loads and handle required and optional failures separately using existing Vuex actions and page states.
 
-**Non-Goals:** No changes to quote pricing, submission, cart creation, customer-facing text or API behavior. No automatic retries.
+**Non-Goals:** No changes to quote pricing, submission, cart creation, server-side customer type loading, customer-facing text or API behavior. No automatic retries.
 
 ## Decisions
 
@@ -18,7 +18,9 @@ Replace the separate `mounted` selection with one sequence for browser entry and
 
 ### Handle failed prerequisites at browser entry
 
-Await product and customer types together in `BulkQuote`, `KeychainQuote` and `PillowQuote`, including browser calls currently started without awaiting. Cover watched SKU changes as well as entry. Use the same error handling for required order, sample and quote requests. Log rejection, end loading, skip success hooks and replace with the existing named `error` route only for the current visit. Capture route identity and the requested SKU or order; invalidate on navigation or a newer load using public hooks. Release temporary listeners on settlement. Keep required server errors on the normal SSR path.
+In `BulkQuote`, `KeychainQuote` and `PillowQuote`, only the product gates browser entry and watched SKU changes. Start `fetchCustomerTypes` separately and log its rejection. The final question is optional and accepts an empty answer; the form can open without those choices. Keep the existing server prefetch behavior.
+
+For failed product, order, sample and quote requests, end loading, log the failure and skip success hooks. Replace with the named `error` route only while the visit is active. Set a leave flag in each page's existing `beforeRouteLeave`, which runs before global URL mapping. A reused page can switch products or orders without leaving, so also compare the captured SKU or order ID with the current one. Have the child `o-bulkorder-quotation-form` report a failed quote load with its requested order ID to `BulkorderQuotation`, where the live leave flag and order ID control the redirect. Keep required server errors on the normal SSR path.
 
 ### Keep the two explanations optional
 

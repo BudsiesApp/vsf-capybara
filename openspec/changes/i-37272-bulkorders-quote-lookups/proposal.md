@@ -7,6 +7,7 @@ Bulk Orders can try to select a sample before its product arrives. Failed lookup
 ## What Changes
 
 - Show the existing error page for failed required lookups only while the affected visit is current.
+- Keep all three browser quote forms usable without the optional customer type choices when that request fails.
 - Select the sample for the requested order after its data is ready, including when order information is already available.
 - Let quotes load independently of the two explanatory stories and keep incomplete server renders out of the cache.
 

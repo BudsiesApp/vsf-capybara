@@ -8,10 +8,10 @@ Load the matching Bulk Orders quote form and sample even when optional explanati
 
 ### Requirement: Required quote failures end loading
 
-The bulk, keychain and pillow quote forms and the sample quotation page SHALL show the existing error page when required product, customer type, order information or quote lookups fail for the current visit. A superseded request MUST NOT redirect the customer.
+The bulk, keychain and pillow quote forms and the sample quotation page SHALL show the existing error page when required product, order information or quote lookups fail for the current visit. A superseded request MUST NOT redirect the customer.
 
 #### Scenario: An entry form cannot load its prerequisites
-- **WHEN** a required product or customer type request fails on entry or after a product change
+- **WHEN** the required product request fails on entry or after a product change
 - **THEN** the existing error page replaces the waiting form
 
 #### Scenario: A sample or quote cannot load
@@ -19,8 +19,16 @@ The bulk, keychain and pillow quote forms and the sample quotation page SHALL sh
 - **THEN** the existing error page appears instead of a blank or loading quotation
 
 #### Scenario: Another destination takes over
-- **WHEN** a required lookup fails after the customer changes page or switches to a different quote product
+- **WHEN** a required lookup fails after the customer switches quote product or order, or leaves the page while the next address is still resolving
 - **THEN** the newer destination remains in control of navigation
+
+### Requirement: Customer type choices are optional in the browser
+
+The browser SHALL open the bulk, keychain and pillow quote forms once their product is ready, independently of the optional customer type request.
+
+#### Scenario: The customer type service fails
+- **WHEN** the product loads but the customer type request rejects
+- **THEN** the form opens without those choices and the customer can submit a quote request without answering the optional question
 
 ### Requirement: Sample selection waits for the matching product
 
