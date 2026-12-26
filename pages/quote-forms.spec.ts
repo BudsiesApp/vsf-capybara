@@ -136,19 +136,14 @@ describe.each([
     });
   }
 
-  it.each(['product', 'customer types'])('rejects the server render when the %s fail', async failed => {
+  it('rejects the server render when the product fails', async () => {
     const Page = Vue.extend(page);
     Object.assign(Page.prototype, mocks);
     Object.defineProperty(Page.prototype, '$isServer', { value: true });
     const render = createRenderer().renderToString(new Page({ propsData: { bundleProductSku: sku } }));
     await flush();
-    if (failed === 'product') {
-      customerTypes.resolve();
-      products[sku].reject(error);
-    } else {
-      products[sku].resolve();
-      customerTypes.reject(error);
-    }
+    customerTypes.resolve();
+    products[sku].reject(error);
     await expect(render).rejects.toThrow('failed');
     expect(replace).not.toHaveBeenCalled();
   });

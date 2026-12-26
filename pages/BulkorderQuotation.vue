@@ -33,8 +33,7 @@ export default Vue.extend({
   data () {
     return {
       isDataLoaded: false,
-      isLeavePage: false,
-      bulkorderInfoRequest: undefined as Promise<void> | undefined
+      isLeavePage: false
     };
   },
   computed: {
@@ -92,17 +91,6 @@ export default Vue.extend({
     isActiveVisit (bulkorderId: number): boolean {
       return !this.isLeavePage && bulkorderId === this.bulkorderId;
     },
-    async loadBulkorderInfo (bulkorderId: number): Promise<void> {
-      // The store keeps one order, so a late response for the previous order would replace the current one
-      await this.bulkorderInfoRequest?.catch(() => {});
-
-      if (this.bulkorderInfo || !this.isActiveVisit(bulkorderId)) {
-        return;
-      }
-
-      this.bulkorderInfoRequest = this.$store.dispatch('budsies/loadBulkOrderInfo', bulkorderId);
-      await this.bulkorderInfoRequest;
-    },
     async loadData (): Promise<void> {
       if (this.sampleProduct) {
         this.isDataLoaded = true;
@@ -112,7 +100,10 @@ export default Vue.extend({
       const bulkorderId = this.bulkorderId;
 
       this.isDataLoaded = false;
-      await this.loadBulkorderInfo(bulkorderId);
+
+      if (!this.bulkorderInfo) {
+        await this.$store.dispatch('budsies/loadBulkOrderInfo', bulkorderId);
+      }
 
       if (!this.isActiveVisit(bulkorderId)) {
         return;

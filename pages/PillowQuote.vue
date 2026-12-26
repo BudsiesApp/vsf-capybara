@@ -101,12 +101,9 @@ export default {
       } catch (error) {
         Logger.error(error, 'pillow-quote')();
 
-        if (this.isLeavePage) {
-          return;
+        if (!this.isLeavePage) {
+          this.$router.replace({ name: 'error' });
         }
-
-        this.isDataLoading = false;
-        this.$router.replace({ name: 'error' });
       }
     },
     async loadCustomerTypes (): Promise<void> {

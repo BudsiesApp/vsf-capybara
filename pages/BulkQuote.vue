@@ -123,12 +123,9 @@ export default {
       } catch (error) {
         Logger.error(error, 'bulk-quote')();
 
-        if (!this.isActiveVisit(requestedSku)) {
-          return;
+        if (this.isActiveVisit(requestedSku)) {
+          this.$router.replace({ name: 'error' });
         }
-
-        this.isDataLoading = false;
-        this.$router.replace({ name: 'error' });
       }
     },
     async loadCustomerTypes (): Promise<void> {
