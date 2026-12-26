@@ -22,6 +22,10 @@ The bulk, keychain and pillow quote forms and the sample quotation page SHALL sh
 - **WHEN** a required lookup fails after the customer switches quote product or order, or leaves the page while the next address is still resolving
 - **THEN** the newer destination remains in control of navigation
 
+#### Scenario: A quote product arrives late
+- **WHEN** a quote form's product loads after the customer has moved to a sample quotation or another quote product
+- **THEN** the newer page keeps its product and stays open
+
 ### Requirement: Customer type choices are optional in the browser
 
 The browser SHALL open the bulk, keychain and pillow quote forms once their product is ready, independently of the optional customer type request.

@@ -52,10 +52,13 @@ describe.each([
         commit: jest.fn(),
         dispatch: jest.fn((action, payload) => {
           if (action === 'budsies/fetchCustomerTypes') return customerTypes.promise;
+          const select = product => { getters['product/getCurrentProduct'] = product; };
+          if (action === 'product/setCurrent') return Promise.resolve(select(payload));
           const request = products[payload.parentSku] = deferred();
           return request.promise.then(() => {
-            getters['product/getCurrentProduct'] = { sku: payload.parentSku };
-            return getters['product/getCurrentProduct'];
+            const product = { sku: payload.parentSku };
+            if (payload.setCurrent) select(product);
+            return product;
           });
         })
       }
@@ -96,6 +99,17 @@ describe.each([
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('keeps the product of the next page when its own arrives late', async () => {
+    const wrapper = await open();
+    page.beforeRouteLeave.call(wrapper.vm, {}, {}, () => {});
+    const nextProduct = { sku: 'next' };
+    await mocks.$store.dispatch('product/setCurrent', nextProduct);
+    products[sku].resolve();
+    await flush();
+    expect(mocks.$store.getters['product/getCurrentProduct']).toEqual(nextProduct);
+    expect(catalogHooksExecutors.productPageVisited).not.toHaveBeenCalled();
+  });
+
   if (name !== 'PillowQuote') {
     it('follows only the current product when the page is reused', async () => {
       const wrapper = await open();
@@ -107,6 +121,18 @@ describe.each([
       products.other.reject(error);
       await flush();
       expect(replace.mock.calls).toEqual([[{ name: 'error' }]]);
+    });
+
+    it('shows the current product when the previous one arrives last', async () => {
+      const wrapper = await open();
+      page.beforeRouteLeave.call(wrapper.vm, {}, {}, () => {});
+      await wrapper.setProps({ bundleProductSku: 'other' });
+      products.other.resolve();
+      await flush();
+      products[sku].resolve();
+      await flush();
+      expect(wrapper.findComponent({ name: 'QuoteForm' }).props('product')).toEqual({ sku: 'other' });
+      expect(catalogHooksExecutors.productPageVisited).toHaveBeenCalledTimes(1);
     });
   }
 

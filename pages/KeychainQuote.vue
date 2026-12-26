@@ -87,19 +87,29 @@ export default {
     next();
   },
   methods: {
+    isActiveVisit (requestedSku: string): boolean {
+      return !this.isLeavePage && requestedSku === this.bundleProductSku;
+    },
     async loadData (): Promise<void> {
+      const requestedSku = this.bundleProductSku;
+
       this.isDataLoading = true;
 
       const [product] = await Promise.all([
         this.$store.dispatch('product/loadProduct',
           {
-            parentSku: this.bundleProductSku,
-            setCurrent: true
+            parentSku: requestedSku,
+            setCurrent: false
           }
         ),
         this.loadCustomerTypes()
       ]);
 
+      if (!this.isActiveVisit(requestedSku)) {
+        return;
+      }
+
+      await this.$store.dispatch('product/setCurrent', product);
       this.isDataLoading = false;
       catalogHooksExecutors.productPageVisited(product);
     },
@@ -111,7 +121,7 @@ export default {
       } catch (error) {
         Logger.error(error, 'keychain-quote')();
 
-        if (this.isLeavePage || requestedSku !== this.bundleProductSku) {
+        if (!this.isActiveVisit(requestedSku)) {
           return;
         }
 

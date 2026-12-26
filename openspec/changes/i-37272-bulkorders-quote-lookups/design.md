@@ -20,6 +20,8 @@ Replace the separate `mounted` selection with one sequence for browser entry and
 
 In `BulkQuote`, `KeychainQuote` and `PillowQuote`, only the product gates browser entry and watched SKU changes. Start `fetchCustomerTypes` separately and log its rejection. The final question is optional and accepts an empty answer; the form can open without those choices. Keep the existing server prefetch behavior.
 
+The current product is shared between pages. Load the product with `setCurrent: false`, then select it and run the success hook only while the visit is active. Otherwise a late response would replace the sample of an open quotation and remove its form.
+
 For failed product, order, sample and quote requests, end loading, log the failure and skip success hooks. Replace with the named `error` route only while the visit is active. Set a leave flag in each page's existing `beforeRouteLeave`, which runs before global URL mapping. A reused page can switch products or orders without leaving, so also compare the captured SKU or order ID with the current one. Have the child `o-bulkorder-quotation-form` report a failed quote load with its requested order ID to `BulkorderQuotation`, where the live leave flag and order ID control the redirect. Keep required server errors on the normal SSR path.
 
 ### Keep the two explanations optional

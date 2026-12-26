@@ -81,12 +81,17 @@ export default {
         this.$store.dispatch('product/loadProduct',
           {
             parentSku: pillowQuoteProductSku,
-            setCurrent: true
+            setCurrent: false
           }
         ),
         this.loadCustomerTypes()
       ]);
 
+      if (this.isLeavePage) {
+        return;
+      }
+
+      await this.$store.dispatch('product/setCurrent', product);
       this.isDataLoading = false;
       catalogHooksExecutors.productPageVisited(product);
     },
