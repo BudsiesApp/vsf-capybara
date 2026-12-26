@@ -193,15 +193,20 @@ describe('BudsiesPalsKitProduct', () => {
 
     it('does not send a missing kit to the error page', async () => {
       const onError = jest.fn();
+      const previousErrorHandler = Vue.config.errorHandler;
       await open();
       Vue.config.errorHandler = onError;
-      settle.resolve();
-      await flush();
 
-      expect(onError.mock.calls[0][0]).toEqual(new Error('Product with "palsKit" sku not found'));
-      expect(replace).not.toHaveBeenCalled();
-      expect(EventBus.$emit).not.toHaveBeenCalled();
-      Vue.config.errorHandler = undefined as any;
+      try {
+        settle.resolve();
+        await flush();
+
+        expect(onError.mock.calls[0][0]).toEqual(new Error('Product with "palsKit" sku not found'));
+        expect(replace).not.toHaveBeenCalled();
+        expect(EventBus.$emit).not.toHaveBeenCalled();
+      } finally {
+        Vue.config.errorHandler = previousErrorHandler;
+      }
     });
 
     it('rejects the server render when the search fails', async () => {
