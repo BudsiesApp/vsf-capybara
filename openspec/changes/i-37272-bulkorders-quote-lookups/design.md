@@ -14,7 +14,7 @@ Vue does not wait for an asynchronous `beforeMount` before running `mounted`. `B
 
 ### Resolve the sample in one sequence
 
-Replace the separate `mounted` selection with one sequence for browser entry and server prefetch: obtain matching order information, derive the sample SKU, reuse the matching current or known product or await `product/loadProduct`, then select it and mark the page ready. Existing order information alone cannot establish sample readiness. Do not select a previous order's sample or commit an obsolete browser result. This avoids timers and a second load on hydration.
+Replace the separate `mounted` selection with one sequence for browser entry and server prefetch: obtain matching order information, derive the sample SKU, reuse the matching current or known product or await `product/loadProduct`, then select it and mark the page ready. Existing order information alone cannot establish sample readiness. Do not select a previous order's sample or commit an obsolete browser result. The store keeps one order, so wait for an unfinished order request before starting the next one. Treat a sample missing from a successful search as a failed required load. This avoids timers and a second load on hydration.
 
 ### Handle failed prerequisites at browser entry
 

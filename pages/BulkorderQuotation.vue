@@ -3,6 +3,7 @@
     <o-bulkorder-quotation-form
       :bulkorder-info="bulkorderInfo"
       :sample-product="sampleProduct"
+      @quotes-loading-failed="onRequiredDataLoadingFailed"
       v-if="isDataLoaded && sampleProduct"
     />
   </div>
@@ -11,7 +12,7 @@
 <script lang="ts">
 import Vue from 'vue';
 
-import { isServer } from '@vue-storefront/core/helpers';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 
@@ -31,7 +32,9 @@ export default Vue.extend({
   },
   data () {
     return {
-      isDataLoaded: false
+      isDataLoaded: false,
+      isLeavePage: false,
+      bulkorderInfoRequest: undefined as Promise<void> | undefined
     };
   },
   computed: {
@@ -74,46 +77,84 @@ export default Vue.extend({
       return info;
     }
   },
-  async mounted (): Promise<void> {
-    await this.setCurrentProduct();
-  },
   async serverPrefetch () {
     await (this as any).loadData();
   },
   async beforeMount () {
-    if (!this.bulkorderInfo) {
-      await this.loadData();
-    } else {
-      this.isDataLoaded = true;
-    }
+    await this.loadDataInBrowser();
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+    this.isLeavePage = true;
     next();
   },
   methods: {
-    async loadData (): Promise<void> {
-      await this.$store.dispatch('budsies/loadBulkOrderInfo', this.bulkorderId);
-
-      const product = await this.$store.dispatch('product/loadProduct', {
-        parentSku: this.sampleProductSku,
-        setCurrent: false
-      });
-
-      if (isServer) {
-        await this.$store.dispatch('product/setCurrent', product);
-      }
-
-      this.isDataLoaded = true;
+    isActiveVisit (bulkorderId: number): boolean {
+      return !this.isLeavePage && bulkorderId === this.bulkorderId;
     },
-    async setCurrentProduct (): Promise<void> {
-      if (this.sampleProduct) {
+    async loadBulkorderInfo (bulkorderId: number): Promise<void> {
+      // The store keeps one order, so a late response for the previous order would replace the current one
+      await this.bulkorderInfoRequest?.catch(() => {});
+
+      if (this.bulkorderInfo || !this.isActiveVisit(bulkorderId)) {
         return;
       }
 
-      const product = this.$store.getters['product/getProductBySkuDictionary'][this.sampleProductSku];
+      this.bulkorderInfoRequest = this.$store.dispatch('budsies/loadBulkOrderInfo', bulkorderId);
+      await this.bulkorderInfoRequest;
+    },
+    async loadData (): Promise<void> {
+      if (this.sampleProduct) {
+        this.isDataLoaded = true;
+        return;
+      }
+
+      const bulkorderId = this.bulkorderId;
+
+      this.isDataLoaded = false;
+      await this.loadBulkorderInfo(bulkorderId);
+
+      if (!this.isActiveVisit(bulkorderId)) {
+        return;
+      }
+
+      const sku = this.sampleProductSku;
+      const product = this.$store.getters['product/getProductBySkuDictionary'][sku] ||
+        await this.$store.dispatch('product/loadProduct', {
+          parentSku: sku,
+          setCurrent: false
+        });
+
+      if (!this.isActiveVisit(bulkorderId)) {
+        return;
+      }
+
+      if (!product) {
+        throw new Error(`Sample product "${sku}" not found`);
+      }
 
       await this.$store.dispatch('product/setCurrent', product);
+      this.isDataLoaded = true;
+    },
+    async loadDataInBrowser (): Promise<void> {
+      const bulkorderId = this.bulkorderId;
+
+      try {
+        await this.loadData();
+      } catch (error) {
+        Logger.error(error, 'bulkorder-quotation')();
+        this.onRequiredDataLoadingFailed(bulkorderId);
+      }
+    },
+    onRequiredDataLoadingFailed (bulkorderId: number): void {
+      if (this.isActiveVisit(bulkorderId)) {
+        this.$router.replace({ name: 'error' });
+      }
+    }
+  },
+  watch: {
+    async bulkorderId (): Promise<void> {
+      await this.loadDataInBrowser();
     }
   }
 })
