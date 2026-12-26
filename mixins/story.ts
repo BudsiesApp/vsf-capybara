@@ -1,4 +1,5 @@
 import Vue from 'vue';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { Logger } from '@vue-storefront/core/lib/logger';
 import { isServer } from '@vue-storefront/core/helpers';
 import { waitForStoryblokContentRender } from 'src/modules/vsf-storyblok-module';
@@ -77,6 +78,7 @@ export default Vue.extend({
         result = await this.fetchStory();
       } catch (error) {
         Logger.error(error, 'storyblok')();
+        addCacheTag('no-cache');
       }
 
       if (isServer || loadId !== this.storyLoadId) {

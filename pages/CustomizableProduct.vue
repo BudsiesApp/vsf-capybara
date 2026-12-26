@@ -88,7 +88,8 @@ export default defineComponent({
     const requestServices = useRequestServices();
     const { existingPlushieId, sku } = toRefs(props);
 
-    const { currentProduct, isDataLoaded } = useProductPage(sku);
+    const isLeavePage = ref(false);
+    const { currentProduct, isDataLoaded } = useProductPage(sku, isLeavePage);
     const canUsePersistedCustomizationState = ref<boolean>(false);
 
     const showForm = computed<boolean>(() => {
@@ -114,7 +115,6 @@ export default defineComponent({
     });
 
     const isFormMounted = ref(isServer);
-    const isLeavePage = ref(false);
 
     function onFormMounted () {
       isFormMounted.value = true;

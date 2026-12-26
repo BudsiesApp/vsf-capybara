@@ -31,4 +31,4 @@ In `o-bulkorder-quotation-form.vue`, start `budsies/loadBulkorderQuotes` indepen
 ## Risks / Trade-offs
 
 - The store keeps one order → after a history jump between two quotations, a late response for the previous order can blank the page. A reload fixes it.
-- Missing explanatory content → customers can still select a quote and healthy server renders remain cacheable. Merge into `bulkorders-theme` after the main changes and before deploying the shared UI to Bulk Orders. Use the Bulk Orders app branch for this theme's quote actions.
+- Missing explanatory content → customers can still select a quote and healthy server renders remain cacheable. The branch contains the shared theme changes. Merge it into `bulkorders-theme` before deploying the shared UI to Bulk Orders. Use the Bulk Orders app branch for this theme's quote actions.
