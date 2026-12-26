@@ -12,7 +12,7 @@
 
 ## Decisions
 
-Handle only the combined search rejection in the browser. Log it, settle the failed load and stop before product selection, visit hooks and the `beforeMount` impression. Capture the route at entry and invalidate the pending load in the existing `beforeRouteLeave`; replace with the named `error` route only if this visit is still current. Preserve SSR rejection and reuse the hydrated kit. Catching the entire method would misclassify the explicit missing-kit exception.
+Handle only the combined search rejection in the browser. Log it, settle the failed load and stop before product selection, visit hooks and the `beforeMount` impression. Set a leave flag in the existing `beforeRouteLeave`, which runs before the next URL is mapped. Check that flag before replacing with the named `error` route. The kit has a fixed SKU, so it needs no product-change listener. Preserve SSR rejection and reuse the hydrated kit. Catching the entire method would misclassify the explicit missing-kit exception.
 
 ## Risks / Trade-offs
 

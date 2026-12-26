@@ -15,7 +15,7 @@ If the combined product lookup fails in the browser, the Budsies Pals Kit SHALL 
 - **THEN** the existing error page replaces the placeholder and no successful kit impression is emitted
 
 #### Scenario: Customer leaves before failure
-- **WHEN** the kit lookup rejects after the customer moves to another destination
+- **WHEN** the kit lookup rejects after the customer leaves, including while the next address is still resolving
 - **THEN** the failed kit visit does not redirect the customer
 
 #### Scenario: The products are available
