@@ -26,7 +26,7 @@ In `OrderItemCustomize.vue`, wait for order details and the optional alteration 
 
 ### Use existing local outcomes
 
-- In `ExtraChargePurchase.vue`, retain the explicit parameter, absent-product and customization validation branches. Use the translated general error in the failed product/rush load path and return before replacement or add. Preserve separate cart-update feedback.
+- In `ExtraChargePurchase.vue`, retain the explicit parameter, absent-product and customization validation branches. Use the translated general error in the failed product/rush load path and return before replacement or add. Preserve separate cart-update feedback. Find the charge to replace by plushie and SKU alone: the cart can show an existing charge without product details, so its `is_alteration_product` field can be missing, and the link's SKU already identifies the product.
 - In `CrossSells.vue`, settle the browser parent lookup and each list independently on entry and parent change. A single catch around both lists could redirect while the other is still loading. Before either redirect or impression reporting, check that the visit number is still current. `beforeRouteLeave` and every new load increment it. Run the existing decision once for that visit only. Preserve SSR prefetch behavior.
 - In `m-related-products.vue`, let a failed search reach the existing list replacement with empty items for that type, unless another product has replaced the one it was started for. In `orders-history-suggested-items.vue`, handle lookup rejection and reset loading in `finally`; the computed list already uses available products.
 
