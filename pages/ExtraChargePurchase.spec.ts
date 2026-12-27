@@ -19,6 +19,13 @@ jest.mock('src/modules/customization-system/helpers/get-customization-id-by-opti
 }));
 jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart }) }));
 
+// The first item has no product details, because its product lookup failed
+const cartItems = [
+  { sku: 'extra', server_item_id: 1, extension_attributes: { plushie_id: '5' } },
+  { sku: 'extra', server_item_id: 2, extension_attributes: { plushie_id: '6' } },
+  { sku: 'upgrade', server_item_id: 3, extension_attributes: { plushie_id: '5' } }
+];
+
 const INCORRECT_LINK = 'Purchase link is incorrect.';
 const GENERAL_ERROR = 'Something went wrong. Please try again.';
 
@@ -36,7 +43,7 @@ async function open (lookups: { product?: () => any, rush?: () => any } = {}, cu
         dispatch,
         getters: {
           'user/getIsSessionStarted': true,
-          'cart/getCartItems': [{ sku: 'extra', is_alteration_product: true, extension_attributes: { plushie_id: 5 } }]
+          'cart/getCartItems': cartItems
         }
       },
       [routerInjectionKey as symbol]: { replace },
@@ -69,6 +76,7 @@ describe('ExtraChargePurchase', () => {
   it('replaces the matching item and opens the cart after a successful lookup', async () => {
     const { cartWrites, dispatch, replace } = await open();
     expect(cartWrites).toBe(2);
+    expect(dispatch).toHaveBeenCalledWith('cart/removeItem', { product: cartItems[0], removeByParentSku: false });
     expect(dispatch.mock.calls.filter(([action]) => action === 'product/loadProduct')).toHaveLength(1);
     expect(replace).toHaveBeenCalledWith({ name: 'detailed-cart' });
   });
