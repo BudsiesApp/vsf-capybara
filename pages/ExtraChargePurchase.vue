@@ -171,9 +171,7 @@ export default defineComponent({
       return cartItems.value.find((item) => {
         const plushieId = item.extension_attributes?.plushie_id;
 
-        return item.is_alteration_product &&
-          String(plushieId) === props.plushieId &&
-          item.sku === props.sku;
+        return String(plushieId) === props.plushieId && item.sku === props.sku;
       });
     });
 

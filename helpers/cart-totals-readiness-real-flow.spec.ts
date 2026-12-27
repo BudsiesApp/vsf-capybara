@@ -88,7 +88,7 @@ function createStore (actionOverrides = {}) {
     cart: {
       namespaced: true,
       state: {
-        cartItems: [createItem()], failedImportItemIds: [], cartIsLoaded: true, cartServerToken: TOKEN, cartItemsHash: null,
+        cartItems: [createItem()], cartIsLoaded: true, cartServerToken: TOKEN, cartItemsHash: null,
         cartServerLastTotalsSyncDate: 1000, syncPromise: null, startupPromise: null, connectionPromises: [],
         totalsSyncDepth: 0, totalsRefreshId: 0, hasTotalsRefreshFailed: false, isAddingToCart: false, isCartSyncing: false, isTotalsSyncing: false, isCouponProcessing: false,
         platformTotals: { grand_total: 200 }, platformTotalSegments: [], itemsAfterPlatformTotals: { 7: { item_id: 7, qty: 1 } }
