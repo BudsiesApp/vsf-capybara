@@ -75,6 +75,25 @@ export function useCartItemRemovableOptions (
     return dictionary;
   });
 
+  // IDs that availability rules take from outside the cart item, such as the size
+  // in the original order. The cart page cannot check them, so treats them as selected
+  const externalOptionValueIds = computed<string[]>(() => {
+    const ownOptionValueIds = Object.keys(optionValueDictionary.value);
+    const externalIds: string[] = [];
+
+    for (const customization of productCustomizations.value) {
+      for (const entity of [customization, ...(customization.optionData?.values || [])]) {
+        const ruleValueIds = entity.availabilityRules?.forActivatedOptionValueIds || [];
+
+        if (!ruleValueIds.some((id) => ownOptionValueIds.includes(id))) {
+          externalIds.push(...ruleValueIds);
+        }
+      }
+    }
+
+    return externalIds;
+  });
+
   const {
     addCustomizationOptionValue,
     customizationOptionValue,
@@ -86,12 +105,16 @@ export function useCartItemRemovableOptions (
   const {
     availableCustomization: availableCustomizationsDictionary,
     availableOptionValues,
+    removeAllUnavailableOptionValues,
     removeUnavailableOptionValues
   } = useAvailableCustomizations(
     productCustomizations,
     selectedOptionValuesIds,
     customizationOptionValue,
-    updateCustomizationOptionValue
+    updateCustomizationOptionValue,
+    externalOptionValueIds,
+    // The cart page shows what the customer pays for until they change the item
+    false
   );
 
   const { bundleOptions } = useCustomizationsBundleOptions(
@@ -170,7 +193,13 @@ export function useCartItemRemovableOptions (
           continue;
         }
 
-        dictionary[selectedValue] = removedOptionValueIds.includes(selectedValue);
+        const isRemoved = removedOptionValueIds.includes(selectedValue);
+
+        if (isRemoved && !availableOptionValues.value.some((value) => value.id === selectedValue)) {
+          continue;
+        }
+
+        dictionary[selectedValue] = isRemoved;
       }
     }
 
@@ -345,6 +374,8 @@ export function useCartItemRemovableOptions (
     }
   ): Promise<void> {
     restoreRelatedOptions(customizationId, optionValue);
+    // Restoring must not bring back a selection that is no longer available
+    removeAllUnavailableOptionValues();
 
     await syncCartItem(
       optionValue,

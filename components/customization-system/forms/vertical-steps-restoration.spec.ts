@@ -95,6 +95,7 @@ jest.mock('src/modules/customization-system', () => {
     useCustomizationOptionValidation: () => ({ validationRules: '', isFieldRequired: false, validationRef: ref('validation') }),
     useCustomizationsOptionsDefaultValue: require('src/modules/customization-system/composables/use-customizations-options-default-value').useCustomizationsOptionsDefaultValue,
     PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID: 'production_time_selector_standard_option',
+    useExistingCartItemCleanup: jest.fn(),
     isFileUploadValue: () => false,
     requiredCustomizationsFilter: () => true,
     useOptionValuesPrice: values => mockProductMode.value ? require('src/modules/customization-system/composables/use-option-values-price').useOptionValuesPrice(values) : ({ optionValuePriceDictionary: computed(() => Object.fromEntries(values.value.map(value => [value.id, { regular: value.price || 0, special: null }]))) }),

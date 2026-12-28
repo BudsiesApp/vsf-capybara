@@ -22,6 +22,8 @@ export function useAlterationProductsLoader (
 ) {
   const applicationStore = useStore();
   const isLoading = ref<boolean>(false);
+  // A product prepared before the Rush data is loaded loses its Production Time
+  const isFirstLoadFinished = ref<boolean>(false);
 
   const allOrderItems = computed<{ order: Order; item: OrderItem }[]>(() =>
     orders.value.flatMap(order => order.items.map(item => ({ order, item })))
@@ -52,6 +54,10 @@ export function useAlterationProductsLoader (
 
   const alterationProductByOrderItemId = computed<Record<number, Product>>(() => {
     const dictionary: Record<number, Product> = {};
+
+    if (!isFirstLoadFinished.value) {
+      return dictionary;
+    }
 
     for (const { order, item } of allOrderItems.value) {
       const alterationSku = item.extension_attributes?.alteration_product?.sku;
@@ -106,6 +112,7 @@ export function useAlterationProductsLoader (
         );
       } finally {
         isLoading.value = false;
+        isFirstLoadFinished.value = true;
       }
 
       return;
@@ -126,6 +133,7 @@ export function useAlterationProductsLoader (
       ]);
     } finally {
       isLoading.value = false;
+      isFirstLoadFinished.value = true;
     }
   }
 

@@ -132,6 +132,7 @@ import {
   PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID,
   requiredCustomizationsFilter,
   useAvailableCustomizations,
+  useExistingCartItemCleanup,
   useAvailableOptionsValuesFilter,
   useCustomizationsBundleOptions,
   useCustomizationsFilter,
@@ -322,13 +323,20 @@ export default defineComponent({
     const {
       availableCustomizations,
       availableOptionValues,
-      customizationAvailableOptionValues
+      customizationAvailableOptionValues,
+      removeAllUnavailableOptionValues
     } = useAvailableCustomizations(
       productCustomizations,
       selectedOptionValuesIds,
       customizationOptionValue,
       updateCustomizationOptionValue,
       orderItemSelectedOptionValueIds
+    );
+
+    useExistingCartItemCleanup(
+      existingCartItem,
+      productCustomizations,
+      removeAllUnavailableOptionValues
     );
 
     const { addedToCartOptionValueId } = useExistingCartItemOptionValues(

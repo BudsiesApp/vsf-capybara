@@ -95,6 +95,7 @@ jest.mock('src/modules/customization-system', () => ({
   ...jest.requireActual('src/modules/customization-system/types/production-time-selector-standard-option-value-id'),
   ...jest.requireActual('src/modules/customization-system/types/option-type'),
   requiredCustomizationsFilter: () => true,
+  useExistingCartItemCleanup: jest.fn(),
   useAvailableCustomizations: productCustomizations => ({
     availableCustomizations: productCustomizations,
     availableOptionValues: ref([]),
