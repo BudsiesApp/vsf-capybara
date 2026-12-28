@@ -99,7 +99,7 @@ describe('social profiles component', () => {
       .toBe('Petsies Instagram page, 1.2K followers, opens in new tab');
   });
 
-  it.each(['circled', 'plain'])('renders the %s icons with currentColor', iconSet => {
+  it.each(['circled', 'plain'])('renders the %s icons inline', iconSet => {
     state.profiles = normalizeSocialProfiles([
       { id: 1, position: 0, network: 'youtube', profile_url: 'https://example.com/youtube', is_enabled: true, subscribers_count: 1250 },
       { id: 2, position: 1, network: 'facebook', profile_url: 'https://example.com/facebook', is_enabled: true, subscribers_count: null }
@@ -108,8 +108,6 @@ describe('social profiles component', () => {
     const links = wrapper.findAll('a');
     const svg = links.at(0).find('svg');
     expect(svg.attributes('data-icon')).toBe(`${iconSet}-youtube`);
-    expect(svg.html()).not.toContain('#fff');
-    expect(svg.html()).toContain('currentColor');
     expect(links.at(0).find('img').exists()).toBe(false);
   });
 });

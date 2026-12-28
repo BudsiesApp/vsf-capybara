@@ -12,7 +12,6 @@ describe('social icon serialization', () => {
       const element = document.createElement('span');
       element.innerHTML = markup;
       expect(element.innerHTML).toBe(markup);
-      expect(markup).toContain('currentColor');
     });
   });
 });

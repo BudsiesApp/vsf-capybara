@@ -151,6 +151,14 @@ $single-row-min-width: 390px;
       width: 100%;
       height: 100%;
     }
+
+    ::v-deep [fill]:not([fill="none"]) {
+      fill: currentColor;
+    }
+
+    ::v-deep [stroke] {
+      stroke: currentColor;
+    }
   }
 
   &__count {
