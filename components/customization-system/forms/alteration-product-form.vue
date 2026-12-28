@@ -481,7 +481,7 @@ export default defineComponent({
         return;
       }
 
-      // Another submission or cart sync can start while validation is pending
+      // Another submission or cart change can start while validation is pending
       if (!canSubmit.value) {
         return;
       }

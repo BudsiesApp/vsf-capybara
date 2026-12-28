@@ -5,11 +5,18 @@ import { makeBuilderChoices } from 'src/modules/gift-card/helpers/amasty-contrac
 import { constructorBundleSkus } from 'src/modules/gift-card/helpers/constructor-labels';
 import CartLineItem from './cart-line-item.vue';
 
+const mockPending: Record<string, number> = {};
+let mockMaxQuantity = 1;
+let mockSubmittingOptions = false;
+const mockRouter = { currentRoute: {} as any, push: jest.fn() };
+
 const mockStore = {
   getters: {
     'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
     'cart/isSyncing': false,
-    'currency/active': { symbol: '$' }
+    'cart/isCartLocked': false,
+    'currency/active': { symbol: '$' },
+    'cart/getDisplayQuantity': (product: any) => mockPending[product.id] || product.qty
   },
   dispatch: jest.fn(),
   commit: jest.fn()
@@ -17,7 +24,7 @@ const mockStore = {
 
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: () => mockStore,
-  useRouter: () => ({ push: jest.fn() }),
+  useRouter: () => mockRouter,
   useI18n: () => ({ t: (key: string, values = {}) => key.replace(/\{(\w+)\}/g, (_, name) => values[name]) })
 }));
 jest.mock('@storefront-ui/vue', () => ({
@@ -28,9 +35,8 @@ jest.mock('@storefront-ui/vue', () => ({
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ getThumbnailForProduct: () => 'thumb.png' }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
   CART_ITEM_LOCALIZED_PRICE_DICTIONARY: 'cart/prices',
-  IS_CART_SYNCING: 'cart/isSyncing'
+  IS_CART_UPDATING: 'cart/isSyncing'
 }));
-jest.mock('@vue-storefront/core/modules/cart/store/mutation-types', () => ({ CART_UPD_ITEM: 'upd' }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function', () => ({ __esModule: true, default: (item: any) => item.id }));
 jest.mock('@vue-storefront/core/helpers', () => ({ onlineHelper: { isOnline: true } }));
 jest.mock('src/modules/currency', () => ({ GET_ACTIVE_CURRENCY: 'currency/active' }));
@@ -44,10 +50,11 @@ jest.mock('src/modules/shared', () => ({
   ProductPurchaseFlow: {},
   PriceHelper: { formatProductPrice: () => ({ regular: '$1', special: '' }) }
 }));
-jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => 1 }));
+jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => mockMaxQuantity }));
 jest.mock('theme/helpers/use-cart-item-removable-options', () => ({
   useCartItemRemovableOptions: () => ({
     initialCustomizationState: ref([]), removableOptions: ref([]), removedOptions: ref([]),
+    isSubmitting: ref(mockSubmittingOptions),
     removeOption: jest.fn(), restoreOption: jest.fn()
   })
 }));
@@ -56,13 +63,17 @@ jest.mock('theme/helpers/use-cart-item-configuration', () => ({
     customizationGroups: ref([]), hasCustomizableProperties: ref(false), plushieName: ref(''), selectionsCount: ref(0)
   })
 }));
-jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({ render: h => h('span') }));
+jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({
+  name: 'Quantity',
+  props: ['value', 'disabled'],
+  render: h => h('span')
+}));
 jest.mock('theme/components/molecules/m-cart-line-coupon-offer.vue', () => ({ render: h => h('span') }));
 jest.mock('theme/components/molecules/m-expandable-section.vue', () => ({
   render (h) { return h('div', { class: 'expandable-section' }, this.$slots.default); }
 }));
 jest.mock('./cart-item-configuration-extended.vue', () => ({
-  props: ['productOptions'],
+  props: ['productOptions', 'isOptionsManageDisabled'],
   render (h) { return h('div', { class: 'fallback-options' }, this.productOptions.map(option => `${option.label}: ${option.value}`)); }
 }));
 
@@ -119,5 +130,69 @@ describe('cart line item gift card details', () => {
 
     expect(wrapper.find('.m-gift-card-details').exists()).toBe(false);
     expect(wrapper.find('.fallback-options').text()).toBe('Color: Red');
+  });
+});
+
+describe('cart line item actions', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockMaxQuantity = 10;
+    mockRouter.currentRoute = { name: 'detailed-cart' };
+    delete mockPending.mug;
+    mockStore.getters['cart/isSyncing'] = false;
+    mockStore.getters['cart/isCartLocked'] = false;
+  });
+
+  afterAll(() => { mockMaxQuantity = 1; });
+
+  const selector = (wrapper: ReturnType<typeof mountLine>) => wrapper.findComponent({ name: 'Quantity' });
+
+  it('shows the waiting quantity and hands a new one to the cart', () => {
+    mockPending.mug = 3;
+    const wrapper = mountLine(mug);
+
+    expect(selector(wrapper).props('value')).toBe(3);
+    selector(wrapper).vm.$emit('input', 4);
+
+    expect(mockStore.dispatch).toHaveBeenCalledWith('cart/updateQuantity', { product: mug, qty: 4 });
+  });
+
+  it('keeps its controls inactive while a request runs', () => {
+    mockStore.getters['cart/isSyncing'] = true;
+    mockStore.getters['cart/isCartLocked'] = true;
+    const wrapper = mountLine(mug);
+
+    expect(selector(wrapper).props('disabled')).toBe(true);
+    selector(wrapper).vm.$emit('input', 4);
+    (wrapper.vm as any).removeHandler();
+
+    expect(mockStore.dispatch).not.toHaveBeenCalled();
+    expect(wrapper.emitted('remove')).toBeUndefined();
+  });
+
+  it('leaves the removal to the page', () => {
+    const wrapper = mountLine(mug);
+
+    (wrapper.vm as any).removeHandler();
+
+    expect(wrapper.emitted('remove')).toEqual([[mug]]);
+  });
+
+  it('keeps only the quantity working while a new quantity waits', () => {
+    mockStore.getters['cart/isCartLocked'] = true;
+    const wrapper = mountLine(mug);
+
+    expect(selector(wrapper).props('disabled')).toBe(false);
+    (wrapper.vm as any).removeHandler();
+
+    expect(wrapper.emitted('remove')).toBeUndefined();
+  });
+
+  it('disables the option buttons while an option edit is submitting', () => {
+    mockSubmittingOptions = true;
+    const wrapper = mountLine(mug);
+    mockSubmittingOptions = false;
+
+    expect(wrapper.find('.fallback-options').vm.$props.isOptionsManageDisabled).toBe(true);
   });
 });
