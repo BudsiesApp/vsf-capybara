@@ -14,14 +14,6 @@
 
     <p>
       {{ $t('Our design team will now examine your image(s) and notes to develop the best quote for your specific needs. We\'ll email you if we have any clarification questions. In the meantime, we thank you for your patience. While we\'ve made tens of thousands of custom plush orders, we always pour our hearts into each project we take on.') }}
-
-      {{ $t('You can also check out') }}
-
-      <router-link to="/blog/" target="_blank">
-        {{ $t('our fun blog') }}
-      </router-link>
-
-      {{ $t('while you wait!') }}
     </p>
 
     <div class="_image" />
