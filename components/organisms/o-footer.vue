@@ -199,6 +199,8 @@ export default {
 @import "~@storefront-ui/shared/styles/helpers/breakpoints";
 
 .o-footer {
+  --social-profiles-color: var(--c-text);
+
   padding-bottom: var(--spacer-lg);
   margin-top: calc(var(--spacer-2xl) + var(--spacer-xl));
   background-image: url(/assets/footer-grass-bg.png);
