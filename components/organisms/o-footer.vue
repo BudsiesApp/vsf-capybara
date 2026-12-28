@@ -200,7 +200,6 @@ export default {
 .o-footer {
   --social-profiles-icon-size: 32px;
   --social-profiles-margin: 0;
-  --social-profiles-justify-items: start;
 
   background-color: var(--c-footer);
   padding-bottom: var(--spacer-lg);
