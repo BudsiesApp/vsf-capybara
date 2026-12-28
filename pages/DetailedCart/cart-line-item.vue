@@ -344,11 +344,7 @@ export default defineComponent({
         : `${selectionsCount.value} ${applicationI18n.t('selections')}`;
     });
 
-    function syncQuantity (): Promise<any> | void {
-      if (isCartSyncing.value) {
-        return;
-      }
-
+    function syncQuantity (): Promise<any> {
       return applicationStore.dispatch('cart/sync', { forceClientState: true });
     }
 
