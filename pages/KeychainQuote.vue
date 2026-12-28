@@ -14,6 +14,7 @@
 <script lang="ts">
 import config from 'config';
 import { htmlDecode } from '@vue-storefront/core/filters';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 
@@ -38,7 +39,8 @@ export default {
   },
   data () {
     return {
-      isDataLoading: false
+      isDataLoading: false,
+      isLeavePage: false
     };
   },
   computed: {
@@ -70,7 +72,7 @@ export default {
       return;
     }
 
-    void this.loadData();
+    void this.loadDataInBrowser();
   },
   serverPrefetch (): Promise<void> {
     const ssrContext = this.$ssrContext;
@@ -81,35 +83,65 @@ export default {
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+    this.isLeavePage = true;
     next();
   },
   methods: {
+    isActiveVisit (requestedSku: string): boolean {
+      return !this.isLeavePage && requestedSku === this.bundleProductSku;
+    },
     async loadData (): Promise<void> {
+      const requestedSku = this.bundleProductSku;
+
       this.isDataLoading = true;
 
-      const dataLoadingPromises = [this.$store.dispatch('product/loadProduct',
-        {
-          parentSku: this.bundleProductSku,
-          setCurrent: true
-        }
-      )];
-      const customerTypesLoadingPromise = this.$store.dispatch('budsies/fetchCustomerTypes');
+      const [product] = await Promise.all([
+        this.$store.dispatch('product/loadProduct',
+          {
+            parentSku: requestedSku,
+            setCurrent: false
+          }
+        ),
+        this.loadCustomerTypes()
+      ]);
 
-      if (this.$isServer) {
-        dataLoadingPromises.push(customerTypesLoadingPromise);
+      if (!this.isActiveVisit(requestedSku)) {
+        return;
       }
 
-      const [product] = await Promise.all(dataLoadingPromises);
-
+      await this.$store.dispatch('product/setCurrent', product);
       this.isDataLoading = false;
-
       catalogHooksExecutors.productPageVisited(product);
+    },
+    async loadDataInBrowser (): Promise<void> {
+      const requestedSku = this.bundleProductSku;
+
+      try {
+        await this.loadData();
+      } catch (error) {
+        Logger.error(error, 'keychain-quote')();
+
+        if (this.isActiveVisit(requestedSku)) {
+          this.$router.replace({ name: 'error' });
+        }
+      }
+    },
+    async loadCustomerTypes (): Promise<void> {
+      const request = this.$store.dispatch('budsies/fetchCustomerTypes');
+
+      if (this.$isServer) {
+        return request;
+      }
+
+      // The question is optional, so the form doesn't wait for its answers
+      request.catch((error: Error) => Logger.error(error, 'keychain-quote')());
     }
   },
   watch: {
     bundleProductSku (newValue: string, oldValue?: string) {
       if (newValue !== oldValue) {
-        void this.loadData();
+        this.isLeavePage = false;
+        void this.loadDataInBrowser();
       }
     }
   },
