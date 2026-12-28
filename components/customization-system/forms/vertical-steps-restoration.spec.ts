@@ -1,5 +1,5 @@
 import Vue, { computed, ref, reactive } from 'vue';
-import { mount } from '@vue/test-utils';
+import { mount, shallowMount } from '@vue/test-utils';
 import VerticalStepsForm from './vertical-steps-form.vue';
 import FormWithImagesGallery from './form-with-images-gallery.vue';
 import OrderItemCustomizationForm from './order-item-customization-form.vue';
@@ -11,7 +11,7 @@ const mockProductMode = ref(false);
 const mockWizardMode = ref(false);
 const mockValues = ref<any[]>([]);
 const mockUpdate = jest.fn();
-const mockAddToCart = jest.fn().mockResolvedValue(undefined);
+const mockAddToCart = jest.fn().mockResolvedValue(true);
 const mockValidate = jest.fn().mockResolvedValue(true);
 const mockLoadProduct = jest.fn().mockResolvedValue(undefined);
 const mockPush = jest.fn();
@@ -40,7 +40,7 @@ jest.mock('@vue-storefront/core/helpers', () => ({ isServer: false, PriceHelper:
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: value => value } }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ notifications: { createNotification: jest.fn() } }));
 jest.mock('@vue-storefront/core/additional-content', () => ({ AdditionalContentOutlet: {}, useAdditionalContent: () => [] }));
-jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isSubmitting: ref(false) }) }));
+jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isCartLocked: ref(false), isSubmitting: ref(false) }) }));
 jest.mock('theme/helpers/use-bulk-images-upload', () => ({ useBulkImagesUpload: () => ({}) }));
 jest.mock('theme/helpers/use-customize-action', () => ({ useCustomizeAction: () => ({ confirmCustomization: jest.fn(), isSubmitting: ref(false) }) }));
 jest.mock('theme/helpers/use-image-upload', () => ({ useImageUpload: () => ({ uploadImage: jest.fn() }) }));
@@ -259,7 +259,7 @@ describe('product-page Holiday restoration', () => {
     const price = { props: ['regular'], render (h) { return h('span', { class: 'test-total' }, `Total $${this.regular}`); } };
     const wrapper = mount(FormWithImagesGallery, { propsData: { product: { id: 1, sku: 'test', name: 'Test', customizations: [option] }, canUsePersistedCustomizationState: true, showGallery: false }, mocks: { $t: value => value }, stubs: { SfButton: true, MFormErrors: true, ACustomPrice: price, ACustomProductQuantity: true, MOrderSubmitAgreement: true, MProductDescriptionStory: true } });
     let submitted;
-    mockAddToCart.mockImplementationOnce(async () => { submitted = mockState.value[0].value; });
+    mockAddToCart.mockImplementationOnce(async () => { submitted = mockState.value[0].value; return true; });
     try {
       await flush(); expect(wrapper.props('customizationMode')).toBe('addToCart'); expect(mockUpdate).not.toHaveBeenCalled();
       mockStore.getters.settled = true; await flush();
@@ -275,4 +275,37 @@ describe('product-page Holiday restoration', () => {
     } finally { wrapper.destroy(); }
   });
 
+});
+
+describe('rejected add to cart', () => {
+  const message = 'Something went wrong. Please try again.';
+
+  it.each([
+    ['vertical steps', VerticalStepsForm],
+    ['images gallery', FormWithImagesGallery],
+    ['creation wizard', CreationWizardForm]
+  ])('%s form shows the error once as it is and stays open', async (_, form) => {
+    mockProductMode.value = false;
+    // Only the wizard reads its groups as a ref
+    mockWizardMode.value = form === CreationWizardForm;
+    mockState = ref([]);
+    mockPush.mockClear();
+    mockAddToCart.mockReset().mockRejectedValueOnce(new Error(message));
+    mockValidate.mockResolvedValue(true);
+    mockStorage.getItem.mockReset().mockImplementation((_key, callback) => { callback?.(null, null); return Promise.resolve(null); });
+    mockStorage.removeItem.mockResolvedValue(undefined);
+    mockStorage.setItem.mockResolvedValue(undefined);
+    mockStore = { dispatch: jest.fn(), getters: reactive({ country: 'US', settled: true, currency: { symbol: '$' }, 'product/getProductBySkuDictionary': {}, 'localized-prices': {}, 'product/getCurrentProduct': { id: 1, sku: 'test', customizations: [] }, 'budsies/getProductRushAddons': () => [] }) };
+    const wrapper = shallowMount(form as any, { propsData: { product: { id: 1, sku: 'test', name: 'Test' } }, mocks: { $t: value => value } });
+
+    try {
+      await flush();
+      await (wrapper.vm as any).onFormSubmit();
+
+      expect(mockAddToCart).toHaveBeenCalledTimes(1);
+      expect(mockStore.dispatch.mock.calls.filter(([name]) => name === 'notification/spawnNotification'))
+        .toEqual([['notification/spawnNotification', expect.objectContaining({ type: 'danger', message })]]);
+      expect(mockPush).not.toHaveBeenCalled();
+    } finally { wrapper.destroy(); }
+  });
 });

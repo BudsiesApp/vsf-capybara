@@ -6,7 +6,7 @@ import AlterationProductForm from './alteration-product-form.vue';
 
 const mockExistingCartItem = ref<CartItem | undefined>();
 const mockSecondExistingCartItem = ref<CartItem | undefined>();
-const mockIsCartSyncing = ref(false);
+const mockIsCartLocked = ref(false);
 const mockDispatch = jest.fn();
 const mockAddToCartHandler = jest.fn().mockResolvedValue(undefined);
 const mockValidate = jest.fn().mockResolvedValue(true);
@@ -15,7 +15,7 @@ const mockPush = jest.fn();
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: () => ({
     dispatch: mockDispatch,
-    getters: { get 'cart/IS_CART_SYNCING' () { return mockIsCartSyncing.value; } }
+    getters: { get 'cart/isCartLocked' () { return mockIsCartLocked.value; } }
   }),
   useRouter: () => ({ push: mockPush }),
   useI18n: () => ({ t: value => value })
@@ -23,9 +23,6 @@ jest.mock('@vue-storefront/core/application-services', () => ({
 jest.mock('@vue-storefront/core/i18n', () => ({
   __esModule: true,
   default: { t: value => value }
-}));
-jest.mock('@vue-storefront/core/modules/cart', () => ({
-  IS_CART_SYNCING: 'cart/IS_CART_SYNCING'
 }));
 jest.mock('@storefront-ui/vue', () => ({
   SfButton: {
@@ -178,11 +175,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockExistingCartItem.value = existingItem(['upgrade']);
   mockSecondExistingCartItem.value = undefined;
-  mockIsCartSyncing.value = false;
+  mockIsCartLocked.value = false;
   mockDispatch.mockImplementation(action => {
     if (action === 'cart/removeItem') {
       mockExistingCartItem.value = undefined;
-      return Promise.resolve({ serverResponses: [{ status: 200 }] });
     }
 
     return Promise.resolve();
@@ -203,7 +199,7 @@ describe('alteration product form', () => {
     expect(wrapper.find('button').text()).toBe('Update Cart');
     expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     await submitForm(wrapper);
-    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item, removeByParentSku: false });
+    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item });
     expect(mockValidate).not.toHaveBeenCalled();
     expect(mockDispatch).toHaveBeenCalledWith('notification/spawnNotification', {
       type: 'info',
@@ -224,7 +220,7 @@ describe('alteration product form', () => {
     await selectUpgrades(wrapper, ['second']);
     await selectUpgrades(wrapper, []);
     await submitForm(wrapper);
-    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item, removeByParentSku: false });
+    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item });
   });
 
   it('saves the remaining upgrade when one of two is unchecked', async () => {
@@ -243,7 +239,7 @@ describe('alteration product form', () => {
     expect(wrapper.find('button').text()).toBe('Update Cart');
     expect(wrapper.find('button').attributes('disabled')).toBeUndefined();
     await submitForm(wrapper);
-    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item, removeByParentSku: false });
+    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: item });
   });
 
   it('does nothing when an empty add is submitted', async () => {
@@ -273,7 +269,7 @@ describe('alteration product form', () => {
       if (action === 'cart/removeItem') {
         mockExistingCartItem.value = undefined;
 
-        return Promise.resolve({ serverResponses: [{ status: 404 }] });
+        return Promise.reject(new Error('Your cart is no longer available. Please add your items again.'));
       }
 
       return Promise.resolve();
@@ -293,7 +289,7 @@ describe('alteration product form', () => {
     expect(wrapper.find('button').text()).toBe('Add to Cart');
   });
 
-  it('blocks a removal in another form until the cart sync completes', async () => {
+  it('blocks a removal in another form until the running cart change ends', async () => {
     mockSecondExistingCartItem.value = existingItem(['upgrade'], 'two');
     const secondItem = mockSecondExistingCartItem.value;
     let finishRemoval: () => void = () => undefined;
@@ -302,11 +298,11 @@ describe('alteration product form', () => {
         return Promise.resolve();
       }
 
-      mockIsCartSyncing.value = true;
+      mockIsCartLocked.value = true;
       return new Promise(resolve => {
         finishRemoval = () => {
-          mockIsCartSyncing.value = false;
-          resolve({ serverResponses: [{ status: 200 }] });
+          mockIsCartLocked.value = false;
+          resolve(undefined);
         };
       });
     });
@@ -325,17 +321,17 @@ describe('alteration product form', () => {
     expect(secondForm.find('button').attributes('disabled')).toBeUndefined();
     await submitForm(secondForm);
     expect(removals()).toHaveLength(2);
-    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: secondItem, removeByParentSku: false });
+    expect(mockDispatch).toHaveBeenCalledWith('cart/removeItem', { product: secondItem });
     finishRemoval();
     await flush();
   });
 
-  it('does not save when a cart sync starts during validation', async () => {
+  it('does not save when a cart change starts during validation', async () => {
     let finishValidation: (isValid: boolean) => void = () => undefined;
     mockValidate.mockImplementationOnce(() => new Promise(resolve => { finishValidation = resolve; }));
     const wrapper = await mountForm();
     await submitForm(wrapper);
-    mockIsCartSyncing.value = true;
+    mockIsCartLocked.value = true;
     finishValidation(true);
     await flush();
     expect(mockAddToCartHandler).not.toHaveBeenCalled();

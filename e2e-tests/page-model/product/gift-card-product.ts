@@ -42,6 +42,7 @@ export class GiftCardTemplate {
 
 export class GiftCardProductPage {
   public readonly PRODUCT_NAME = 'Gift Card';
+  public readonly ADD_TO_CART_API_RESOURCE = '/api/cart/update';
 
   public formFieldLocator: Locator;
 
@@ -105,6 +106,18 @@ export class GiftCardProductPage {
     this.modalPreview = new GiftCardTemplate(page.locator('.sf-modal__content'));
 
     this.addToCartButton = page.locator('button._add-to-cart');
+  }
+
+  // The cart has the card only after the server confirms it, so a page load before that drops the add
+  public async addToCartAndVerifyResponse (): Promise<void> {
+    const responsePromise = this.page.waitForResponse(
+      response => response.url().includes(this.ADD_TO_CART_API_RESOURCE) && response.status() === 200
+    );
+
+    await this.addToCartButton.click();
+
+    const response = await responsePromise;
+    expect(response.ok()).toBeTruthy();
   }
 
   public async goto (): Promise<void> {

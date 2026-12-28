@@ -1,5 +1,6 @@
+import cloneDeep from 'lodash-es/cloneDeep';
 import { useStore } from '@vue-storefront/core/application-services';
-import { computed, ComputedRef, nextTick, onMounted, ref, Ref, set } from 'vue';
+import { computed, ComputedRef, nextTick, onMounted, ref, Ref, set, watch } from 'vue';
 
 import i18n from '@vue-storefront/core/i18n';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
@@ -31,6 +32,15 @@ function getRemovedOptionKey (customizationId: string, optionValue: Customizatio
   return `${customizationId}-${optionValueIds.sort().join('__')}`;
 }
 
+// Equal selections give equal keys, whatever the order of the values and the shape of an uploaded file
+function getSelectionKey (selections: Record<string, CustomizationOptionValue>): string {
+  return Object.entries(selections)
+    .map(([customizationId, value]) => getRemovedOptionKey(customizationId, value))
+    .filter(Boolean)
+    .sort()
+    .join();
+}
+
 export function useCartItemRemovableOptions (
   existingCartItem: Ref<CartItem>
 ) {
@@ -53,18 +63,6 @@ export function useCartItemRemovableOptions (
 
   const initialCustomizationState: Ref<CustomizationStateItem[]> = ref([]);
 
-  onMounted(() => {
-    const stateItems = existingCartItem.value.extension_attributes?.customization_state || [];
-
-    initialCustomizationState.value = stateItems
-      .filter((item) => !!item.value)
-      .map((item) => ({
-        customization_id: item.customization_id,
-        quantity: item.quantity || 1,
-        value: item.value
-      }));
-  });
-
   const initialCustomizationOptionValue: ComputedRef<Record<string, CustomizationOptionValue>> = computed(() => {
     const dictionary: Record<string, CustomizationOptionValue> = {};
 
@@ -79,6 +77,9 @@ export function useCartItemRemovableOptions (
     addCustomizationOptionValue,
     customizationOptionValue,
     customizationState,
+    existingCartItemCustomizationOptionValue,
+    mergeCustomizationState,
+    resetCustomizationState,
     selectedOptionValuesIds,
     updateCustomizationOptionValue
   } = useCustomizationState(existingCartItem);
@@ -106,7 +107,7 @@ export function useCartItemRemovableOptions (
     return applicationStore.getters['product/getProductBySkuDictionary'][existingCartItem.value.sku];
   });
 
-  const { addToCartHandler } = useAddToCart(
+  const { addToCartHandler, isSubmitting } = useAddToCart(
     product,
     quantity,
     customizationState,
@@ -288,6 +289,31 @@ export function useCartItemRemovableOptions (
     set(relatedRemovedOptionsByOptionKey.value, removedOptionKey, []);
   }
 
+  function fillFromCartItem (): void {
+    const items = existingCartItem.value.extension_attributes?.customization_state || [];
+
+    initialCustomizationState.value = items
+      .filter((item) => !!item.value)
+      .map((item) => ({
+        customization_id: item.customization_id,
+        quantity: item.quantity || 1,
+        value: item.value
+      }));
+    relatedRemovedOptionsByOptionKey.value = {};
+    resetCustomizationState();
+    // A copy, because restoring an option changes the list that holds it
+    mergeCustomizationState(cloneDeep(items));
+  }
+
+  onMounted(fillFromCartItem);
+
+  // Another tab or a pull can change the selections of the line. The row's own edit leaves them equal to its own.
+  watch(() => getSelectionKey(existingCartItemCustomizationOptionValue.value), (savedKey) => {
+    if (savedKey !== getSelectionKey(customizationOptionValue.value)) {
+      fillFromCartItem();
+    }
+  });
+
   function getOptionValueIdentifier (optionValueId: string): string | undefined {
     const optionValue = optionValueDictionary.value[optionValueId];
 
@@ -298,10 +324,9 @@ export function useCartItemRemovableOptions (
     return optionValue.sku || optionValue.id;
   }
 
-  async function syncCartItem (
+  async function saveCartItem (
     optionValueId: string,
-    successEvent: CartEvents,
-    rollback: () => void
+    successEvent: CartEvents
   ): Promise<void> {
     await nextTick();
 
@@ -314,7 +339,8 @@ export function useCartItemRemovableOptions (
         EventBus.$emit(successEvent, optionIdentifier);
       }
     } catch (error) {
-      rollback();
+      // The line has what Magento saved: nothing after a rejection, or the edit found by the pull after a lost response
+      fillFromCartItem();
       applicationStore.dispatch('notification/spawnNotification', {
         type: 'danger',
         message: getCartItemOptionErrorMessage(error),
@@ -331,11 +357,7 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     remove({ customizationId, optionValue });
 
-    await syncCartItem(
-      optionValue,
-      CartEvents.CART_UPGRADE_REMOVED,
-      () => restoreRelatedOptions(customizationId, optionValue)
-    );
+    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_REMOVED);
   }
 
   async function restoreOption (
@@ -346,15 +368,12 @@ export function useCartItemRemovableOptions (
   ): Promise<void> {
     restoreRelatedOptions(customizationId, optionValue);
 
-    await syncCartItem(
-      optionValue,
-      CartEvents.CART_UPGRADE_RESTORE,
-      () => remove({ customizationId, optionValue })
-    );
+    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_RESTORE);
   }
 
   return {
     initialCustomizationState,
+    isSubmitting,
     removableOptions,
     removeOption,
     removedOptions,

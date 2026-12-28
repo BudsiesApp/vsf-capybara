@@ -374,7 +374,7 @@ export default defineComponent({
     );
 
     const { quantity } = useProductQuantity(existingCartItem);
-    const { addToCartHandler, isSubmitting } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting } = useAddToCart(
       product,
       quantity,
       customizationState,
@@ -443,7 +443,7 @@ export default defineComponent({
       } catch (error) {
         applicationStore.dispatch('notification/spawnNotification', {
           type: 'danger',
-          message: 'Error: ' + error,
+          message: (error as Error).message,
           action1: { label: i18n.t('OK') }
         });
       }
@@ -453,7 +453,7 @@ export default defineComponent({
       return isSubmitting.value;
     });
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isSomeEntityBusy.value || isDisabled.value;
+      return isSomeEntityBusy.value || isDisabled.value || isCartLocked.value;
     });
 
     const pageTitle = computed<string>(() => {

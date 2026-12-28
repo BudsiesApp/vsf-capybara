@@ -67,7 +67,7 @@ jest.mock('@vue-storefront/core/modules/checkout', () => ({
 jest.mock('@vue-storefront/core/modules/cart', () => ({
   __esModule: true,
   default: {},
-  IS_CART_SYNCING: jest.fn(() => ({}))
+  IS_CART_UPDATING: jest.fn(() => ({}))
 }));
 jest.mock('theme/store/ui/modals', () => ({
   __esModule: true,
@@ -116,3 +116,62 @@ it.each([true, false])(
     wrapper.destroy();
   }
 );
+
+describe('cart page removal and departure', () => {
+  const items = [{ id: 'a' }, { id: 'b' }];
+
+  function context (dispatch: jest.Mock) {
+    return {
+      products: items,
+      getCartItemKey: () => 'item',
+      $store: { dispatch },
+      $t: (text: string) => text,
+      cartItemRemovalAnnouncement: '',
+      pendingCartItemFocusKey: null as string | null,
+      shouldFocusEmptyCart: false
+    };
+  }
+
+  const remove = (ctx: unknown) => (Page as any).methods.onItemRemove.call(ctx, items[0]);
+
+  it('announces the removal only after the server confirmed it', async () => {
+    let confirm: (isRemoved: boolean) => void = () => undefined;
+    const ctx = context(jest.fn(() => new Promise<boolean>(resolve => { confirm = resolve; })));
+    const removal = remove(ctx);
+    expect(ctx.cartItemRemovalAnnouncement).toBe('');
+    expect(ctx.pendingCartItemFocusKey).toBe('item');
+
+    confirm(true);
+    await removal;
+
+    expect(ctx.cartItemRemovalAnnouncement).toBe('Product removed from cart.');
+  });
+
+  it('reports a rejected removal once and moves no focus', async () => {
+    const dispatch = jest.fn(async (action: string) => {
+      if (action === 'cart/removeItem') throw new Error('Not allowed');
+    });
+    const ctx = context(dispatch);
+
+    await remove(ctx);
+
+    expect(dispatch.mock.calls.filter(([action]) => action === 'notification/spawnNotification')).toEqual([
+      ['notification/spawnNotification', expect.objectContaining({ type: 'danger', message: 'Not allowed' })]
+    ]);
+    expect(ctx.pendingCartItemFocusKey).toBeNull();
+    expect(ctx.cartItemRemovalAnnouncement).toBe('');
+  });
+
+  it.each([
+    ['cart-recovery', 1],
+    ['checkout', 0]
+  ])('sends waiting quantities when leaving for %s', (name, count) => {
+    const dispatch = jest.fn();
+    const next = jest.fn();
+
+    (Page as any).beforeRouteLeave.call(context(dispatch), { name }, {}, next);
+
+    expect(dispatch.mock.calls.filter(([action]) => action === 'cart/flushPendingQuantities')).toHaveLength(count);
+    expect(next).toHaveBeenCalledTimes(1);
+  });
+});
