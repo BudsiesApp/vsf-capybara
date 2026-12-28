@@ -26,7 +26,7 @@
         </div>
       </SfFooterColumn>
 
-      <SfFooterColumn :title="$t('Social')" class="social-column desktop-only">
+      <SfFooterColumn v-if="socialProfiles.length" :title="$t('Social')" class="social-column desktop-only">
         <social-profiles icon-set="plain" />
       </SfFooterColumn>
 
@@ -82,6 +82,7 @@ import {
 
 import { BaseImage } from 'src/modules/budsies';
 import { PrivacyPolicyLink } from 'src/modules/shared';
+import { GET_SOCIAL_PROFILES_GETTER } from 'src/modules/social-profiles';
 
 import MBudsiesBrands from '../molecules/m-budsies-brands';
 import SocialProfiles from '../social-profiles.vue';
@@ -113,7 +114,10 @@ export default {
   },
   computed: {
 
-    ...mapGetters('user', ['isLoggedIn'])
+    ...mapGetters('user', ['isLoggedIn']),
+    ...mapGetters({
+      socialProfiles: GET_SOCIAL_PROFILES_GETTER
+    })
   }
 };
 </script>
