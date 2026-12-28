@@ -1,3 +1,10 @@
+# subscription-form-layout Specification
+
+## Purpose
+Keep subscription forms readable and easy to use on narrow screens.
+
+## Requirements
+
 ### Requirement: Subscription forms stack controls on mobile viewports
 The system SHALL render reusable subscription forms in a vertical layout on mobile viewports so the email input appears above the related call-to-action button.
 

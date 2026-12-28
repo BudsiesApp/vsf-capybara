@@ -38,10 +38,8 @@ const CartRecovery = () =>
   import(/* webpackChunkName: "vsf-cart-recovery" */ 'theme/pages/CartRecovery');
 const CrossSells = () =>
   import(/* webpackChunkName: "vsf-cross-sells" */ 'theme/pages/CrossSells');
-const GiftCards = () =>
-  import(/* webpackChunkName: "vsf-gift-cards" */ 'theme/pages/GiftCards');
-const CreativityKitProduct = () =>
-  import(/* webpackChunkName: "vsf-creativity-kit-product" */ 'theme/pages/CreativityKitProduct');
+const GiftCardConstructor = () =>
+  import(/* webpackChunkName: "vsf-gift-card-constructor" */ 'theme/pages/GiftCardConstructor');
 const Raffle = () =>
   import(/* webpackChunkName: "vsf-raffle" */ 'theme/pages/Raffle');
 const InspirationMachine = () =>
@@ -493,12 +491,7 @@ let routes = [
     })
   },
   { name: 'recover-cart', path: '/alerts/recover/cart/id/:id/code/:code/', component: CartRecovery },
-  { name: 'gift-cards', path: '/giftcards/', component: GiftCards },
-  {
-    name: 'giftbox',
-    path: '/gift-box/',
-    component: CreativityKitProduct
-  },
+  { name: 'gift-cards', path: '/giftcards/', component: GiftCardConstructor },
   {
     name: 'cut-out-blankets-alias-1',
     path: '/blankets/index/create/type/cut-out-blankets/',

@@ -282,16 +282,6 @@ export default Vue.extend({
           url: '/giftcards/'
         },
         {
-          label: this.$t('Gift Boxes'),
-          url: {
-            name: 'giftbox'
-          },
-          isActive: () => {
-            return this.$route.name === 'configurable-product' &&
-             this.$route.params?.parentSku === 'gift_box';
-          }
-        },
-        {
           label: this.$t('Budsies Pals'),
           url: '/budsiespals/'
         },
