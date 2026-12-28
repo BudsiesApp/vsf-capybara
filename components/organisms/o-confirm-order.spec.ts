@@ -2,6 +2,7 @@ import Vue from 'vue';
 import Vuex, { Store } from 'vuex';
 import { mount, Wrapper } from '@vue/test-utils';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
+import { storeInjectionKey } from '@vue-storefront/core/application-services/injection-keys';
 
 import OConfirmOrder from './o-confirm-order.vue';
 
@@ -35,6 +36,7 @@ jest.mock('@vue-storefront/core/modules/checkout/components/Payment', () => ({
   }
 }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
+  IS_CART_SYNCING: 'cart/isCartSyncing',
   IS_COUPON_PROCESSING: 'cart/isCouponProcessing',
   IS_TOTALS_SYNCING: 'cart/isTotalsSyncing',
   IS_PAYMENT_METHODS_SYNCING: 'cart/isPaymentMethodsSyncing',
@@ -137,6 +139,8 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
     state: {
       cart: {
         cartItems,
+        paymentTotals: { base_grand_total: 10 },
+        isCartSyncing: false,
         isCouponProcessing: false,
         isTotalsSyncing: false,
         isPaymentMethodsSyncing: false,
@@ -162,7 +166,9 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
     },
     getters: {
       'cart/getCartItems': (state) => state.cart.cartItems,
+      'cart/getPaymentTotals': (state) => state.cart.paymentTotals,
       'cart/isVirtualCart': (state) => state.cart.cartItems.every((item) => item.extension_attributes.is_virtual_item),
+      'cart/isCartSyncing': (state) => state.cart.isCartSyncing,
       'cart/isCouponProcessing': (state) => state.cart.isCouponProcessing,
       'cart/isTotalsSyncing': (state) => state.cart.isTotalsSyncing,
       'cart/isPaymentMethodsSyncing': (state) => state.cart.isPaymentMethodsSyncing,
@@ -181,7 +187,9 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
       'currency/activeCurrency': () => ({ symbol: '$' })
     },
     actions: {
-      'braintree/createBraintreeClient': () => ({})
+      'braintree/createBraintreeClient': () => ({}),
+      'notification/spawnNotification': () => {},
+      'cart/syncTotals': ({ state }) => { state.cart.paymentTotals = { base_grand_total: 10 }; }
     }
   });
 }
@@ -190,7 +198,7 @@ function mountConfirmOrder (store: Store<any>): Wrapper<any> {
   return mount(OConfirmOrder, {
     store,
     propsData: { isActive: true },
-    provide: { ImageHandlerService: {} },
+    provide: { ImageHandlerService: {}, [storeInjectionKey]: store },
     stubs: { SfAccordionItem: true },
     mocks: { $t: (key: string) => key }
   });
@@ -236,6 +244,38 @@ describe('OConfirmOrder', () => {
     await findPlaceOrderButton(wrapper).trigger('click');
 
     expect(hasPlacedOrder()).toBe(true);
+  });
+
+  it('does not allow payment while a cart change is being sent, without offering a refresh', async () => {
+    const store = createStore();
+    store.state.cart.isCartSyncing = true;
+    const wrapper = mountConfirmOrder(store);
+
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).not.toContain('Refresh totals');
+
+    store.state.cart.isCartSyncing = false;
+    await Vue.nextTick();
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeUndefined();
+  });
+
+  it('requires a business refresh before payment and rechecks totals before handing off the order', async () => {
+    const store = createStore();
+    const dispatch = jest.spyOn(store, 'dispatch');
+    store.state.cart.paymentTotals = null;
+    const wrapper = mountConfirmOrder(store);
+
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeDefined();
+    await wrapper.findAll('button').filter(button => button.text() === 'Refresh totals').at(0).trigger('click');
+    expect(dispatch).toHaveBeenCalledWith('cart/syncTotals', { forceServerSync: true });
+    expect(hasPlacedOrder()).toBe(false);
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeUndefined();
+
+    store.state.cart.paymentTotals = null;
+    wrapper.vm.placeOrder();
+    expect(hasPlacedOrder()).toBe(false);
+    expect(dispatch).toHaveBeenCalledWith('notification/spawnNotification', expect.objectContaining({ type: 'warning' }));
+    wrapper.destroy();
   });
 
   it.each([

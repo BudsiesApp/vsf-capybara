@@ -35,13 +35,16 @@
 
 <script lang="ts">
 import { useFormPageReadiness } from 'theme/helpers/use-form-page-readiness';
-import { emitPageRenderedEvent } from 'src/modules/shared';
+import { BudsieStatus, emitPageRenderedEvent } from 'src/modules/shared';
 import { useI18n } from '@vue-storefront/core/application-services';
 import {
   computed,
   defineComponent,
+  onBeforeMount,
   PropType,
-  toRefs
+  ref,
+  toRefs,
+  watch
 } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 
@@ -118,7 +121,8 @@ export default defineComponent({
     const applicationI18n = useI18n();
     const { sku, orderItemId, orderId, layout, plushieType } = toRefs(props);
 
-    const { currentProduct, isDataLoaded: isProductLoaded } = useProductPage(sku);
+    const isLeavePage = ref(false);
+    const { currentProduct, isDataLoaded: isProductLoaded } = useProductPage(sku, isLeavePage);
     const { draftOrderItem, isDataLoaded: isDraftOrderItemLoaded } = useDraftOrderItem(orderItemId);
 
     const orderDetails = useOrderDetails(orderId.value || '')
@@ -137,24 +141,29 @@ export default defineComponent({
       return order.value.items.find((item) => item.item_id === targetOrderItemId);
     });
 
-    const shouldWaitForAlterationProduct = computed<boolean>(() => {
-      if (!orderId.value) {
-        return false;
-      }
-
-      if (orderDetails.isLoading.value) {
-        return true;
-      }
-
-      return !!orderItem.value?.extension_attributes?.alteration_product;
-    });
-
     const {
-      alterationProduct
+      alterationProduct,
+      isLoading: isAlterationProductLoading
     } = useOrderItemAlterationProductLoader(
       orderItem,
       order
     );
+
+    // Stays true so that reloading the order after confirmation doesn't unmount the form
+    const isUpgradeSettled = ref(false);
+
+    // `useOrderDetails` starts loading in its own `onBeforeMount`, registered earlier
+    onBeforeMount(() => {
+      watch(
+        () => orderDetails.isLoading.value || isAlterationProductLoading.value,
+        (isLoading) => {
+          if (!isLoading) {
+            isUpgradeSettled.value = true;
+          }
+        },
+        { immediate: true }
+      );
+    });
 
     const additionalSteps = computed<CreationWizardFormAdditionalStep[]>(() => {
       if (!orderItem.value || !alterationProduct.value) {
@@ -178,12 +187,10 @@ export default defineComponent({
     }
 
     const showForm = computed<boolean>(() => {
-      const isAlterationProductReady = !shouldWaitForAlterationProduct.value || !!alterationProduct.value;
-
       return (
         isProductLoaded.value &&
         isDraftOrderItemLoaded.value &&
-        isAlterationProductReady &&
+        isUpgradeSettled.value &&
         !!currentProduct.value &&
         !!draftOrderItem.value
       );
@@ -203,6 +210,12 @@ export default defineComponent({
     const mainTitleText = computed<string | undefined>(() => {
       if (!plushieType.value) {
         return;
+      }
+
+      if (draftOrderItem.value?.status_id === BudsieStatus.AWAITING_ARTWORK) {
+        return (plushieType.value === PlushieType.FOREVERS
+          ? applicationI18n.t('Upload Photos for Your Forevers Plush')
+          : applicationI18n.t('Upload Photos for Your Golf Head Covers')).toString();
       }
 
       const title =
@@ -245,6 +258,7 @@ export default defineComponent({
       currentProduct,
       draftOrderItem,
       additionalSteps,
+      isLeavePage,
       formComponent,
       formPlaceholderComponent,
       mainTitleText,
@@ -257,6 +271,7 @@ export default defineComponent({
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+    this.isLeavePage = true;
     next();
   }
 });
