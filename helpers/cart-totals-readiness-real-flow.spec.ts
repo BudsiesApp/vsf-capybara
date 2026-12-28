@@ -90,7 +90,7 @@ function createStore (actionOverrides = {}) {
       state: {
         cartItems: [createItem()], cartIsLoaded: true, cartServerToken: TOKEN, cartItemsHash: null,
         cartServerLastTotalsSyncDate: 1000, syncPromise: null, startupPromise: null, connectionPromises: [],
-        totalsSyncDepth: 0, totalsRefreshId: 0, hasTotalsRefreshFailed: false, isAddingToCart: false, isCartSyncing: false, isTotalsSyncing: false, isCouponProcessing: false,
+        totalsSyncDepth: 0, totalsRefreshId: 0, hasTotalsRefreshFailed: false, hasUnsentItems: false, isAddingToCart: false, isCartSyncing: false, isTotalsSyncing: false, isCouponProcessing: false,
         platformTotals: { grand_total: 200 }, platformTotalSegments: [], itemsAfterPlatformTotals: { 7: { item_id: 7, qty: 1 } }
       },
       getters: cartGetters,
@@ -499,7 +499,7 @@ describe('view_cart readiness through the real cart store', () => {
       ...couponActions,
       updateItemsProductData: () => {},
       getProductVariant: (_, { serverItem: item }) => ({ sku: item.sku, qty: item.qty, server_item_id: item.item_id, server_cart_id: item.quote_id }),
-      addItem: ({ commit }, { productToAdd }) => commit(types.CART_ADD_ITEM, { product: productToAdd })
+      addItem: ({ commit }, { productToAdd, source }) => commit(types.CART_ADD_ITEM, { product: productToAdd, source })
     };
     const canStart = () => store.getters['cart/canStartExpressCheckout'];
 
