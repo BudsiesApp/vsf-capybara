@@ -44,7 +44,8 @@ jest.mock('src/modules/shared', () => ({
   ProductPurchaseFlow: {},
   PriceHelper: { formatProductPrice: () => ({ regular: '$1', special: '' }) }
 }));
-jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => 1 }));
+const mockGetProductMaxSaleQuantity = jest.fn(() => 1);
+jest.mock('theme/helpers/get-product-max-sale-quantity.function', () => ({ getProductMaxSaleQuantity: () => mockGetProductMaxSaleQuantity() }));
 jest.mock('theme/helpers/use-cart-item-removable-options', () => ({
   useCartItemRemovableOptions: () => ({
     initialCustomizationState: ref([]), removableOptions: ref([]), removedOptions: ref([]),
@@ -56,7 +57,7 @@ jest.mock('theme/helpers/use-cart-item-configuration', () => ({
     customizationGroups: ref([]), hasCustomizableProperties: ref(false), plushieName: ref(''), selectionsCount: ref(0)
   })
 }));
-jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({ render: h => h('span') }));
+jest.mock('theme/components/atoms/a-custom-product-quantity.vue', () => ({ render: h => h('span', { class: 'quantity-selector' }) }));
 jest.mock('theme/components/molecules/m-cart-line-coupon-offer.vue', () => ({ render: h => h('span') }));
 jest.mock('theme/components/molecules/m-expandable-section.vue', () => ({
   render (h) { return h('div', { class: 'expandable-section' }, this.$slots.default); }
@@ -119,5 +120,32 @@ describe('cart line item gift card details', () => {
 
     expect(wrapper.find('.m-gift-card-details').exists()).toBe(false);
     expect(wrapper.find('.fallback-options').text()).toBe('Color: Red');
+  });
+});
+
+describe('cart line item quantity', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    mockGetProductMaxSaleQuantity.mockReturnValue(10);
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+    mockGetProductMaxSaleQuantity.mockReturnValue(1);
+    Object.assign(mockStore.getters, { 'cart/isSyncing': false, 'cart/isCartSyncEnabled': undefined });
+  });
+
+  it('requests a synchronization of a changed quantity while another one is running', () => {
+    Object.assign(mockStore.getters, { 'cart/isSyncing': true, 'cart/isCartSyncEnabled': true });
+    const wrapper = mountLine(mug);
+
+    (wrapper.find('.quantity-selector').element as any).__vue__.$emit('input', 3);
+    expect(mockStore.commit).toHaveBeenCalledWith('cart/upd', { product: mug, qty: 3 });
+    expect(mockStore.dispatch).not.toHaveBeenCalled();
+
+    jest.advanceTimersByTime(1000);
+    expect(mockStore.dispatch).toHaveBeenCalledTimes(1);
+    expect(mockStore.dispatch).toHaveBeenCalledWith('cart/sync', { forceClientState: true });
   });
 });
