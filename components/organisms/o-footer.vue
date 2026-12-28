@@ -51,7 +51,7 @@
             </router-link>
           </SfListItem>
 
-          <SfListItem class="social-column">
+          <SfListItem v-if="socialProfiles.length" class="social-column">
             <social-profiles icon-set="circled" />
           </SfListItem>
         </SfList>
@@ -92,6 +92,7 @@ import {
 import get from 'lodash-es/get';
 
 import { PrivacyPolicyLink } from 'src/modules/shared';
+import { GET_SOCIAL_PROFILES_GETTER } from 'src/modules/social-profiles';
 
 import MBudsiesBrands from '../molecules/m-budsies-brands.vue';
 import SocialProfiles from '../social-profiles.vue';
@@ -121,6 +122,9 @@ export default {
   },
   computed: {
     ...mapGetters('user', ['isLoggedIn']),
+    ...mapGetters({
+      socialProfiles: GET_SOCIAL_PROFILES_GETTER
+    }),
     multistoreEnabled () {
       return get(config, 'storeViews.multistore', false);
     },
