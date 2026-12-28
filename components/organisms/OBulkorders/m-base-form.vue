@@ -190,6 +190,7 @@
       </validation-provider>
 
       <SfButton
+        type="button"
         class="sf-button--text _quantity-button"
         @click="onAdditionalQuantityButtonClick"
       >

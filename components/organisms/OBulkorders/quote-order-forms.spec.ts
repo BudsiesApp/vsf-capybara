@@ -68,20 +68,37 @@ function mountForm (component: any) {
   });
 }
 
+function mountBaseForm () {
+  return shallowMount(MBaseForm, {
+    propsData: {
+      product,
+      artworkUploadUrl: 'https://uploads.example.test',
+      value: { customerImages: [], country: '' },
+      getFieldAnchorName: (name: string) => name
+    },
+    computed: { backendProductId: () => 'backend-product', customerTypeOptions: () => [] },
+    mocks: { $t: (key: string) => key },
+    provide: { ImageHandlerService: {} },
+    stubs: { SfButton, ValidationProvider }
+  });
+}
+
 describe('bulk quote forms', () => {
+  it('toggles the additional quantity with a button that does not submit the form', async () => {
+    const wrapper = mountBaseForm();
+    const button = wrapper.find('button');
+    const additionalQuantity = wrapper.find('._additional-quantity');
+
+    expect(button.attributes('type')).toBe('button');
+    expect(additionalQuantity.isVisible()).toBe(false);
+
+    await button.trigger('click');
+
+    expect(additionalQuantity.isVisible()).toBe(true);
+  });
+
   it('reports the busy state of the artwork uploader', () => {
-    const wrapper = shallowMount(MBaseForm, {
-      propsData: {
-        product,
-        artworkUploadUrl: 'https://uploads.example.test',
-        value: { customerImages: [], country: '' },
-        getFieldAnchorName: (name: string) => name
-      },
-      computed: { backendProductId: () => 'backend-product', customerTypeOptions: () => [] },
-      mocks: { $t: (key: string) => key },
-      provide: { ImageHandlerService: {} },
-      stubs: { ValidationProvider }
-    });
+    const wrapper = mountBaseForm();
 
     wrapper.findComponent(MArtworkUpload as any).vm.$emit('is-busy-changed', true);
 
