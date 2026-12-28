@@ -332,16 +332,6 @@ test('checkout returns to Contact when another tab adds a physical item to a vir
   await checkoutPage.waitStepToBeActive(checkoutPage.stepsName.shipping);
 });
 
-// Currently "Send physical" option is disabled
-test.skip('shipping step is visible if cart contains only gift card with "Send physical" option enabled', async ({ giftCardProductPage, checkoutPage }) => {
-  await giftCardProductPage.goto();
-  await giftCardProductPage.fillFormData(undefined, undefined, undefined, true);
-  await giftCardProductPage.addToCartButton.click();
-
-  await checkoutPage.goto();
-  await checkoutPage.expectStepToBeVisible(checkoutPage.stepsName.shipping);
-});
-
 test('Gift Cards payment is not available if cart contains Gift Card', async ({ giftCardProductPage, checkoutPage }) => {
   await giftCardProductPage.goto();
   await giftCardProductPage.fillFormData();
