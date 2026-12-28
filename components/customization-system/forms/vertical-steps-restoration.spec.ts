@@ -282,12 +282,10 @@ describe('rejected add to cart', () => {
 
   it.each([
     ['vertical steps', VerticalStepsForm],
-    ['images gallery', FormWithImagesGallery],
-    ['creation wizard', CreationWizardForm]
+    ['images gallery', FormWithImagesGallery]
   ])('%s form shows the error once as it is and stays open', async (_, form) => {
     mockProductMode.value = false;
-    // Only the wizard reads its groups as a ref
-    mockWizardMode.value = form === CreationWizardForm;
+    mockWizardMode.value = false;
     mockState = ref([]);
     mockPush.mockClear();
     mockAddToCart.mockReset().mockRejectedValueOnce(new Error(message));

@@ -484,7 +484,7 @@ export default Vue.extend({
           }
         );
 
-        await this.$store.dispatch('cart/sync', { forceSync: true });
+        await this.$store.dispatch('cart/pullServerCart');
 
         reportQuotePrototypeAdd(lineIdsBeforeChoice, this.$store.getters['cart/getCartItems'], this.sampleProduct.sku);
 

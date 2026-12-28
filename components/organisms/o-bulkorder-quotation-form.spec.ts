@@ -31,6 +31,7 @@ function line (serverItemId: number, sku = SAMPLE_SKU) {
     sku,
     qty: 1,
     server_item_id: serverItemId,
+    server_cart_id: 'quote',
     extension_attributes: { budsies_quote_item_totals: { ...totalsDto, item: serverItemId } }
   };
 }
@@ -41,7 +42,7 @@ describe('Get Sample Prototype', () => {
 
   function setUp ({ cartBefore = [] as any[], serverCart = [] as any[], choiceFails = false } = {}) {
     const totals = deferred();
-    const syncOptions: any[] = [];
+    const pull = jest.fn();
     const store: Store<any> = new Vuex.Store({
       modules: {
         cart: {
@@ -50,9 +51,9 @@ describe('Get Sample Prototype', () => {
           getters: { getCartItems: state => state.cartItems },
           actions: {
             create: () => undefined,
-            // Like the core merge: the server lines are imported first, then the totals refresh is awaited.
-            async sync ({ state }, options) {
-              syncOptions.push(options);
+            // Like the core pull: the server lines are stored first, then the totals refresh is awaited.
+            async pullServerCart ({ state }) {
+              pull();
               state.cartItems = serverCart;
               await totals.promise;
             }
@@ -81,17 +82,17 @@ describe('Get Sample Prototype', () => {
     };
     const submit = () => (OBulkorderQuotationForm as any).options.methods.submitQuote.call(form);
 
-    return { submit, push, syncOptions, totals, form };
+    return { submit, push, pull, totals, form };
   }
 
   beforeEach(() => onAdd.mockClear());
 
-  it('opens the cart after the sync, as before, and reports the new prototype line once before routing', async () => {
+  it('opens the cart after the pull and reports the new prototype line once before routing', async () => {
     const existing = line(10);
     const unrelated = line(11, 'otherProduct_bundle');
     const restoredSameSku = line(12);
     const prototype = line(13);
-    const { submit, push, syncOptions, totals } = setUp({
+    const { submit, push, pull, totals } = setUp({
       cartBefore: [existing],
       serverCart: [existing, unrelated, restoredSameSku, prototype]
     });
@@ -99,7 +100,7 @@ describe('Get Sample Prototype', () => {
     const submitted = submit();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(syncOptions).toEqual([{ forceSync: true }]);
+    expect(pull).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
 
@@ -110,28 +111,29 @@ describe('Get Sample Prototype', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0]);
 
-    const { cartItem, diffLog, source } = onAdd.mock.calls[0][0];
+    const { cartItem, savedItem } = onAdd.mock.calls[0][0];
     expect(cartItem).toBe(prototype);
-    expect(source).toBeUndefined();
-    expect(diffLog.serverResponses).toEqual([{
-      status: 200,
+    expect(savedItem).toEqual({
+      item_id: 13,
+      quote_id: 'quote',
       sku: SAMPLE_SKU,
-      result: { item_id: 13, qty: 1, extension_attributes: { budsies_quote_item_totals: prototype.extension_attributes.budsies_quote_item_totals } }
-    }]);
+      qty: 1,
+      extension_attributes: { budsies_quote_item_totals: prototype.extension_attributes.budsies_quote_item_totals }
+    });
   });
 
   it('stays silent when the choice fails', async () => {
-    const { submit, push, syncOptions, form } = setUp({ choiceFails: true });
+    const { submit, push, pull, form } = setUp({ choiceFails: true });
 
     await expect(submit()).rejects.toThrow('Error while choosing bulk order quote');
 
-    expect(syncOptions).toEqual([]);
+    expect(pull).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
     expect(form.isSubmitting).toBe(false);
   });
 
-  it('stays silent when the synchronized cart has no new prototype line', async () => {
+  it('stays silent when the pulled cart has no new prototype line', async () => {
     const existing = line(10);
     const { submit, push, totals } = setUp({ cartBefore: [existing], serverCart: [existing, line(14, 'otherProduct_bundle')] });
     totals.resolve();
