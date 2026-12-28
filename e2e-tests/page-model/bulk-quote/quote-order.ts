@@ -112,8 +112,7 @@ export class QuoteOrderPage {
     customerPhone: string = this.DEFAULT_CUSTOMER_PHONE
   ): Promise<void> {
     await uploadImage(this.page, this.photoUploader);
-    const uploadStatus = this.page.locator('.filepond--file-status-main');
-    await expect(uploadStatus).toHaveText('Upload complete');
+    await expect(this.photoUploader.getByText('Upload complete')).toBeVisible();
 
     await this.projectNameInput.fill(projectName);
     await this.projectDescriptionInput.fill(projectDescription);
