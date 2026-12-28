@@ -235,7 +235,12 @@ export default {
   methods: {
     async configurableOptionCallback (variant) {
       const selectedConfiguration = Object.assign({ attribute_code: variant.type }, variant)
-      await filterChangedProduct(selectedConfiguration, this.$store, this.$router)
+      const selectedVariant = await filterChangedProduct(selectedConfiguration, this.$store, this.$router)
+
+      if (!selectedVariant) {
+        return;
+      }
+
       this.getQuantity();
     },
     getCurrentConfigurationProductGallery (currentConfiguration) {

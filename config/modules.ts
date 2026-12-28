@@ -24,7 +24,7 @@ import { PromotionPlatformModule } from 'src/modules/promotion-platform'
 import { GiftCardModule } from 'src/modules/gift-card'
 import { PaymentBackendMethodsModule } from 'src/modules/payment-backend-methods'
 import { PaymentAffirm } from 'src/modules/payment-affirm';
-import { UrlRewriteModule, mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
+import { UrlRewriteModule, resolveUrlRewrite } from 'src/modules/url-rewrite';
 import { BackendSettings } from 'src/modules/backend-settings';
 import { SocialProfilesModule } from 'src/modules/social-profiles';
 import { ErrorLoggingModule } from 'src/modules/error-logging';
@@ -52,11 +52,9 @@ const extendUrlVuex = {
         return result
       }
 
-      const redirectRoute = await mappingFallbackForUrlRewrite(context, payload);
+      const { route } = await resolveUrlRewrite(context, payload);
 
-      if (redirectRoute) {
-        return redirectRoute;
-      }
+      return route;
     }
   }
 }
