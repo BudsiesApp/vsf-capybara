@@ -407,23 +407,23 @@ $filepond-min-height: 7rem;
     text-align: center;
 
     ::v-deep {
-      .filepond--root {
-        min-height: $filepond-min-height;
-      }
-
-      .filepond--drop-label {
+      .m-artwork-upload ._uploader {
         min-height: $filepond-min-height;
 
-        label {
+        ._label {
+          min-height: $filepond-min-height;
+        }
+
+        ._label-text {
           display: flex;
           flex-direction: column;
           align-items: center;
           gap: var(--spacer-sm);
         }
-      }
 
-      .filepond--root .filepond--drop-label .filepond--label-action {
-        margin-left: 0;
+        ._select {
+          margin-left: 0;
+        }
       }
     }
   }

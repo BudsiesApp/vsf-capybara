@@ -1,3 +1,5 @@
+import { FileProcessingRepository, ImageType } from 'src/modules/file-storage';
+
 export interface UploaderData {
   uid: number,
   hasUploadedFiles: boolean,
@@ -37,6 +39,20 @@ export const artworkUploadStore = {
 
       const uploader = { ...state.activeUploaders[index], ...dataForUpdate };
       state.activeUploaders.splice(index, 1, uploader);
+    }
+  },
+  actions: {
+    // Not a TaskQueue request: the upload reports its progress.
+    uploadArtwork (
+      _context: unknown,
+      { repository, file, productId, onProgress }: {
+        repository: FileProcessingRepository,
+        file: File,
+        productId: string,
+        onProgress: (event: ProgressEvent) => void
+      }
+    ) {
+      return repository.uploadFile(file, ImageType.Artwork, productId, onProgress);
     }
   },
   getters: {

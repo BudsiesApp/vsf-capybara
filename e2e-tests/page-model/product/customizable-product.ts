@@ -67,8 +67,7 @@ export class CustomizableProductPage {
   public async fillCustomizationImageValue (label: string) {
     const uploadPhotoWidget = this.getCustomizationWidgetByLabel(label);
     await uploadImage(this.page, uploadPhotoWidget);
-    const uploadStatus = this.page.locator('.filepond--file-status-main');
-    await expect(uploadStatus).toHaveText('Upload complete');
+    await expect(uploadPhotoWidget.getByText('Upload complete')).toBeVisible();
   }
 
   public fillCustomizationThumbnailValueByIndex (label: string, index = 0) {
