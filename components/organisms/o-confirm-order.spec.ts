@@ -36,6 +36,7 @@ jest.mock('@vue-storefront/core/modules/checkout/components/Payment', () => ({
   }
 }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
+  IS_CART_SYNCING: 'cart/isCartSyncing',
   IS_COUPON_PROCESSING: 'cart/isCouponProcessing',
   IS_TOTALS_SYNCING: 'cart/isTotalsSyncing',
   IS_PAYMENT_METHODS_SYNCING: 'cart/isPaymentMethodsSyncing',
@@ -139,6 +140,7 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
       cart: {
         cartItems,
         paymentTotals: { base_grand_total: 10 },
+        isCartSyncing: false,
         isCouponProcessing: false,
         isTotalsSyncing: false,
         isPaymentMethodsSyncing: false,
@@ -166,6 +168,7 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
       'cart/getCartItems': (state) => state.cart.cartItems,
       'cart/getPaymentTotals': (state) => state.cart.paymentTotals,
       'cart/isVirtualCart': (state) => state.cart.cartItems.every((item) => item.extension_attributes.is_virtual_item),
+      'cart/isCartSyncing': (state) => state.cart.isCartSyncing,
       'cart/isCouponProcessing': (state) => state.cart.isCouponProcessing,
       'cart/isTotalsSyncing': (state) => state.cart.isTotalsSyncing,
       'cart/isPaymentMethodsSyncing': (state) => state.cart.isPaymentMethodsSyncing,
@@ -241,6 +244,19 @@ describe('OConfirmOrder', () => {
     await findPlaceOrderButton(wrapper).trigger('click');
 
     expect(hasPlacedOrder()).toBe(true);
+  });
+
+  it('does not allow payment while a cart change is being sent, without offering a refresh', async () => {
+    const store = createStore();
+    store.state.cart.isCartSyncing = true;
+    const wrapper = mountConfirmOrder(store);
+
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeDefined();
+    expect(wrapper.text()).not.toContain('Refresh totals');
+
+    store.state.cart.isCartSyncing = false;
+    await Vue.nextTick();
+    expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeUndefined();
   });
 
   it('requires a business refresh before payment and rechecks totals before handing off the order', async () => {
