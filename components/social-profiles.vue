@@ -130,11 +130,11 @@ $single-row-min-width: 390px;
     display: flex;
     align-items: var(--social-profiles-justify-items, center);
     flex-direction: column;
-    color: var(--c-light-variant);
+    color: var(--social-profiles-color, var(--c-light-variant));
     font-size: var(--font-xs);
 
     &:focus-visible {
-      outline: 2px solid white;
+      outline: 2px solid var(--social-profiles-color, var(--c-light-variant));
       outline-offset: 2px;
     }
   }
@@ -170,6 +170,10 @@ $single-row-min-width: 390px;
     .social-profiles__icon {
       width: var(--social-profiles-icon-size, 42px);
       height: var(--social-profiles-icon-size, 42px);
+    }
+
+    .social-profiles__count {
+      margin-top: 2px;
     }
 
     &--circled .social-profiles__icon img {
