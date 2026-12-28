@@ -6,7 +6,7 @@
     :style="styles"
   >
     <editor-block-icons :item="itemData" />
-    <social-profiles class="_profiles" :icon-set="itemData.icon_set || 'circled'" />
+    <social-profiles :icon-set="itemData.icon_set || 'circled'" :inert="isStoryblokPreview ? '' : null" />
   </div>
 </template>
 
@@ -71,8 +71,11 @@ export default Blok.extend({
     outline-offset: -1px;
   }
 
-  &.-editor-preview-mode ._profiles {
-    pointer-events: none;
+  // The footer list enlarges circled icons to crop their margin, which cuts off the ring at the block's smaller sizes.
+  ::v-deep .social-profiles .social-profiles__icon svg {
+    width: 100%;
+    height: 100%;
+    margin: 0;
   }
 
   @include display-property-handling;
