@@ -1,9 +1,10 @@
-import { nextTick, Ref, ref, shallowRef, watch } from 'vue';
+import { nextTick, onBeforeUnmount, Ref, ref, shallowRef, watch } from 'vue';
 import type { FilePondElement, FilePondEntry } from 'filepond';
 
 import { Item } from 'src/modules/file-storage';
 import { CustomerImage } from 'src/modules/shared';
 
+import { getResourceUrl } from './artwork-upload/get-resource-url';
 import { getStatuses } from './artwork-upload/get-statuses';
 
 function getStorageId (entry: FilePondEntry): string | undefined {
@@ -130,6 +131,17 @@ export function useArtworkEntries (
   }
 
   watch(isBusy, (value) => emit('is-busy-changed', value));
+
+  // FilePond revokes a preview URL only when its entry is removed, not when the field goes away.
+  onBeforeUnmount(() => {
+    for (const entry of entries.value) {
+      const url = getResourceUrl(entry);
+
+      if (url) {
+        URL.revokeObjectURL(url);
+      }
+    }
+  });
 
   // An empty value is either a reset from the form or the echo of the customer's last removal.
   watch(initialItems, (items) => {

@@ -15,5 +15,8 @@ export const ACCEPTED_FILES = [
 ].join(', ');
 
 export function getFileType (file: File): string {
-  return file.type || TYPES_BY_EXTENSION[file.name.split('.').pop()?.toLowerCase() || ''] || '';
+  const extension = file.name.split('.').pop()?.toLowerCase() || '';
+
+  // An extension such as "constructor" must not find a property every object inherits.
+  return file.type || (Object.hasOwn(TYPES_BY_EXTENSION, extension) ? TYPES_BY_EXTENSION[extension] : '');
 }

@@ -7,6 +7,7 @@ import {
 } from 'filepond/templates';
 
 import { getFileType } from './file-type';
+import { getResourceUrl } from './get-resource-url';
 import { getStatuses } from './get-statuses';
 
 const svg = (path: string) => `<svg viewBox="0 0 26 26" xmlns="http://www.w3.org/2000/svg"><path d="${path}" fill="currentColor"/></svg>`;
@@ -65,7 +66,7 @@ function getPreviewUrl (entry: FilePondEntry): string | undefined {
     return undefined;
   }
 
-  return (entry.extensionState.ObjectURLResource as { value?: string } | undefined)?.value;
+  return getResourceUrl(entry);
 }
 
 // The same rounding as FilePond 4: whole kilobytes, one decimal for megabytes.

@@ -266,6 +266,18 @@ describe('artwork upload events', () => {
     expect(wrapper.emitted('is-busy-changed')).toBeUndefined();
   });
 
+  it('releases the preview URLs when the field is destroyed', async () => {
+    const revoke = jest.fn();
+    URL.revokeObjectURL = revoke;
+    const wrapper = mountUpload();
+    await changeEntries(wrapper, { ...entry('saved'), extensionState: { resource: {}, ObjectURLResource: { value: 'blob:preview' } } }, entry());
+
+    wrapper.destroy();
+    mounted.pop();
+
+    expect(revoke.mock.calls).toEqual([['blob:preview']]);
+  });
+
   it('resets to the form value without reporting removals', async () => {
     const wrapper = mountUpload({ initialItems: [saved] });
     await changeEntries(wrapper, entry('saved'));

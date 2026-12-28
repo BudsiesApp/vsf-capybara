@@ -50,6 +50,10 @@ The field SHALL validate the incoming file before uploading and preserve the exi
 - **THEN** a JPEG is uploaded and the tile shows a preview and the JPEG size
 - **AND** transparent areas continue to appear black
 
+#### Scenario: Conversion fails
+- **WHEN** the browser opens an image that needs conversion but cannot produce the JPEG
+- **THEN** the field shows an error and uploads nothing, instead of sending a blank picture or the unconverted file
+
 #### Scenario: Original iPhone photo
 - **WHEN** a customer supplies a HEIC or HEIF photo within the limit, including via “Options > Current” or “Choose File” on iPhone
 - **THEN** a browser that can decode it shows an upright preview and uploads an upright JPEG

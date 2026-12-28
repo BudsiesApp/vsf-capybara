@@ -37,11 +37,17 @@ async function convertToJpeg (file: File): Promise<File | null> {
   const canvas = document.createElement('canvas');
   canvas.width = Math.floor(image.naturalWidth * scale);
   canvas.height = Math.floor(image.naturalHeight * scale);
-  canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const context = canvas.getContext('2d');
+  context?.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, JPEG));
+  // Without a context the canvas stays blank and would be encoded as a black picture.
+  const blob = context && await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, JPEG));
 
-  return blob && new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: JPEG });
+  if (!blob) {
+    throw new Error('Failed to convert the image to JPEG');
+  }
+
+  return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: JPEG });
 }
 
 // A JPEG goes out untouched, any other image becomes a JPEG, and an image this browser cannot open
