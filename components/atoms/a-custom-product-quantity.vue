@@ -48,6 +48,10 @@ export default Vue.extend({
     value: {
       type: Number,
       default: 1
+    },
+    max: {
+      type: Number,
+      default: undefined
     }
   },
   computed: {
@@ -69,7 +73,7 @@ export default Vue.extend({
       }
     },
     increaseQty (): void {
-      if (this.disabled) {
+      if (this.disabled || (this.max !== undefined && this.value >= this.max)) {
         return;
       }
 

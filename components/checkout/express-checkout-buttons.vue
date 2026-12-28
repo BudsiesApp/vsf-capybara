@@ -1,6 +1,7 @@
 <template>
   <div class="express-checkout" v-if="braintreeClient">
-    <div class="_buttons">
+    <CheckoutTotalsRetry v-if="sorted.length" class="_retry" express />
+    <div class="_buttons" v-show="hasPaymentTotals" :class="{ '-inactive': !areButtonsActive }" :aria-disabled="!areButtonsActive ? 'true' : null" :inert="!areButtonsActive ? '' : null">
       <component
         v-for="btn in sorted"
         class="_button"
@@ -64,6 +65,7 @@ import {
 import { useAddressValidation } from 'src/modules/address';
 import { PERSISTED_CUSTOMER_EMAIL } from 'src/modules/persisted-customer-data';
 import { resolveExpressCheckoutCustomerData } from 'theme/helpers/express-checkout-customer-data';
+import CheckoutTotalsRetry from 'theme/components/checkout/checkout-totals-retry.vue';
 
 type AllSupportedMethodsCodes = BraintreeSupportedMethodCodes | AmazonPaySupportedMethodCodes;
 
@@ -81,6 +83,7 @@ type ShippingDetailsChangedCallbackData = ExpressCheckoutData.ShippingDetailsCha
 export default defineComponent({
   name: 'ExpressCheckoutButtons',
   components: {
+    CheckoutTotalsRetry,
     PaymentApplePay,
     PaymentPayPal,
     PaymentGooglePay,
@@ -92,7 +95,12 @@ export default defineComponent({
     const applicationI18n = useI18n();
     const windowObj = inject<Window & typeof window>('WindowObject');
     const isPlacing = ref(false);
+    const hasPaymentTotals = computed(() => !!applicationStore.getters['cart/getPaymentTotals']);
+    const areButtonsActive = computed(() => !!applicationStore.getters['cart/canStartExpressCheckout'] && !isPlacing.value);
 
+    let isUnmounted = false;
+    let isProgressStarted = false;
+    let isOrderSubmitted = false;
     let activeShippingDetailsChangedPromise: undefined | Promise<ExpressCheckoutUpdateData>;
     let nextShippingDetailsChangedData: undefined | ShippingDetailsChangedCallbackData;
 
@@ -175,13 +183,25 @@ export default defineComponent({
       applicationRouter.push({ name: 'checkout', params: { success: 'success' } });
     }
 
-    function onPaymentErrorEventHandler () {
+    function stopProgress () {
+      isProgressStarted = false;
+      EventBus.$emit('notification-progress-stop');
+    }
+
+    function onPaymentErrorEventHandler (hideNotification?: boolean) {
+      stopProgress();
+
+      if (hideNotification) return;
       applicationStore.dispatch('notification/spawnNotification', {
         type: 'danger',
         message: applicationI18n.t('Something went wrong. Please try another payment method'),
         action1: { label: applicationI18n.t('OK') }
       });
     }
+
+    const { validateAddress, completeValidation, cancelValidation } = useAddressValidation({
+      interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES']
+    });
 
     onBeforeMount(async () => {
       EventBus.$on(PAYMENT_ERROR_EVENT, onPaymentErrorEventHandler);
@@ -192,13 +212,17 @@ export default defineComponent({
     onBeforeUnmount(() => {
       EventBus.$off(PAYMENT_ERROR_EVENT, onPaymentErrorEventHandler);
       EventBus.$off('order-after-placed', onOrderAfterPlaced);
+
+      isUnmounted = true;
+
+      if (isOrderSubmitted) return;
+
+      cancelValidation();
+
+      if (isProgressStarted) stopProgress();
     });
 
     const { expressCheckoutTotals } = useExpressCheckoutTotals();
-
-    const { validateAddress, completeValidation } = useAddressValidation({
-      interactiveVerdicts: ['CONFIRM', 'CONFIRM_ADD_SUBPREMISES']
-    });
 
     const shippingMethods = computed<ExpressCheckoutUpdateData['availableShippingMethods']>(() => {
       return applicationStore.getters['checkout/getShippingMethods'];
@@ -284,6 +308,10 @@ export default defineComponent({
     const { prepareOrderData } = useOrderCreation();
 
     const onExpressCheckoutAuthorized = async (data: ExpressCheckoutAuthorizedCallbackData): Promise<void> => {
+      if (isUnmounted) return;
+
+      isOrderSubmitted = false;
+      isProgressStarted = true;
       EventBus.$emit('notification-progress-start', applicationI18n.t('Processing order...'))
       await updateCustomerData(data.customer);
 
@@ -316,7 +344,9 @@ export default defineComponent({
         CHECKOUT_UPDATE_PAYMENT_DETAILS_MUTATION,
         { paymentMethod: data.paymentMethod }
       );
+    };
 
+    async function validateAddresses (): Promise<void> {
       try {
         const shippingAddress = applicationStore.getters['checkout/getShippingDetails'];
         const paymentAddress = applicationStore.getters['checkout/getPaymentDetails'];
@@ -347,13 +377,12 @@ export default defineComponent({
             Logger.warn('Express checkout: User cancelled billing address validation, proceeding with original address', 'express-checkout-validation')();
           }
         }
-
-        completeValidation();
       } catch (error) {
         Logger.error('Express checkout: Address validation error - ' + error, 'express-checkout-validation')();
+      } finally {
         completeValidation();
       }
-    };
+    }
 
     const onPaymentStarted = (): void => {
       EventBus.$emit(CartEvents.BEGIN_CHECKOUT, true);
@@ -362,28 +391,33 @@ export default defineComponent({
     const onPaymentSuccess = async (): Promise<void> => {
       if (isPlacing.value) return;
       isPlacing.value = true;
+      isOrderSubmitted = false;
 
       try {
+        await validateAddresses();
+
+        if (isUnmounted) return;
+
         registerModule(OrderModule);
 
         const paymentMethod = applicationStore.getters['checkout/getPaymentDetails'].paymentMethod;
         const isAmazonPay = paymentMethod === AmazonPaySupportedMethodCodes.AMAZON_PAY;
 
-        const additionalData: Record<string, any> = {};
-
+        const order = prepareOrderData(isAmazonPay
+          ? { amazon_session_id: applicationStore.getters[AMAZON_SESSION_ID_GETTER] }
+          : { payment_method_nonce: applicationStore.getters['braintree/paymentMethodNonce'] }
+        );
+        if (!order) return;
         if (isAmazonPay) {
-          const amazonSessionId = applicationStore.getters[AMAZON_SESSION_ID_GETTER];
           applicationStore.commit(CLEAR_AMAZON_SESSION_ID_MUTATION);
-          additionalData.amazon_session_id = amazonSessionId;
         } else {
-          const paymentMethodNonce = applicationStore.getters['braintree/paymentMethodNonce'];
           applicationStore.commit(SET_PAYMENT_METHOD_NONCE_MUTATION, undefined);
-          additionalData.payment_method_nonce = paymentMethodNonce;
         }
 
+        isOrderSubmitted = true;
         await applicationStore.dispatch(
           'checkout/placeOrder',
-          { order: prepareOrderData(additionalData) }
+          { order }
         );
       } finally {
         isPlacing.value = false;
@@ -392,6 +426,8 @@ export default defineComponent({
 
     return {
       braintreeClient,
+      hasPaymentTotals,
+      areButtonsActive,
       onShippingDetailsChanged,
       onExpressCheckoutAuthorized,
       onPaymentStarted,
@@ -405,11 +441,20 @@ export default defineComponent({
 
 <style lang="scss" scoped>
 .express-checkout {
+  ._retry + ._buttons {
+    margin-top: var(--spacer-sm);
+  }
+
   ._buttons {
     display: flex;
     flex-direction: column;
     position: relative;
     z-index: 0;
+
+    &.-inactive {
+      opacity: 0.5;
+      pointer-events: none;
+    }
 
     ._button {
       margin-top: var(--spacer-sm);

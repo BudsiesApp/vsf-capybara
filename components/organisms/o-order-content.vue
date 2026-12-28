@@ -31,7 +31,14 @@
           {{ decodeHtml(item.name) }}
         </div>
 
+        <m-gift-card-details
+          v-if="item.giftCardDetails"
+          :details="item.giftCardDetails"
+          mode="checkout"
+        />
+
         <cart-item-configuration
+          v-else
           :customizations="item.customizations"
           :customization-state="item.customizationState"
           :product-options="item.customOptions"
@@ -63,11 +70,13 @@ import { htmlDecode } from '@vue-storefront/core/filters';
 import { OrderContentItem } from '../interfaces/order-content-item.interface';
 
 import { CartItemConfiguration } from 'src/modules/customization-system';
+import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue';
 
 export default Vue.extend({
   name: 'OOrderContent',
   components: {
     CartItemConfiguration,
+    MGiftCardDetails,
     SfImage,
     SfPrice,
     SfTable
