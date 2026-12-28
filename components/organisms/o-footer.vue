@@ -42,7 +42,7 @@
         </div>
       </SfFooterColumn>
 
-      <SfFooterColumn :title="$t('Social')" class="social-column desktop-only">
+      <SfFooterColumn v-if="socialProfiles.length" :title="$t('Social')" class="social-column desktop-only">
         <social-profiles icon-set="plain" />
       </SfFooterColumn>
 
@@ -104,6 +104,7 @@ import get from 'lodash-es/get';
 
 import { BaseImage } from 'src/modules/budsies';
 import { PrivacyPolicyLink } from 'src/modules/shared';
+import { GET_SOCIAL_PROFILES_GETTER } from 'src/modules/social-profiles';
 import { PageName } from 'theme/pages/page-name';
 
 import MBudsiesBrands from '../molecules/m-budsies-brands';
@@ -137,6 +138,9 @@ export default {
   computed: {
 
     ...mapGetters('user', ['isLoggedIn']),
+    ...mapGetters({
+      socialProfiles: GET_SOCIAL_PROFILES_GETTER
+    }),
     multistoreEnabled () {
       return get(config, 'storeViews.multistore', false);
     },
