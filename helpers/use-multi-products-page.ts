@@ -1,10 +1,11 @@
-import { useStore } from '@vue-storefront/core/application-services';
+import { useRouter, useStore } from '@vue-storefront/core/application-services';
 import { computed, onBeforeMount, onServerPrefetch, ref, Ref, watch } from 'vue';
 import config from 'config';
 import { SearchQuery } from 'storefront-query-builder';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { PRODUCT_SET_PRODUCT_BY_SKU, PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
@@ -12,9 +13,11 @@ import { updateProductProductionTimeCustomizationData } from 'src/modules/custom
 
 export function useMultiProductsPage (
   skus: Ref<string[]>,
+  isLeavePage: Ref<boolean>,
   initialSku?: Ref<string | undefined>
 ) {
   const applicationStore = useStore();
+  const applicationRouter = useRouter();
   const isDataLoaded = ref<boolean>(false);
 
   function getSearchQuery (productSkus: string[]) {
@@ -99,6 +102,18 @@ export function useMultiProductsPage (
     await loadData();
   });
 
+  async function loadDataOrShowError (): Promise<void> {
+    try {
+      await loadData();
+    } catch (error) {
+      Logger.error(error, 'multi-products-page')();
+
+      if (!isLeavePage.value) {
+        applicationRouter.replace({ name: 'error' });
+      }
+    }
+  }
+
   // the preferred SKU can become known only after the data is loaded,
   // e.g. when it comes from a cart item on a full page load. Reloading also
   // remounts the form, which reads the cart item only on mount
@@ -106,7 +121,7 @@ export function useMultiProductsPage (
     () => initialSku?.value,
     async (sku) => {
       if (sku) {
-        await loadData();
+        await loadDataOrShowError();
       }
     }
   );
@@ -116,7 +131,8 @@ export function useMultiProductsPage (
 
     // the current product can be left over from a previously visited page
     if (!currentProduct.value || (preferredSku && currentProduct.value.sku !== preferredSku)) {
-      await loadData();
+      await loadDataOrShowError();
+      return;
     }
 
     isDataLoaded.value = true;

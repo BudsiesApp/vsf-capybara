@@ -5,6 +5,7 @@ import { updateProductProductionTimeCustomizationData } from 'src/modules/custom
 import { useAlterationProductsLoader } from './use-alteration-products-loader';
 import { useOrderItemAlterationProductLoader } from './use-order-item-alteration-product-loader';
 
+jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn(() => jest.fn()) } }));
 jest.mock('src/modules/customization-system', () => ({
   updateProductProductionTimeCustomizationData: jest.fn((product, store, options) => ({ ...product, destination: options.isDomestic }))
 }));
@@ -85,7 +86,8 @@ describe('order alteration destination', () => {
       provide: { [storeInjectionKey as symbol]: rushStore }
     });
     // Loading is started by hand so that the test can handle the failure
-    const failedLoad = expect(loader.load()).rejects.toThrow('Rush request failed');
+    // The loaders differ in whether they pass the failure on
+    const failedLoad = loader.load().catch(() => undefined);
     await finishLoading();
     expect(loader.getProduct()).toBeUndefined();
     expect(project).not.toHaveBeenCalled();

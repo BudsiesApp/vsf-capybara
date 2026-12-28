@@ -199,7 +199,7 @@ export default defineComponent({
       currentProduct,
       isDataLoaded,
       selectProduct
-    } = useMultiProductsPage(productSkus, existingCartItemSku);
+    } = useMultiProductsPage(productSkus, isLeavePage, existingCartItemSku);
 
     const showForm = computed<boolean>(() => {
       return isDataLoaded.value && !!currentProduct.value;

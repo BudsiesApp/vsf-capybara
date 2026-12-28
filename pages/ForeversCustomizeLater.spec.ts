@@ -5,7 +5,11 @@ import { useStore } from '@vue-storefront/core/application-services';
 
 import Page from './ForeversCustomizeLater.vue';
 
-jest.mock('@vue-storefront/core/application-services', () => ({ useStore: jest.fn() }));
+jest.mock('@vue-storefront/core/application-services', () => ({
+  useStore: jest.fn(),
+  useRouter: jest.fn()
+}));
+jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: {} }));
 jest.mock('@vue-storefront/core/request-services', () => ({
   useRequestServices: () => ({ host: 'test' })
 }));

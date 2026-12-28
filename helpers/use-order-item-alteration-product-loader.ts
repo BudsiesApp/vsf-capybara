@@ -2,6 +2,7 @@ import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref, watch } from 'vue';
 import { SearchQuery } from 'storefront-query-builder';
 
+import { Logger } from '@vue-storefront/core/lib/logger';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 
 import {
@@ -86,6 +87,8 @@ export function useOrderItemAlterationProductLoader (
         'budsies/loadProductsRushAddons',
         { productSku: '' }
       );
+    } catch (error) {
+      Logger.error(error, 'alteration-product-loader')();
     } finally {
       isLoading.value = false;
       isFirstLoadFinished.value = true;
