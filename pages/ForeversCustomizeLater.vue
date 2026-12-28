@@ -117,6 +117,9 @@ export default defineComponent({
     ]);
 
     const { existingCartItem } = useExistingCartItem(existingPlushieId);
+    const existingCartItemSku = computed<string | undefined>(() => {
+      return existingCartItem.value?.sku;
+    });
     const isSelectorDisabled = computed<boolean>(() => {
       return !!existingCartItem.value;
     });
@@ -196,10 +199,16 @@ export default defineComponent({
       currentProduct,
       isDataLoaded,
       selectProduct
-    } = useMultiProductsPage(productSkus);
+    } = useMultiProductsPage(productSkus, existingCartItemSku);
 
     const showForm = computed<boolean>(() => {
-      return isDataLoaded.value && !!currentProduct.value;
+      if (!isDataLoaded.value || !currentProduct.value) {
+        return false;
+      }
+
+      // the form must not judge a cart item against another product
+      return !existingCartItemSku.value ||
+        currentProduct.value.sku === existingCartItemSku.value;
     });
 
     const topStorySlug = computed<string>(() => {

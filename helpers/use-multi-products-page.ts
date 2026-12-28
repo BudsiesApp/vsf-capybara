@@ -1,5 +1,5 @@
 import { useStore } from '@vue-storefront/core/application-services';
-import { computed, onBeforeMount, onServerPrefetch, ref, Ref } from 'vue';
+import { computed, onBeforeMount, onServerPrefetch, ref, Ref, watch } from 'vue';
 import config from 'config';
 import { SearchQuery } from 'storefront-query-builder';
 
@@ -99,8 +99,22 @@ export function useMultiProductsPage (
     await loadData();
   });
 
+  // the preferred SKU can become known only after the data is loaded,
+  // e.g. when it comes from a cart item on a full page load
+  watch(
+    [() => initialSku?.value, isDataLoaded],
+    async () => {
+      if (isDataLoaded.value && initialSku?.value) {
+        await selectProduct(initialSku.value);
+      }
+    }
+  );
+
   onBeforeMount(async () => {
-    if (!currentProduct.value) {
+    const preferredSku = initialSku?.value;
+
+    // the current product can be left over from a previously visited page
+    if (!currentProduct.value || (preferredSku && currentProduct.value.sku !== preferredSku)) {
       await loadData();
     }
 
