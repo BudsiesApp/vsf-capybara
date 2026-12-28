@@ -79,6 +79,8 @@ import { Hospital } from 'src/modules/budsies';
 import AProductPrice from 'theme/components/atoms/a-product-price.vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import { CustomOption } from 'core/modules/catalog/types/CustomOption';
+import { Logger } from '@vue-storefront/core/lib/logger';
+import i18n from '@vue-storefront/i18n';
 
 extend('required', {
   ...required,
@@ -152,6 +154,14 @@ export default Vue.extend({
           params: {
             parentSku: this.product.sku
           }
+        });
+      } catch (error) {
+        Logger.error(error, 'budsies')();
+
+        this.$store.dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: (error as Error).message,
+          action1: { label: i18n.t('OK') }
         });
       } finally {
         this.isSubmitting = false;
