@@ -8,7 +8,7 @@
 
 ## 2. File handling and storage
 
-- [ ] 2.1 Configure the v5 type, extension and size checks, browser JPEG transform and preview resource from design §2. Verify original JPEG and PDF bytes, PNG/GIF conversion, decodable and undecodable HEIC paths, and rejection of unsupported or oversized input before storage.
+- [x] 2.1 Configure the v5 type, extension and size checks, browser JPEG transform and preview resource from design §2. Verify original JPEG and PDF bytes, PNG/GIF conversion, decodable and undecodable HEIC paths, and rejection of unsupported or oversized input before storage.
 - [x] 2.2 Connect `createStoreExtension` to the theme’s `store/ui/artwork-upload.ts` action and unchanged repository. Test the correct product and URL, progress, failure and retry, restoration without a POST and release without a deletion or removal event.
 - [x] 2.3 Reject the theme’s pending store operation on abort as in design §3. With the original request still pending, verify the tile disappears, capacity returns, busy clears if no other upload remains and a replacement can upload. Verify a late response never emits addition or completion events.
 
