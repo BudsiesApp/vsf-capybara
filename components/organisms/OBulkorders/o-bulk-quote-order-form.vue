@@ -22,6 +22,7 @@
         v-model="bulkordersBaseFormData"
         :get-field-anchor-name="getFieldAnchorName"
         @calculation-animation-finished="onCalculationAnimationFinished"
+        @artwork-busy-changed="isArtworkUploading = $event"
       >
         <template #bodyparts v-if="colorPaletteCustomization">
           <div class="_section">
@@ -123,7 +124,7 @@
       />
 
       <div class="_button-container">
-        <SfButton @click="onSubmit" :disabled="isDisabled">
+        <SfButton @click="onSubmit" :disabled="isSubmitDisabled">
           {{ $t("Get My Quote") }}
         </SfButton>
       </div>
@@ -408,6 +409,9 @@ export default Vue.extend({
     isDisabled (): boolean {
       return this.isSubmitting;
     },
+    isSubmitDisabled (): boolean {
+      return this.isDisabled || this.isArtworkUploading;
+    },
     budsiesStoreDomain (): string {
       return `https://${config.budsies.budsiesStoreDomain}`;
     },
@@ -424,7 +428,7 @@ export default Vue.extend({
   },
   methods: {
     async onSubmit (): Promise<void> {
-      if (this.isDisabled) {
+      if (this.isSubmitDisabled) {
         return;
       }
 

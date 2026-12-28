@@ -25,6 +25,7 @@
         :max-files="3"
         @file-added="onArtworkAdd"
         @file-removed="onArtworkRemove"
+        @is-busy-changed="$emit('artwork-busy-changed', $event)"
       />
 
       <div
@@ -189,6 +190,7 @@
       </validation-provider>
 
       <SfButton
+        type="button"
         class="sf-button--text _quantity-button"
         @click="onAdditionalQuantityButtonClick"
       >

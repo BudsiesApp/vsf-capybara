@@ -16,6 +16,7 @@
         :show-calculation-animation="showCalculationAnimation"
         :get-field-anchor-name="getFieldAnchorName"
         @calculation-animation-finished="onCalculationAnimationFinished"
+        @artwork-busy-changed="isArtworkUploading = $event"
       >
         <template #last-question-after-customer-type v-if="leadSourceCustomization">
           <div class="_last-question-follow-up">
@@ -53,7 +54,7 @@
       <div class="_button-container">
         <SfButton
           @click="onSubmit"
-          :disabled="isDisabled"
+          :disabled="isSubmitDisabled"
         >
           {{ $t('Get My Quote') }}
         </SfButton>
@@ -234,6 +235,9 @@ export default Vue.extend({
     isDisabled (): boolean {
       return this.isSubmitting;
     },
+    isSubmitDisabled (): boolean {
+      return this.isDisabled || this.isArtworkUploading;
+    },
     bulkorderQuoteProductId (): number {
       switch (this.product.sku) {
         case 'keychainBulkSample_bundle':
@@ -247,7 +251,7 @@ export default Vue.extend({
   },
   methods: {
     async onSubmit (): Promise<void> {
-      if (this.isDisabled) {
+      if (this.isSubmitDisabled) {
         return;
       }
 
