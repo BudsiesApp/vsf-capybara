@@ -483,7 +483,7 @@ export default {
     }
 
     max-width: 100%;
-    --social-profiles-justify-items: start;
+    --social-profiles-margin: 0;
 
     ::v-deep .sf-footer-column__content {
       padding: 0;
