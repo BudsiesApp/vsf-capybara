@@ -25,7 +25,7 @@
         <SfButton
           class="_add-to-cart color-primary"
           type="submit"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || isCartLocked"
         >
           {{ $t('Add to Cart') }}
         </SfButton>
@@ -94,6 +94,9 @@ export default Vue.extend({
     }
   },
   computed: {
+    isCartLocked (): boolean {
+      return this.$store.getters['cart/isCartLocked'];
+    },
     productPriceDictionary (): Record<string, PriceHelper.ProductPrice> {
       return this.$store.getters[PRODUCT_PRICE_DICTIONARY];
     },
@@ -224,7 +227,7 @@ export default Vue.extend({
       } catch (error) {
         Logger.error(error, 'budsies')();
 
-        this.onFailure('Unexpected error: ' + error);
+        this.onFailure((error as Error).message);
       } finally {
         this.isSubmitting = false;
       }

@@ -50,7 +50,7 @@
 
           <SfButton
             class="_button"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || isCartLocked"
             @click.prevent="passes(() => onSubmit())"
           >
             {{ $t('Purchase') }}
@@ -115,6 +115,9 @@ export default Vue.extend({
     }
   },
   computed: {
+    isCartLocked (): boolean {
+      return this.$store.getters['cart/isCartLocked'];
+    },
     hospitalCustomOption (): CustomOption | undefined {
       return this.product.custom_options?.find(
         (option) => option.title.toLowerCase() === hospitalCustomOptionTitle
