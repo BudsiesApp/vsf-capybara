@@ -21,6 +21,7 @@
 <script lang="ts">
 import { computed, defineComponent } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import ConstructorPage from 'src/modules/gift-card/components/constructor/ConstructorPage.vue';
 import { budsiesConstructorConfig } from 'src/modules/gift-card/helpers/budsies-constructor-config';
@@ -60,6 +61,7 @@ export default defineComponent({
       await loadConstructorProducts(store, budsiesConstructorConfig);
     } catch (_) {
       // Client displays loading failures.
+      addCacheTag('no-cache');
     }
   },
   setup () {
