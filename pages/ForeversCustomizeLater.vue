@@ -3,7 +3,9 @@
     <product-structured-data v-if="currentProduct" :product="currentProduct" />
 
     <div v-if="showForm" class="_form-container">
+      <!-- the form reads the cart item only on mount -->
       <form-with-images-gallery
+        :key="existingCartItemSku || 'new'"
         :can-use-persisted-customization-state="canUsePersistedCustomizationState"
         :product-purchase-flow="productPurchaseFlow"
         :existing-cart-item="existingCartItem"
@@ -263,6 +265,7 @@ export default defineComponent({
       currentProductId,
       currentProduct,
       existingCartItem,
+      existingCartItemSku,
       isDataLoaded,
       isLeavePage,
       isSelectorDisabled,

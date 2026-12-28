@@ -65,10 +65,14 @@ jest.mock('theme/components/molecules/m-block-story.vue', () => ({}));
 
 const dictionary = { dog: { sku: 'dog' }, cat: { sku: 'cat' } };
 const renderedSkus: string[] = [];
+const mountedItemSkus: (string | undefined)[] = [];
 
 const Form = {
   name: 'FormWithImagesGallery',
   props: ['product', 'existingCartItem'],
+  mounted (this: any) {
+    mountedItemSkus.push(this.existingCartItem?.sku);
+  },
   render (this: any, h) {
     renderedSkus.push(`${this.existingCartItem?.sku}:${this.product.sku}`);
 
@@ -79,6 +83,7 @@ const Form = {
 function mountPage (current: { sku: string } | null, cartItem?: { sku: string }) {
   Vue.use(Vuex);
   renderedSkus.length = 0;
+  mountedItemSkus.length = 0;
 
   const store = new Vuex.Store<any>({
     state: { current, cartItem },
@@ -123,16 +128,17 @@ describe('ForeversCustomizeLater with an existing cart item', () => {
     wrapper.destroy();
   });
 
-  it('switches to the item product when the item is loaded after the page', async () => {
+  it.each(['cat', 'dog'])('remounts the form for a %s item loaded after the page', async (sku) => {
     const { store, wrapper } = mountPage(dictionary.dog);
     await flush();
     expect(renderedSkus).toContain('undefined:dog');
 
-    store.commit('cartItem', { sku: 'cat' });
+    store.commit('cartItem', { sku });
     await flush();
 
     expect(renderedSkus).not.toContain('cat:dog');
-    expect(renderedSkus).toContain('cat:cat');
+    expect(renderedSkus).toContain(`${sku}:${sku}`);
+    expect(mountedItemSkus).toEqual([undefined, sku]);
     wrapper.destroy();
   });
 });
