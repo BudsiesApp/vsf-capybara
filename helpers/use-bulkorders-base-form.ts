@@ -24,6 +24,8 @@ export function useBulkOrdersBaseForm () {
 
   useBulkorderBaseFormPersistanceState(bulkordersBaseFormData);
 
+  const isArtworkUploading = ref(false);
+
   function trimValues (): void {
     // TODO: temporary - current TS version don't handle `value` type right in this case
     const value = ((bulkordersBaseFormData as any).value as unknown as BulkordersBaseFormData);
@@ -37,6 +39,7 @@ export function useBulkOrdersBaseForm () {
 
   return {
     bulkordersBaseFormData,
+    isArtworkUploading,
     trimValues
   }
 }

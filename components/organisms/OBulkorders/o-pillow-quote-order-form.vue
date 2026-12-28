@@ -21,6 +21,7 @@
         :show-calculation-animation="showCalculationAnimation"
         :get-field-anchor-name="getFieldAnchorName"
         @calculation-animation-finished="onCalculationAnimationFinished"
+        @artwork-busy-changed="isArtworkUploading = $event"
       >
         <template #size>
           <validation-provider
@@ -95,7 +96,7 @@
       />
 
       <div class="_button-container">
-        <SfButton @click="onSubmit" :disabled="isDisabled">
+        <SfButton @click="onSubmit" :disabled="isSubmitDisabled">
           {{ $t("Get My Quote") }}
         </SfButton>
       </div>
@@ -298,6 +299,9 @@ export default Vue.extend({
     isDisabled (): boolean {
       return this.isSubmitting;
     },
+    isSubmitDisabled (): boolean {
+      return this.isDisabled || this.isArtworkUploading;
+    },
     pillowSizeCustomization (): Customization | undefined {
       return this.product.customizations?.find(
         (customization) => customization.name.toLowerCase() === SIZE_CUSTOMIZATION_NAME
@@ -346,7 +350,7 @@ export default Vue.extend({
       }
     },
     async onSubmit (): Promise<void> {
-      if (this.isDisabled) {
+      if (this.isSubmitDisabled) {
         return;
       }
 

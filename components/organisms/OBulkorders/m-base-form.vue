@@ -25,6 +25,7 @@
         :max-files="3"
         @file-added="onArtworkAdd"
         @file-removed="onArtworkRemove"
+        @is-busy-changed="$emit('artwork-busy-changed', $event)"
       />
 
       <div
