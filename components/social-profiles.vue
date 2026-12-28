@@ -28,12 +28,14 @@ import type { SocialProfile } from 'src/modules/social-profiles';
 
 import circledFacebookRaw from '../assets/social-icons/circled/facebook.svg?raw';
 import circledInstagramRaw from '../assets/social-icons/circled/instagram.svg?raw';
+import circledLinkedInRaw from '../assets/social-icons/circled/linkedin.svg?raw';
 import circledPinterestRaw from '../assets/social-icons/circled/pinterest.svg?raw';
 import circledTikTokRaw from '../assets/social-icons/circled/tiktok.svg?raw';
 import circledXRaw from '../assets/social-icons/circled/x.svg?raw';
 import circledYouTubeRaw from '../assets/social-icons/circled/youtube.svg?raw';
 import plainFacebookRaw from '../assets/social-icons/plain/facebook.svg?raw';
 import plainInstagramRaw from '../assets/social-icons/plain/instagram.svg?raw';
+import plainLinkedInRaw from '../assets/social-icons/plain/linkedin.svg?raw';
 import plainPinterestRaw from '../assets/social-icons/plain/pinterest.svg?raw';
 import plainTikTokRaw from '../assets/social-icons/plain/tiktok.svg?raw';
 import plainXRaw from '../assets/social-icons/plain/x.svg?raw';
@@ -47,6 +49,7 @@ const icons: Record<IconSet, Record<SocialNetwork, string>> = {
   circled: {
     [SocialNetwork.Facebook]: prepareSocialIcon(circledFacebookRaw),
     [SocialNetwork.Instagram]: prepareSocialIcon(circledInstagramRaw),
+    [SocialNetwork.LinkedIn]: prepareSocialIcon(circledLinkedInRaw),
     [SocialNetwork.Pinterest]: prepareSocialIcon(circledPinterestRaw),
     [SocialNetwork.TikTok]: prepareSocialIcon(circledTikTokRaw),
     [SocialNetwork.X]: prepareSocialIcon(circledXRaw),
@@ -55,6 +58,7 @@ const icons: Record<IconSet, Record<SocialNetwork, string>> = {
   plain: {
     [SocialNetwork.Facebook]: prepareSocialIcon(plainFacebookRaw),
     [SocialNetwork.Instagram]: prepareSocialIcon(plainInstagramRaw),
+    [SocialNetwork.LinkedIn]: prepareSocialIcon(plainLinkedInRaw),
     [SocialNetwork.Pinterest]: prepareSocialIcon(plainPinterestRaw),
     [SocialNetwork.TikTok]: prepareSocialIcon(plainTikTokRaw),
     [SocialNetwork.X]: prepareSocialIcon(plainXRaw),
@@ -65,6 +69,7 @@ const icons: Record<IconSet, Record<SocialNetwork, string>> = {
 const names: Record<SocialNetwork, string> = {
   [SocialNetwork.Facebook]: 'Facebook',
   [SocialNetwork.Instagram]: 'Instagram',
+  [SocialNetwork.LinkedIn]: 'LinkedIn',
   [SocialNetwork.Pinterest]: 'Pinterest',
   [SocialNetwork.TikTok]: 'TikTok',
   [SocialNetwork.X]: 'X',

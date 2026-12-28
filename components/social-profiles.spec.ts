@@ -18,12 +18,14 @@ jest.mock('@storefront-ui/vue', () => ({ SfIcon: { name: 'SfIcon', props: ['icon
 jest.mock('src/modules/social-profiles/store', () => ({ module: {} }));
 jest.mock('../assets/social-icons/circled/facebook.svg', () => '<svg data-icon="circled-facebook"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/circled/instagram.svg', () => '<svg data-icon="circled-instagram"><path fill="#fff"/></svg>');
+jest.mock('../assets/social-icons/circled/linkedin.svg', () => '<svg data-icon="circled-linkedin"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/circled/pinterest.svg', () => '<svg data-icon="circled-pinterest"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/circled/tiktok.svg', () => '<svg data-icon="circled-tiktok"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/circled/x.svg', () => '<svg data-icon="circled-x"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/circled/youtube.svg', () => '<svg data-icon="circled-youtube"><circle stroke="#fff"/><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/plain/facebook.svg', () => '<svg data-icon="plain-facebook"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/plain/instagram.svg', () => '<svg data-icon="plain-instagram"><path fill="#fff"/></svg>');
+jest.mock('../assets/social-icons/plain/linkedin.svg', () => '<svg data-icon="plain-linkedin"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/plain/pinterest.svg', () => '<svg data-icon="plain-pinterest"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/plain/tiktok.svg', () => '<svg data-icon="plain-tiktok"><path fill="#fff"/></svg>');
 jest.mock('../assets/social-icons/plain/x.svg', () => '<svg data-icon="plain-x"><path fill="#fff"/></svg>');
@@ -109,5 +111,20 @@ describe('social profiles component', () => {
     const svg = links.at(0).find('svg');
     expect(svg.attributes('data-icon')).toBe(`${iconSet}-youtube`);
     expect(links.at(0).find('img').exists()).toBe(false);
+  });
+
+  it.each([
+    ['circled', null, 'Petsies LinkedIn page, opens in new tab'],
+    ['plain', 1250, 'Petsies LinkedIn page, 1.2K followers, opens in new tab']
+  ])('renders a LinkedIn link with the %s icon and count %p', (iconSet, count, label) => {
+    const url = 'https://www.linkedin.com/company/example';
+    state.profiles = normalizeSocialProfiles([
+      { id: 1, position: 0, network: 'linkedin', profile_url: url, is_enabled: true, display_subscribers: true, subscribers_count: count }
+    ]);
+    const link = shallowMount(SocialProfiles, { propsData: { iconSet }, mocks: { $t: translate } }).find('a');
+    expect(link.find('svg').attributes('data-icon')).toBe(`${iconSet}-linkedin`);
+    expect(link.attributes('href')).toBe(url);
+    expect(link.attributes('aria-label')).toBe(label);
+    expect(link.find('.social-profiles__count').exists()).toBe(count !== null);
   });
 });
