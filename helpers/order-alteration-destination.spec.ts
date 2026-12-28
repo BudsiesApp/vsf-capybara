@@ -97,4 +97,25 @@ describe('order alteration destination', () => {
     expect(loader.getProduct()).toBeDefined();
     wrapper.destroy();
   });
+
+  it('returns no product after a failed search until the Rush request finishes', async () => {
+    let finishRushRequest: () => void = () => {};
+    const searchStore = store();
+    searchStore.dispatch.mockImplementation((action: string) => action === 'product/findProducts'
+      ? Promise.reject(new Error('Search failed'))
+      : new Promise<void>(resolve => { finishRushRequest = resolve; }));
+    const otherItem = { item_id: 2, extension_attributes: { alteration_product: { sku: 'other' } } };
+    const orders = ref<any[]>([{ items: [item(1), otherItem] }]);
+    let loader: ReturnType<typeof useAlterationProductsLoader>;
+    const wrapper = mount(defineComponent({ setup () { loader = useAlterationProductsLoader(orders); return {}; }, render: h => h('div') }), {
+      provide: { [storeInjectionKey as symbol]: searchStore }
+    });
+    await finishLoading();
+    expect(loader.alterationProductByOrderItemId.value).toEqual({});
+    expect(project).not.toHaveBeenCalled();
+    finishRushRequest();
+    await finishLoading();
+    expect(loader.alterationProductByOrderItemId.value[1]).toBeDefined();
+    wrapper.destroy();
+  });
 });

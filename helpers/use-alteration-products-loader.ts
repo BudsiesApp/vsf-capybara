@@ -2,6 +2,7 @@ import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref, watch } from 'vue';
 import { SearchQuery } from 'storefront-query-builder';
 
+import { Logger } from '@vue-storefront/core/lib/logger';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
@@ -119,7 +120,8 @@ export function useAlterationProductsLoader (
     }
 
     try {
-      await Promise.all([
+      // Both requests have to finish before the products can be prepared
+      const results = await Promise.allSettled([
         applicationStore.dispatch('product/findProducts', {
           query: getSearchQuery(notLoadedSkus),
           options: {
@@ -131,6 +133,12 @@ export function useAlterationProductsLoader (
           { productSku: '' }
         )
       ]);
+
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          Logger.error(result.reason, 'alteration-products-loader')();
+        }
+      }
     } finally {
       isLoading.value = false;
       isFirstLoadFinished.value = true;

@@ -18,6 +18,7 @@ export function useMultiProductsPage (
 ) {
   const applicationStore = useStore();
   const applicationRouter = useRouter();
+  let lastLoadId = 0;
   const isDataLoaded = ref<boolean>(false);
 
   function getSearchQuery (productSkus: string[]) {
@@ -103,12 +104,14 @@ export function useMultiProductsPage (
   });
 
   async function loadDataOrShowError (): Promise<void> {
+    const loadId = ++lastLoadId;
+
     try {
       await loadData();
     } catch (error) {
       Logger.error(error, 'multi-products-page')();
 
-      if (!isLeavePage.value) {
+      if (!isLeavePage.value && loadId === lastLoadId) {
         applicationRouter.replace({ name: 'error' });
       }
     }
