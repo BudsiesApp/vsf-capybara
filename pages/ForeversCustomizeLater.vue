@@ -3,9 +3,7 @@
     <product-structured-data v-if="currentProduct" :product="currentProduct" />
 
     <div v-if="showForm" class="_form-container">
-      <!-- the form reads the cart item only on mount -->
       <form-with-images-gallery
-        :key="existingCartItemSku || 'new'"
         :can-use-persisted-customization-state="canUsePersistedCustomizationState"
         :product-purchase-flow="productPurchaseFlow"
         :existing-cart-item="existingCartItem"
@@ -204,13 +202,7 @@ export default defineComponent({
     } = useMultiProductsPage(productSkus, existingCartItemSku);
 
     const showForm = computed<boolean>(() => {
-      if (!isDataLoaded.value || !currentProduct.value) {
-        return false;
-      }
-
-      // the form must not judge a cart item against another product
-      return !existingCartItemSku.value ||
-        currentProduct.value.sku === existingCartItemSku.value;
+      return isDataLoaded.value && !!currentProduct.value;
     });
 
     const topStorySlug = computed<string>(() => {
@@ -265,7 +257,6 @@ export default defineComponent({
       currentProductId,
       currentProduct,
       existingCartItem,
-      existingCartItemSku,
       isDataLoaded,
       isLeavePage,
       isSelectorDisabled,

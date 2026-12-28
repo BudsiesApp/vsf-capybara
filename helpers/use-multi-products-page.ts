@@ -100,12 +100,13 @@ export function useMultiProductsPage (
   });
 
   // the preferred SKU can become known only after the data is loaded,
-  // e.g. when it comes from a cart item on a full page load
+  // e.g. when it comes from a cart item on a full page load. Reloading also
+  // remounts the form, which reads the cart item only on mount
   watch(
-    [() => initialSku?.value, isDataLoaded],
-    async () => {
-      if (isDataLoaded.value && initialSku?.value) {
-        await selectProduct(initialSku.value);
+    () => initialSku?.value,
+    async (sku) => {
+      if (sku) {
+        await loadData();
       }
     }
   );

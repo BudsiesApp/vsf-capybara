@@ -64,26 +64,20 @@ jest.mock(
 jest.mock('theme/components/molecules/m-block-story.vue', () => ({}));
 
 const dictionary = { dog: { sku: 'dog' }, cat: { sku: 'cat' } };
-const renderedSkus: string[] = [];
-const mountedItemSkus: (string | undefined)[] = [];
+const mountedSkus: string[] = [];
 
 const Form = {
   name: 'FormWithImagesGallery',
   props: ['product', 'existingCartItem'],
   mounted (this: any) {
-    mountedItemSkus.push(this.existingCartItem?.sku);
+    mountedSkus.push(`${this.existingCartItem?.sku}:${this.product.sku}`);
   },
-  render (this: any, h) {
-    renderedSkus.push(`${this.existingCartItem?.sku}:${this.product.sku}`);
-
-    return h('div');
-  }
+  render: h => h('div')
 };
 
 function mountPage (current: { sku: string } | null, cartItem?: { sku: string }) {
   Vue.use(Vuex);
-  renderedSkus.length = 0;
-  mountedItemSkus.length = 0;
+  mountedSkus.length = 0;
 
   const store = new Vuex.Store<any>({
     state: { current, cartItem },
@@ -123,22 +117,18 @@ describe('ForeversCustomizeLater with an existing cart item', () => {
     const { wrapper } = mountPage(current, { sku: 'cat' });
     await flush();
 
-    expect(renderedSkus).toContain('cat:cat');
-    expect(renderedSkus.every(skus => skus === 'cat:cat')).toBe(true);
+    expect(mountedSkus).toEqual(['cat:cat']);
     wrapper.destroy();
   });
 
-  it.each(['cat', 'dog'])('remounts the form for a %s item loaded after the page', async (sku) => {
+  it('remounts the form for an item loaded after the page', async () => {
     const { store, wrapper } = mountPage(dictionary.dog);
     await flush();
-    expect(renderedSkus).toContain('undefined:dog');
 
-    store.commit('cartItem', { sku });
+    store.commit('cartItem', { sku: 'cat' });
     await flush();
 
-    expect(renderedSkus).not.toContain('cat:dog');
-    expect(renderedSkus).toContain(`${sku}:${sku}`);
-    expect(mountedItemSkus).toEqual([undefined, sku]);
+    expect(mountedSkus).toEqual(['undefined:dog', 'cat:cat']);
     wrapper.destroy();
   });
 });

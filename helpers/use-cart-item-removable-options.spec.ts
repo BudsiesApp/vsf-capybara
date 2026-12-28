@@ -88,10 +88,13 @@ describe('useCartItemRemovableOptions with unavailable selections', () => {
   beforeEach(() => mockUpdateCartItem.mockReset().mockResolvedValue(undefined));
 
   it('keeps a disabled addon selected and removable until an action', async () => {
-    const { removableOptions, removedOptions } = await setup(addons, { addons: ['1', '2'] });
+    const { removableOptions, removedOptions } = await setup([
+      ...addons,
+      customization('color', 2, [value('4')], rule('1'))
+    ], { addons: ['1', '2'], color: ['4'] });
 
-    expect(removableOptions.value).toEqual({ 1: false, 2: false });
-    expect(removedOptions.value).toEqual({ addons: [] });
+    expect(removableOptions.value).toEqual({ 1: false, 2: false, 4: false });
+    expect(removedOptions.value).toEqual({ addons: [], color: [] });
     expect(mockUpdateCartItem).not.toHaveBeenCalled();
   });
 
