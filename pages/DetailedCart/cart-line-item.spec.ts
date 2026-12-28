@@ -13,7 +13,7 @@ const mockRouter = { currentRoute: {} as any, push: jest.fn() };
 const mockStore = {
   getters: {
     'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
-    'cart/isSyncing': false,
+    'cart/IS_CART_UPDATING': false,
     'cart/isCartLocked': false,
     'currency/active': { symbol: '$' },
     'cart/getDisplayQuantity': (product: any) => mockPending[product.id] || product.qty
@@ -35,7 +35,7 @@ jest.mock('@storefront-ui/vue', () => ({
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ getThumbnailForProduct: () => 'thumb.png' }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
   CART_ITEM_LOCALIZED_PRICE_DICTIONARY: 'cart/prices',
-  IS_CART_UPDATING: 'cart/isSyncing'
+  IS_CART_UPDATING: 'cart/IS_CART_UPDATING'
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function', () => ({ __esModule: true, default: (item: any) => item.id }));
 jest.mock('@vue-storefront/core/helpers', () => ({ onlineHelper: { isOnline: true } }));
@@ -139,7 +139,7 @@ describe('cart line item actions', () => {
     mockMaxQuantity = 10;
     mockRouter.currentRoute = { name: 'detailed-cart' };
     delete mockPending.mug;
-    mockStore.getters['cart/isSyncing'] = false;
+    mockStore.getters['cart/IS_CART_UPDATING'] = false;
     mockStore.getters['cart/isCartLocked'] = false;
   });
 
@@ -158,7 +158,7 @@ describe('cart line item actions', () => {
   });
 
   it('keeps its controls inactive while a request runs', () => {
-    mockStore.getters['cart/isSyncing'] = true;
+    mockStore.getters['cart/IS_CART_UPDATING'] = true;
     mockStore.getters['cart/isCartLocked'] = true;
     const wrapper = mountLine(mug);
 

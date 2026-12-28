@@ -132,14 +132,14 @@ describe('view_cart readiness through the real cart store', () => {
   afterEach(() => { page?.$destroy(); page = undefined; });
 
   it.each([
-    [types.SET_IS_CART_UPDATING, true, false],
-    [types.SET_IS_COUPON_PROCESSING, true, false]
-  ])('blocks express while %s is active', (mutation, active, idle) => {
+    ['a cart update', [types.START_CART_UPDATE], [types.FINISH_CART_UPDATE]],
+    ['a coupon request', [types.SET_IS_COUPON_PROCESSING, true], [types.SET_IS_COUPON_PROCESSING, false]]
+  ] as [string, [string, boolean?], [string, boolean?]][])('blocks express during %s', (_, start, finish) => {
     store.state.cart.platformTotals = totalsResponse(100, 200).result;
     expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
-    store.commit(`cart/${mutation}`, active);
+    store.commit(`cart/${start[0]}`, start[1]);
     expect(store.getters['cart/canStartExpressCheckout']).toBe(false);
-    store.commit(`cart/${mutation}`, idle);
+    store.commit(`cart/${finish[0]}`, finish[1]);
     expect(store.getters['cart/canStartExpressCheckout']).toBe(true);
   });
 
