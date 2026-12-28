@@ -257,8 +257,7 @@ export default defineComponent({
       }
 
       await applicationStore.dispatch('cart/removeItem', {
-        product: existingCartItem,
-        removeByParentSku: false
+        product: existingCartItem
       });
     }
 

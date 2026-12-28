@@ -16,7 +16,7 @@ localVue.use(Vuex);
 function mountButton (addItem: jest.Mock, notify: jest.Mock) {
   const store = new Vuex.Store({
     modules: {
-      cart: { namespaced: true, getters: { getIsAdding: () => false }, actions: { addItem } },
+      cart: { namespaced: true, getters: { isCartLocked: () => false }, actions: { addItem } },
       notification: { namespaced: true, actions: { spawnNotification: notify } }
     }
   });

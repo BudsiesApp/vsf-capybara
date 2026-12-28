@@ -233,7 +233,7 @@ export default defineComponent({
 
     const isCartUpdating = computed<boolean>(() => applicationStore.getters[IS_CART_UPDATING]);
     // Also blocked while a new quantity waits to be sent
-    const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/getIsAdding']);
+    const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/isCartLocked']);
 
     const cartItemKey = computed<string>(() => getCartItemKey(props.product));
     const cartItem: Ref<HTMLElement | null> = ref(null);

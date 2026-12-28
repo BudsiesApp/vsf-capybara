@@ -40,7 +40,7 @@ export default {
   },
   computed: {
     ...mapGetters({
-      isAddingToCart: 'cart/getIsAdding'
+      isAddingToCart: 'cart/isCartLocked'
     }),
     isProductDisabled () {
       return (
@@ -60,8 +60,6 @@ export default {
           return Object.assign({}, product, { qty: this.qty })
         });
 
-        // TODO using of `addItems` action lead to unpredictable behavior.
-        // probably caused by synchronization logic.
         for (const product of productsToAdd) {
           const addResult = await this.$store.dispatch('cart/addItem', {
             productToAdd: product

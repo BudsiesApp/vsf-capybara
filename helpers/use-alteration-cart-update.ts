@@ -31,7 +31,7 @@ export function useAlterationCartUpdate (
   const isSubmitting = computed<boolean>(() => {
     return isRemoving.value || isAddingToCart.value;
   });
-  const isCartLocked = computed<boolean>(() => store.getters['cart/getIsAdding']);
+  const isCartLocked = computed<boolean>(() => store.getters['cart/isCartLocked']);
   const canSubmit = computed<boolean>(() => {
     return !!operation.value && !isSubmitting.value && !isCartLocked.value;
   });

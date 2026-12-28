@@ -22,7 +22,7 @@ export function useAddToCart (
 ) {
   const applicationStore = useStore();
   const isSubmitting = ref<boolean>(false);
-  const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/getIsAdding']);
+  const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/isCartLocked']);
 
   function editItem (payload: {
     product: CartItem,

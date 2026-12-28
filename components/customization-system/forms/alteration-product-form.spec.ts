@@ -15,7 +15,7 @@ const mockPush = jest.fn();
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: () => ({
     dispatch: mockDispatch,
-    getters: { get 'cart/getIsAdding' () { return mockIsCartLocked.value; } }
+    getters: { get 'cart/isCartLocked' () { return mockIsCartLocked.value; } }
   }),
   useRouter: () => ({ push: mockPush }),
   useI18n: () => ({ t: value => value })

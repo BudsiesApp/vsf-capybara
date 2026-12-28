@@ -14,7 +14,7 @@ const mockStore = {
   getters: {
     'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
     'cart/isSyncing': false,
-    'cart/getIsAdding': false,
+    'cart/isCartLocked': false,
     'currency/active': { symbol: '$' },
     'cart/getDisplayQuantity': (product: any) => mockPending[product.id] || product.qty
   },
@@ -140,7 +140,7 @@ describe('cart line item actions', () => {
     mockRouter.currentRoute = { name: 'detailed-cart' };
     delete mockPending.mug;
     mockStore.getters['cart/isSyncing'] = false;
-    mockStore.getters['cart/getIsAdding'] = false;
+    mockStore.getters['cart/isCartLocked'] = false;
   });
 
   afterAll(() => { mockMaxQuantity = 1; });
@@ -159,7 +159,7 @@ describe('cart line item actions', () => {
 
   it('keeps its controls inactive while a request runs', () => {
     mockStore.getters['cart/isSyncing'] = true;
-    mockStore.getters['cart/getIsAdding'] = true;
+    mockStore.getters['cart/isCartLocked'] = true;
     const wrapper = mountLine(mug);
 
     expect(selector(wrapper).props('disabled')).toBe(true);
@@ -179,7 +179,7 @@ describe('cart line item actions', () => {
   });
 
   it('keeps only the quantity working while a new quantity waits', () => {
-    mockStore.getters['cart/getIsAdding'] = true;
+    mockStore.getters['cart/isCartLocked'] = true;
     const wrapper = mountLine(mug);
 
     expect(selector(wrapper).props('disabled')).toBe(false);
