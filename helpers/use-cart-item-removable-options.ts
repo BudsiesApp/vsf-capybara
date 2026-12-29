@@ -289,10 +289,22 @@ export function useCartItemRemovableOptions (
     set(relatedRemovedOptionsByOptionKey.value, removedOptionKey, []);
   }
 
-  function fillFromCartItem (): void {
-    const items = existingCartItem.value.extension_attributes?.customization_state || [];
+  function getSavedState (): CustomizationStateItem[] {
+    return existingCartItem.value.extension_attributes?.customization_state || [];
+  }
 
-    initialCustomizationState.value = items
+  function getSavedSelectionKey (): string {
+    return getSelectionKey(existingCartItemCustomizationOptionValue.value);
+  }
+
+  function selectSavedOptions (): void {
+    resetCustomizationState();
+    // A copy, because restoring an option changes the list that holds it
+    mergeCustomizationState(cloneDeep(getSavedState()));
+  }
+
+  function fillFromCartItem (): void {
+    initialCustomizationState.value = getSavedState()
       .filter((item) => !!item.value)
       .map((item) => ({
         customization_id: item.customization_id,
@@ -300,15 +312,13 @@ export function useCartItemRemovableOptions (
         value: item.value
       }));
     relatedRemovedOptionsByOptionKey.value = {};
-    resetCustomizationState();
-    // A copy, because restoring an option changes the list that holds it
-    mergeCustomizationState(cloneDeep(items));
+    selectSavedOptions();
   }
 
   onMounted(fillFromCartItem);
 
   // Another tab or a pull can change the selections of the line. The row's own edit leaves them equal to its own.
-  watch(() => getSelectionKey(existingCartItemCustomizationOptionValue.value), (savedKey) => {
+  watch(getSavedSelectionKey, (savedKey) => {
     if (savedKey !== getSelectionKey(customizationOptionValue.value)) {
       fillFromCartItem();
     }
@@ -326,8 +336,13 @@ export function useCartItemRemovableOptions (
 
   async function saveCartItem (
     optionValueId: string,
-    successEvent: CartEvents
+    successEvent: CartEvents,
+    changeSelections: () => void
   ): Promise<void> {
+    const savedSelectionKey = getSavedSelectionKey();
+    const relatedRemovedOptions = { ...relatedRemovedOptionsByOptionKey.value };
+
+    changeSelections();
     await nextTick();
 
     try {
@@ -339,8 +354,15 @@ export function useCartItemRemovableOptions (
         EventBus.$emit(successEvent, optionIdentifier);
       }
     } catch (error) {
-      // The line has what Magento saved: nothing after a rejection, or the edit found by the pull after a lost response
-      fillFromCartItem();
+      if (getSavedSelectionKey() === savedSelectionKey) {
+        // Magento saved nothing, so the options that were removed before can still be restored
+        selectSavedOptions();
+        relatedRemovedOptionsByOptionKey.value = relatedRemovedOptions;
+      } else {
+        // The pull after a lost response found the saved edit
+        fillFromCartItem();
+      }
+
       applicationStore.dispatch('notification/spawnNotification', {
         type: 'danger',
         message: getCartItemOptionErrorMessage(error),
@@ -355,9 +377,11 @@ export function useCartItemRemovableOptions (
       optionValue: string
     }
   ): Promise<void> {
-    remove({ customizationId, optionValue });
-
-    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_REMOVED);
+    await saveCartItem(
+      optionValue,
+      CartEvents.CART_UPGRADE_REMOVED,
+      () => remove({ customizationId, optionValue })
+    );
   }
 
   async function restoreOption (
@@ -366,9 +390,11 @@ export function useCartItemRemovableOptions (
       optionValue: string
     }
   ): Promise<void> {
-    restoreRelatedOptions(customizationId, optionValue);
-
-    await saveCartItem(optionValue, CartEvents.CART_UPGRADE_RESTORE);
+    await saveCartItem(
+      optionValue,
+      CartEvents.CART_UPGRADE_RESTORE,
+      () => restoreRelatedOptions(customizationId, optionValue)
+    );
   }
 
   return {

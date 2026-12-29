@@ -89,6 +89,23 @@ describe('options of a cart line', () => {
     expect(item.value.extension_attributes.customization_state[1].value).toEqual(['heart']);
   });
 
+  it('keeps Restore after a rejected restore, so that the shopper can try again', async () => {
+    const { item, row } = await mountRow(line('Rex', ['heart', 'bean']));
+    await row.removeOption(extras);
+    item.value = line('Rex', ['heart']);
+    await nextTick();
+    mockAddToCart.mockRejectedValueOnce(new Error('rejected'));
+
+    await row.restoreOption(extras);
+
+    expect(row.removableOptions.value.bean).toBe(true);
+    expect(sent()).toEqual(['Rex', ['heart']]);
+
+    await row.restoreOption(extras);
+
+    expect(sent()).toEqual(['Rex', ['heart', 'bean']]);
+  });
+
   it('shows the option as before after a rejected removal', async () => {
     const { row } = await mountRow(line('Rex', ['bean', 'heart']));
     mockAddToCart.mockRejectedValueOnce(new Error('rejected'));

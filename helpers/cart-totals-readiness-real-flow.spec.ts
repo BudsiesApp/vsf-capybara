@@ -80,7 +80,7 @@ function createStore (actionOverrides = {}) {
     product: {
       namespaced: true,
       getters: { getProductBySkuDictionary: () => ({ 'PLUSH-1': createItem(), 'PLUSH-2': { ...createItem(), id: 2, sku: 'PLUSH-2' } }) },
-      actions: { findProducts: () => ({ items: [] }) }
+      actions: { findProducts: () => ({ items: [{ sku: 'PLUSH-1' }, { sku: 'PLUSH-2' }] }) }
     },
     notification: { namespaced: true, actions: { spawnNotification: () => {} } },
     cart: {
