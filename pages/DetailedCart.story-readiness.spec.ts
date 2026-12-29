@@ -128,6 +128,7 @@ describe('cart page removal and departure', () => {
       $t: (text: string) => text,
       cartItemRemovalAnnouncement: '',
       pendingCartItemFocusKey: null as string | null,
+      removingCartItemKey: null as string | null,
       shouldFocusEmptyCart: false
     };
   }
@@ -140,10 +141,12 @@ describe('cart page removal and departure', () => {
     const removal = remove(ctx);
     expect(ctx.cartItemRemovalAnnouncement).toBe('');
     expect(ctx.pendingCartItemFocusKey).toBe('item');
+    expect(ctx.removingCartItemKey).toBe('item');
 
     confirm(true);
     await removal;
 
+    expect(ctx.removingCartItemKey).toBeNull();
     expect(ctx.cartItemRemovalAnnouncement).toBe('Product removed from cart.');
   });
 
@@ -159,6 +162,7 @@ describe('cart page removal and departure', () => {
       ['notification/spawnNotification', expect.objectContaining({ type: 'danger', message: 'Not allowed' })]
     ]);
     expect(ctx.pendingCartItemFocusKey).toBeNull();
+    expect(ctx.removingCartItemKey).toBeNull();
     expect(ctx.cartItemRemovalAnnouncement).toBe('');
   });
 
