@@ -20,7 +20,6 @@
 
 <script lang="ts">
 import Vue from 'vue';
-import * as types from '@vue-storefront/core/modules/cart/store/mutation-types';
 import { localizedRoute } from '@vue-storefront/core/lib/multistore';
 import { Logger } from '@vue-storefront/core/lib/logger';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
@@ -93,14 +92,13 @@ export default Vue.extend({
           throw new Error('Cart Token is missing');
         }
 
-        this.$store.commit(
-          'cart/' + types.CART_LOAD_CART_SERVER_TOKEN,
-          cartToken
-        );
-
-        await this.$store.dispatch('cart/pullServerCart');
+        const isCartLoaded = await this.$store.dispatch('cart/switchCart', cartToken);
 
         EventBus.$emit('after-cart-recovery', cartToken);
+
+        if (!isCartLoaded) {
+          throw new Error('The recovered cart could not be loaded');
+        }
 
         await this.$store.dispatch('cart/syncTotals');
 

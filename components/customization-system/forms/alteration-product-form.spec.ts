@@ -11,6 +11,7 @@ const mockDispatch = jest.fn();
 const mockAddToCartHandler = jest.fn().mockResolvedValue(undefined);
 const mockValidate = jest.fn().mockResolvedValue(true);
 const mockPush = jest.fn();
+let mockCartItemSku: { value?: string } | undefined;
 
 jest.mock('@vue-storefront/core/application-services', () => ({
   useStore: () => ({
@@ -45,9 +46,11 @@ jest.mock('theme/helpers/use-add-to-cart', () => ({
   useAddToCart: () => ({ addToCartHandler: mockAddToCartHandler, isSubmitting: ref(false) })
 }));
 jest.mock('theme/helpers/use-existing-cart-item', () => ({
-  useExistingCartItem: plushieId => ({
-    existingCartItem: plushieId.value === 'two' ? mockSecondExistingCartItem : mockExistingCartItem
-  })
+  useExistingCartItem: (plushieId, sku) => {
+    mockCartItemSku = sku;
+
+    return { existingCartItem: plushieId.value === 'two' ? mockSecondExistingCartItem : mockExistingCartItem };
+  }
 }));
 jest.mock('theme/helpers/use-alteration-product-customizations', () => ({
   useAlterationProductCustomizations: () => ({
@@ -150,7 +153,7 @@ async function mountForm (hasProductionTime = true, plushieId = 'one'): Promise<
     : [mockUpgradeCustomization];
   const wrapper = mount(AlterationProductForm, {
     propsData: {
-      orderItem: { quantity: 1, extension_attributes: { plushie_id: plushieId } },
+      orderItem: { quantity: 1, extension_attributes: { plushie_id: plushieId, alteration_product: { sku: 'alteration' } } },
       alterationProduct: { id: 1, customizations },
       isExpandable: false
     },
@@ -190,6 +193,12 @@ afterEach(() => {
 });
 
 describe('alteration product form', () => {
+  it('edits only the upgrade in the cart, not another product for the same plushie', async () => {
+    await mountForm();
+
+    expect(mockCartItemSku?.value).toBe('alteration');
+  });
+
   it('removes the existing item after its only upgrade is unchecked', async () => {
     const item = mockExistingCartItem.value;
     const wrapper = await mountForm();
