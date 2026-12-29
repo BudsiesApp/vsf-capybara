@@ -2,7 +2,23 @@
   <!-- eslint-disable vue/singleline-html-element-content-newline, vue/multiline-html-element-content-newline -->
   <div class="m-gift-card-details">
     <dl class="_list">
-      <div v-if="details.recipientName || details.recipientEmail" class="_row">
+      <template v-if="isCart">
+        <div v-if="details.recipientName" class="_row">
+          <dt class="_label">{{ $t('For') }}</dt>
+          <dd class="_value">
+            {{ details.recipientName }}
+          </dd>
+        </div>
+
+        <div v-if="details.recipientEmail" class="_row">
+          <dt class="_label">{{ $t('Email to') }}</dt>
+          <dd class="_value">
+            <span class="_email">{{ details.recipientEmail }}</span>
+          </dd>
+        </div>
+      </template>
+
+      <div v-else-if="details.recipientName || details.recipientEmail" class="_row">
         <dt class="_label">{{ $t('To') }}</dt>
         <dd class="_value">
           {{ details.recipientName }}
@@ -120,6 +136,10 @@ export default defineComponent({
         ...values,
         ...(typeof values.plush === 'string' ? { plush: translate(values.plush) } : {})
       });
+      if (coverage.includeShippingAndTax === false) {
+        return quantityPhrase;
+      }
+
       const country = translate('shipping to {country}', {
         country: translate(constructorCountryPhrase(coverage.countryCode))
       });

@@ -23,13 +23,12 @@ export function useAddToCart (
   const applicationStore = useStore();
   const isSubmitting = ref<boolean>(false);
 
-  async function updateClientAndServerItem (payload: {
+  async function editItem (payload: {
     product: CartItem,
-    forceUpdateServerItem?: boolean,
     forceClientState?: boolean,
     waitForTotalsUpdate?: boolean
   }): Promise<void> {
-    await applicationStore.dispatch('cart/updateClientAndServerItem', payload);
+    await applicationStore.dispatch('cart/editItem', payload);
   }
 
   async function addToCart (): Promise<void> {
@@ -125,9 +124,8 @@ export function useAddToCart (
     }
 
     try {
-      await updateClientAndServerItem({
+      await editItem({
         product: Object.assign({}, existingCartItem.value, cartItemForUpdate),
-        forceUpdateServerItem: true,
         waitForTotalsUpdate
       });
     } catch (err) {

@@ -171,9 +171,7 @@ export default defineComponent({
       return cartItems.value.find((item) => {
         const plushieId = item.extension_attributes?.plushie_id;
 
-        return item.is_alteration_product &&
-          String(plushieId) === props.plushieId &&
-          item.sku === props.sku;
+        return String(plushieId) === props.plushieId && item.sku === props.sku;
       });
     });
 
@@ -238,7 +236,7 @@ export default defineComponent({
 
         return true;
       } catch (error) {
-        errorMessage.value = INCORRECT_PURCHASE_LINK_MESSAGE;
+        errorMessage.value = applicationI18n.t('Something went wrong. Please try again.').toString();
         pageStatus.value = '';
         Logger.error((error as Error).message, 'extra-charge-purchase')();
         product.value = undefined;
