@@ -1,10 +1,11 @@
-import { useStore } from '@vue-storefront/core/application-services';
+import { useRouter, useStore } from '@vue-storefront/core/application-services';
 import { computed, onBeforeMount, onServerPrefetch, ref, Ref } from 'vue';
 import config from 'config';
 import { SearchQuery } from 'storefront-query-builder';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { PRODUCT_SET_PRODUCT_BY_SKU, PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
@@ -12,9 +13,11 @@ import { updateProductProductionTimeCustomizationData } from 'src/modules/custom
 
 export function useMultiProductsPage (
   skus: Ref<string[]>,
+  isLeavePage: Ref<boolean>,
   initialSku?: Ref<string | undefined>
 ) {
   const applicationStore = useStore();
+  const applicationRouter = useRouter();
   const isDataLoaded = ref<boolean>(false);
 
   function getSearchQuery (productSkus: string[]) {
@@ -101,7 +104,17 @@ export function useMultiProductsPage (
 
   onBeforeMount(async () => {
     if (!currentProduct.value) {
-      await loadData();
+      try {
+        await loadData();
+      } catch (error) {
+        Logger.error(error, 'multi-products-page')();
+
+        if (!isLeavePage.value) {
+          applicationRouter.replace({ name: 'error' });
+        }
+
+        return;
+      }
     }
 
     isDataLoaded.value = true;

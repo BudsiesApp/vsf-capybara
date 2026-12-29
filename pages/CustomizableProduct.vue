@@ -94,7 +94,8 @@ export default defineComponent({
     const requestServices = useRequestServices();
     const { existingPlushieId, sku } = toRefs(props);
 
-    const { currentProduct, isDataLoaded, restoreProduct: restoreLoadedProduct } = useProductPage(sku);
+    const isLeavePage = ref(false);
+    const { currentProduct, isDataLoaded, restoreProduct: restoreLoadedProduct } = useProductPage(sku, isLeavePage);
     const canUsePersistedCustomizationState = ref<boolean>(false);
 
     const showForm = computed<boolean>(() => {
@@ -124,7 +125,6 @@ export default defineComponent({
     });
 
     const isFormMounted = ref(isServer);
-    const isLeavePage = ref(false);
 
     async function restoreProduct () {
       if (currentProduct.value) {

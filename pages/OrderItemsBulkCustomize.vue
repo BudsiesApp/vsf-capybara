@@ -32,7 +32,10 @@
     />
 
     <div class="_not-found" v-else>
-      <SfHeading :level="4" :title="$t('No Customizable Order Items Found')" />
+      <SfHeading
+        :level="4"
+        :title="hasLoadingFailed ? $t('Something went wrong. Please try again.') : $t('No Customizable Order Items Found')"
+      />
 
       <router-link
         class="sf-button _order-history-link"
@@ -45,7 +48,7 @@
 </template>
 
 <script lang="ts">
-import { useRouter, useStore } from '@vue-storefront/core/application-services';
+import { useI18n, useRouter, useStore } from '@vue-storefront/core/application-services';
 import {
   defineComponent,
   Ref,
@@ -70,7 +73,9 @@ function useOrderItemsBulkCustomizations (
   orderItemIds: Ref<string[]>
 ) {
   const applicationStore = useStore();
+  const applicationI18n = useI18n();
   const isLoading = ref(true);
+  const hasLoadingFailed = ref(false);
 
   const draftOrderItemsByProductSku = ref<Record<string, DraftOrderItem[]>>({});
   const productBySkuDictionary = computed<Record<string, Product>>(() => {
@@ -105,7 +110,7 @@ function useOrderItemsBulkCustomizations (
     return data;
   });
 
-  async function loadData (): Promise<void> {
+  async function loadData (): Promise<boolean> {
     isLoading.value = true;
 
     try {
@@ -136,23 +141,36 @@ function useOrderItemsBulkCustomizations (
         }
       }
 
-      let productsQuery = new SearchQuery();
-      productsQuery = productsQuery
-        .applyFilter({ key: 'sku', value: { 'in': notExistingProductsSkus } });
+      if (notExistingProductsSkus.length > 0) {
+        let productsQuery = new SearchQuery();
+        productsQuery = productsQuery
+          .applyFilter({ key: 'sku', value: { 'in': notExistingProductsSkus } });
 
-      await applicationStore.dispatch('product/findProducts', {
-        query: productsQuery,
-        options: {
-          prefetchGroupProducts: false
-        }
-      });
+        await applicationStore.dispatch('product/findProducts', {
+          query: productsQuery,
+          options: {
+            prefetchGroupProducts: false
+          }
+        });
+      }
 
       // TODO: temporary - current TS version don't handle `value` type right in this case
       (draftOrderItemsByProductSku.value as unknown as Record<string, DraftOrderItem[]>) = _draftOrderItemsByProductSku;
+      hasLoadingFailed.value = false;
+      return true;
     } catch (error) {
-      // TODO: temporary - current TS version don't handle `value` type right in this case
-      (draftOrderItemsByProductSku.value as unknown as Record<string, DraftOrderItem[]>) = {};
+      hasLoadingFailed.value = true;
       Logger.error(`Failed to load draft order items: ${error}`, 'bulk-customize')();
+
+      if (orderItemsCustomizationData.value.length > 0) {
+        applicationStore.dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: applicationI18n.t('Something went wrong. Please try again.'),
+          action1: { label: applicationI18n.t('OK') }
+        });
+      }
+
+      return false;
     } finally {
       isLoading.value = false;
     }
@@ -161,6 +179,7 @@ function useOrderItemsBulkCustomizations (
   void loadData();
 
   return {
+    hasLoadingFailed,
     isLoading,
     loadData,
     orderItemsCustomizationData
@@ -187,7 +206,7 @@ export default defineComponent({
       return Array.isArray(props.orderItemIds) ? props.orderItemIds : [props.orderItemIds];
     });
 
-    const { isLoading, loadData, orderItemsCustomizationData } = useOrderItemsBulkCustomizations(
+    const { hasLoadingFailed, isLoading, loadData, orderItemsCustomizationData } = useOrderItemsBulkCustomizations(
       orderItemIds
     );
 
@@ -196,7 +215,11 @@ export default defineComponent({
     });
 
     async function onCustomizationConfirmed (): Promise<void> {
-      await loadData();
+      const isLoaded = await loadData();
+
+      if (!isLoaded || !showForm.value) {
+        return;
+      }
 
       const allItemsCustomized = orderItemsCustomizationData.value.every((item) => item.isCustomized);
 
@@ -206,6 +229,7 @@ export default defineComponent({
     }
 
     return {
+      hasLoadingFailed,
       isLoading,
       onCustomizationConfirmed,
       orderItemsCustomizationData,
