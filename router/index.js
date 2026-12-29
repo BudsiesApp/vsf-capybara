@@ -1,6 +1,7 @@
 import { PlushieType } from 'theme/interfaces/plushie.type';
 import { PageName } from 'theme/pages/page-name';
 import { LayoutType } from 'theme/helpers/use-product-form-layout';
+import { formatQueryList } from '@vue-storefront/core/helpers/query-list';
 import { readCustomizationRouteQuery } from 'src/modules/customization-system/helpers/customization-query';
 import { buildUrlRewriteDestination } from 'src/modules/url-rewrite/helpers/build-url-rewrite-destination';
 import queryString from 'query-string';
@@ -103,10 +104,10 @@ let routes = [
     path: '/p/phrasePetsies:parentSku?/:slug?/',
     redirect: (route) => {
       const customization = [
-        ...readCustomizationRouteQuery(route.query).filter(([option]) => option !== 'front_design').map(([option, value]) => `${option}.${value}`),
-        `front_design.phrasePetsies${route.params.parentSku}`
+        ['front_design', `phrasePetsies${route.params.parentSku}`],
+        ...readCustomizationRouteQuery(route.query).filter(([option]) => option !== 'front_design')
       ];
-      return { name: 'phrase-pillow-customize', query: { customization } };
+      return { name: 'phrase-pillow-customize', query: { customization: formatQueryList(customization) } };
     }
   },
   {

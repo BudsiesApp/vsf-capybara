@@ -554,4 +554,54 @@ describe('existing category loading', () => {
     expect(next).toHaveBeenCalledWith(undefined);
     expect(vm.currentPage).toBe(2);
   });
+
+  describe('another selection in the shown category', () => {
+    const filtered = { ...route, query: { filters: 'color.12', sort: 'final_price' } };
+    const open = async (to, from) => {
+      const vm = createPageVm({ $route: from, currentPage: 3, getCurrentCategory: category });
+      const next = jest.fn();
+      await (Page as any).beforeRouteUpdate.call(vm, to, from, next);
+      return { vm, next };
+    };
+
+    it.each([
+      ['a filter', { filters: 'size.34', sort: 'final_price' }],
+      ['the order', { filters: 'color.12' }],
+      ['a legacy filter', { filters: 'color.12', size: '34', sort: 'final_price' }]
+    ])('reloads the products and shows the first page after changing %s', async (_name, query) => {
+      const to = { ...route, query };
+      const { vm, next } = await open(to, filtered);
+      expect(dispatch.mock.calls).toEqual([
+        ['category-next/loadCategoryProducts', { route: to, category, pageSize: 15 }]
+      ]);
+      expect(vm.currentPage).toBe(1);
+      expect(next.mock.calls).toEqual([[undefined]]);
+    });
+
+    it('loads the requested page of the new selection once', async () => {
+      const to = { ...route, query: { filters: 'size.34', page: '2' } };
+      const { vm } = await open(to, filtered);
+      expect(dispatchedActions()).toEqual(['category-next/loadCategoryProducts', 'category-next/fetchPageProducts']);
+      expect(vm.currentPage).toBe(2);
+    });
+
+    it.each([
+      ['the page', { page: '2' }, ['category-next/fetchPageProducts']],
+      ['tracking', { utm_source: 'example' }, []],
+      ['the filter format', { filters: undefined, color: '12' }, []]
+    ])('keeps the loaded products after changing only %s', async (_name, query, actions) => {
+      await open({ ...route, query: { ...filtered.query, ...query } }, filtered);
+      expect(dispatchedActions()).toEqual(actions);
+    });
+
+    it('stays on the shown products when the new search fails', async () => {
+      dispatch.mockImplementation(async action => {
+        if (action === 'category-next/loadCategoryProducts') throw new Error('search failed');
+      });
+      const { vm, next } = await open(route, filtered);
+      expect(dispatchedActions()).toEqual(['category-next/loadCategoryProducts', 'notification/spawnNotification']);
+      expect(vm.currentPage).toBe(3);
+      expect(next.mock.calls).toEqual([[false]]);
+    });
+  });
 });

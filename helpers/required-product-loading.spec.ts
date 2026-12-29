@@ -144,27 +144,5 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
       expect(replace.mock.calls).toEqual([[{ name: 'error' }]]);
       expect(EventBus.$emit).not.toHaveBeenCalled();
     });
-
-    it('restores a cleared product and handles a failed restore', async () => {
-      const wrapper = await open();
-      requests[0].resolve({ sku: 'dog' });
-      await flush();
-      const clear = () => options.provide[storeInjectionKey as symbol].commit('product/UNSET');
-
-      clear();
-      page.restoreProduct();
-      requests[1].resolve({ sku: 'dog' });
-      await flush();
-      expect(page.currentProduct.value).toEqual({ sku: 'dog' });
-      expect(EventBus.$emit).toHaveBeenCalledTimes(2);
-
-      clear();
-      page.restoreProduct();
-      requests[2].reject(new Error('failed'));
-      await flush();
-      expect(replace.mock.calls).toEqual([[{ name: 'error' }]]);
-      expect(EventBus.$emit).toHaveBeenCalledTimes(2);
-      wrapper.destroy();
-    });
   }
 });

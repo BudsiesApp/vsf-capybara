@@ -230,12 +230,14 @@ import { computed, ref } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import castArray from 'lodash-es/castArray';
+import isEqual from 'lodash-es/isEqual';
 import config from 'config';
 import { isServer } from '@vue-storefront/core/helpers';
 import { Logger } from '@vue-storefront/core/lib/logger';
 import i18n from '@vue-storefront/i18n';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { getSearchOptionsFromRouteParams } from '@vue-storefront/core/modules/catalog-next/helpers/categoryHelpers';
+import { readCategorySelection } from '@vue-storefront/core/modules/catalog-next/helpers/category-query';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import { getTopLevelCategories, prepareCategoryMenuItem, prepareCategoryProduct } from 'theme/helpers';
 import {
@@ -526,11 +528,6 @@ export default {
     }
   },
   watch: {
-    sortOrder () {
-      if (this.currentPage > 1) {
-        this.runRecoverableProductsLoad(() => this.changePage());
-      }
-    },
     getCurrentCategory (newValue, oldValue) {
       if (!newValue) {
         return;
@@ -555,7 +552,9 @@ export default {
   async beforeRouteUpdate (to, from, next) {
     if (to.params.slug === from.params.slug) {
       const isPageLoaded = await this.runRecoverableProductsLoad(
-        () => this.updatePage(to)
+        () => isEqual(readCategorySelection(to.query), readCategorySelection(from.query))
+          ? this.updatePage(to)
+          : this.reloadProducts(to)
       );
 
       if (!isPageLoaded) {
@@ -709,6 +708,14 @@ export default {
       if (await composeInitialPageState(store, categoryRoute)) {
         await this.updatePage(categoryRoute);
       }
+    },
+    async reloadProducts (route) {
+      await this.$store.dispatch('category-next/loadCategoryProducts', {
+        route,
+        category: this.getCurrentCategory,
+        pageSize: THEME_PAGE_SIZE
+      });
+      await this.updatePage(route);
     },
     async updatePage (route) {
       if (route.query.page) {
