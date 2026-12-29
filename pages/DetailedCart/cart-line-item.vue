@@ -2,6 +2,7 @@
   <div
     ref="cartItem"
     class="cart-line-item"
+    :class="{ '-removing': isRemoving }"
     tabindex="-1"
   >
     <div class="_product-grid">
@@ -128,7 +129,7 @@ import {
   SfButton
 } from '@storefront-ui/vue';
 import { getThumbnailForProduct } from '@vue-storefront/core/modules/cart/helpers';
-import { CART_ITEM_LOCALIZED_PRICE_DICTIONARY, IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
+import { IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function';
 import { GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 import {
@@ -241,6 +242,10 @@ export default defineComponent({
     product: {
       type: Object as PropType<CartItem>,
       required: true
+    },
+    isRemoving: {
+      type: Boolean,
+      default: false
     }
   },
   setup (props, context) {
@@ -258,12 +263,15 @@ export default defineComponent({
 
     const title = computed<string>(() => getCartItemTitle(props.product));
 
-    const cartItemPrice = computed(() =>
-      applicationStore.getters[CART_ITEM_LOCALIZED_PRICE_DICTIONARY][cartItemKey.value]
+    const displayQuantity = computed<number>(
+      () => applicationStore.getters['cart/getDisplayQuantity'](props.product)
+    );
+
+    const cartItemPrice = computed(
+      () => applicationStore.getters['cart/getLocalizedDisplayPrice'](props.product)
     );
 
     const productCustomizations = computed(() => props.product.customizations || []);
-    const productQty = computed(() => props.product.qty);
     const showPrices = ref(true);
     const showCouponOfferSection = ref(false);
 
@@ -280,7 +288,7 @@ export default defineComponent({
       productCustomizations,
       cartItemRemovableOptions.initialCustomizationState,
       cartItemPrice,
-      productQty,
+      displayQuantity,
       showPrices,
       ref(true)
     );
@@ -339,10 +347,6 @@ export default defineComponent({
         ? `1 ${applicationI18n.t('selection')}`
         : `${selectionsCount.value} ${applicationI18n.t('selections')}`;
     });
-
-    const displayQuantity = computed<number>(
-      () => applicationStore.getters['cart/getDisplayQuantity'](props.product)
-    );
 
     function changeProductQuantity (qty: number): void {
       if (isCartUpdating.value || !qty || Number.isNaN(qty) || qty < 1) {
@@ -543,6 +547,11 @@ export default defineComponent({
 
   padding: var(--spacer-sm);
   border: 1.5px solid #D2D2D2;
+
+  // On the content, so that the row still fades out when it leaves
+  &.-removing ._product-grid {
+    opacity: 0.5;
+  }
 
   ._product-grid {
     display: grid;

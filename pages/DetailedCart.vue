@@ -51,6 +51,7 @@
                 ref="cartLineItems"
                 :key="getCartItemKey(product)"
                 :product="product"
+                :is-removing="getCartItemKey(product) === removingCartItemKey"
                 @remove="onItemRemove"
               />
             </transition-group>
@@ -192,6 +193,7 @@ export default {
       isDropdownOpen: false,
       cartItemRemovalAnnouncement: '',
       pendingCartItemFocusKey: null,
+      removingCartItemKey: null,
       shouldFocusEmptyCart: false,
       dropdownActions: [
         {
@@ -407,6 +409,7 @@ export default {
         ? this.getCartItemKey(focusCartItem)
         : null;
       this.shouldFocusEmptyCart = !focusCartItem;
+      this.removingCartItemKey = cartItemKey;
 
       try {
         await this.$store.dispatch('cart/removeItem', { product });
@@ -419,6 +422,8 @@ export default {
         });
         this.pendingCartItemFocusKey = null;
         this.shouldFocusEmptyCart = false;
+      } finally {
+        this.removingCartItemKey = null;
       }
     },
     onCartItemLeaveComplete () {
