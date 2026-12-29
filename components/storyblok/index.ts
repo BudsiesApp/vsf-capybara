@@ -14,6 +14,7 @@ export default function registerComponents () {
   add('promotion_image_banner', () => import(/* webpackChunkName: "vsf-storyblok" */ './PromoCampaignBanner.vue'), { group: StoryblokComponentGroup.CORE })
   add('textarea', () => import(/* webpackChunkName: "vsf-storyblok" */ './Textarea.vue'), { group: StoryblokComponentGroup.CORE })
   add('website_rating', () => import(/* webpackChunkName: "vsf-storyblok" */ './WebsiteRating.vue'), { group: StoryblokComponentGroup.CORE })
+  add('social_profiles', () => import(/* webpackChunkName: "vsf-storyblok" */ './SocialProfiles.vue'), { group: StoryblokComponentGroup.CORE })
   add('sharing', () => import(/* webpackChunkName: "vsf-storyblok" */ './Sharing.vue'), { group: StoryblokComponentGroup.CORE })
   add('newsletter_subscribe_form', () => import(/* webpackChunkName: "vsf-storyblok" */ './NewsletterSubscribeForm.vue'), { group: StoryblokComponentGroup.CORE })
   add('expandable_text_block', () => import(/* webpackChunkName: "vsf-storyblok" */ './ExpandableText.vue'), { group: StoryblokComponentGroup.CORE })

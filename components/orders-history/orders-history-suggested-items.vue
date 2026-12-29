@@ -41,6 +41,7 @@ import { SearchQuery } from 'storefront-query-builder';
 
 import config from 'config';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { PriceHelper } from '@vue-storefront/core/helpers';
 import { PRODUCT_LOCALIZED_PRICE_DICTIONARY } from '@vue-storefront/core/modules/catalog/types/ProductGetters';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
@@ -129,33 +130,37 @@ export default defineComponent({
     async function loadData (): Promise<void> {
       isDataLoading.value = true;
 
-      const productsIds: number[] = await applicationStore.dispatch(
-        FETCH_SUGGESTED_PRODUCTS_ACTION,
-        { pageSize: SUGGESTED_PRODUCTS_TO_FETCH_COUNT }
-      );
+      try {
+        const productsIds: number[] = await applicationStore.dispatch(
+          FETCH_SUGGESTED_PRODUCTS_ACTION,
+          { pageSize: SUGGESTED_PRODUCTS_TO_FETCH_COUNT }
+        );
 
-      let notExistingProductsIds: number[] = [];
+        let notExistingProductsIds: number[] = [];
 
-      for (const id of productsIds) {
-        const loadedProduct = Object.values(productBySkuDictionary.value).find((product) => product.id === id);
+        for (const id of productsIds) {
+          const loadedProduct = Object.values(productBySkuDictionary.value).find((product) => product.id === id);
 
-        if (loadedProduct) {
-          continue;
+          if (loadedProduct) {
+            continue;
+          }
+
+          notExistingProductsIds.push(id);
         }
 
-        notExistingProductsIds.push(id);
+        if (notExistingProductsIds.length > 0) {
+          await applicationStore.dispatch('product/findProducts', {
+            query: getSearchQuery(notExistingProductsIds),
+            options: {
+              prefetchGroupProducts: false
+            }
+          });
+        }
+      } catch (error) {
+        Logger.error(error, 'orders-history-suggested-items')();
+      } finally {
+        isDataLoading.value = false;
       }
-
-      if (notExistingProductsIds.length > 0) {
-        await applicationStore.dispatch('product/findProducts', {
-          query: getSearchQuery(notExistingProductsIds),
-          options: {
-            prefetchGroupProducts: false
-          }
-        });
-      }
-
-      isDataLoading.value = false;
     }
 
     const { isMobile } = useMobileObserver();

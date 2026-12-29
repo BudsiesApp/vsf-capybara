@@ -1,16 +1,19 @@
 import Vue from 'vue';
+import { createRenderer } from 'vue-server-renderer';
 import Vuex, { Store } from 'vuex';
+import { bindCacheTags } from '@vue-storefront/core/cache-tags';
 import { cartHooks } from '@vue-storefront/core/modules/cart/hooks';
 
 import OBulkorderQuotationForm from './o-bulkorder-quotation-form.vue';
 
 jest.mock('@storefront-ui/vue', () => ({ SfButton: {}, SfHeading: {}, SfRadio: {} }));
+jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: () => () => {} } }));
 jest.mock('@vue-storefront/core/modules/catalog/helpers', () => ({ getProductGallery: jest.fn() }));
 jest.mock('@vue-storefront/core/modules/catalog', () => ({ PRODUCT_PRICE_DICTIONARY: 'product/priceDictionary' }));
 jest.mock('src/modules/shared', () => ({ PriceHelper: {} }));
 jest.mock('src/modules/vsf-storyblok-module/components', () => ({ components: {} }));
 jest.mock('src/modules/vsf-storyblok-module', () => ({}));
-jest.mock('src/modules/budsies', () => ({ BulkOrderStatus: {}, BulkorderQuoteProductId: {} }));
+jest.mock('src/modules/budsies', () => ({ BulkOrderStatus: { IN_PROGRESS: 'in-progress' }, BulkorderQuoteProductId: { PILLOW: 2, KEYCHAIN: 3, PLUSH_KEYCHAIN: 4, ACRYLIC_KEYCHAIN: 5 } }));
 jest.mock('theme/helpers/use-form-validation', () => ({ useFormValidation: () => ({}) }));
 jest.mock('theme/components/molecules/m-addons-selector.vue', () => ({}));
 jest.mock('theme/components/molecules/m-form-errors.vue', () => ({}));
@@ -142,5 +145,96 @@ describe('Get Sample Prototype', () => {
 
     expect(push).toHaveBeenCalledTimes(1);
     expect(onAdd).not.toHaveBeenCalled();
+  });
+});
+
+describe('Quotation data', () => {
+  const PRODUCTION_STORY = 'blocks/bulk_quote_production_time_text';
+  const INFO_STORY = 'blocks/bulk_order_quotation_page_more_info';
+  const quotes = [{ id: 7, qty: 50, productionPrice: 2 }, { id: 8, qty: 100, productionPrice: 1 }];
+  let tags: Set<string>;
+
+  beforeEach(() => {
+    tags = new Set();
+    bindCacheTags(tags);
+  });
+
+  function createForm (loadStory: (slug: string) => Promise<any>, loadQuotes: () => Promise<any> = async () => quotes) {
+    const store = new Vuex.Store<any>({
+      state: { quotes: undefined, storyblok: { stories: {} } },
+      getters: {
+        'budsies/getBulkorderQuotes': state => () => state.quotes,
+        'product/priceDictionary': () => ({})
+      },
+      mutations: {
+        quotes: (state, value) => { state.quotes = value; },
+        story: (state, { fullSlug, content }) => { Vue.set(state.storyblok.stories, fullSlug, { story: { content } }); }
+      },
+      actions: {
+        'storyblok/loadStory': async ({ commit }, { fullSlug }) => commit('story', { fullSlug, content: await loadStory(fullSlug) }),
+        'budsies/loadBulkorderQuotes': async ({ commit }) => commit('quotes', await loadQuotes())
+      }
+    });
+    const Form = (OBulkorderQuotationForm as any).extend({
+      components: {
+        SfRadio: { props: ['value', 'selected'], render (h) { return h('input', { attrs: { value: this.value, 'data-selected': this.value === this.selected } }); } },
+        SfButton: { render: h => h('button') },
+        SfHeading: { render: h => h('h1') },
+        Blok: { props: ['item'], render (h) { return h('aside', this.item.text); } },
+        ValidationObserver: { render: h => h('div') }
+      }
+    });
+    Object.assign(Form.prototype, { $t: (text: string) => text });
+    return new Form({ store, propsData: { bulkorderInfo: { id: 1, statusId: undefined }, sampleProduct: { id: 1, sku: SAMPLE_SKU } } });
+  }
+
+  const flush = async () => { for (let i = 0; i < 20; i++) await Vue.nextTick(); };
+  const failStories = (...failed: string[]) => async (slug: string) => {
+    if (failed.includes(slug)) throw new Error('story failed');
+    return { text: slug };
+  };
+
+  it.each([[[PRODUCTION_STORY]], [[INFO_STORY]], [[PRODUCTION_STORY, INFO_STORY]]])('keeps quotes selectable without %p', async failed => {
+    const form = createForm(failStories(...failed)).$mount();
+    await flush();
+    expect(form.$el.querySelectorAll('._quote-row')).toHaveLength(2);
+    expect(form.$el.querySelector('[data-selected]').value).toBe('7');
+    form.$el.querySelectorAll('._quote-row')[1].click();
+    expect(form.quoteId).toBe('8');
+    for (const slug of [PRODUCTION_STORY, INFO_STORY]) {
+      expect(form.$el.textContent.includes(slug)).toBe(!failed.includes(slug));
+    }
+  });
+
+  it('shows quotes while the stories are still loading', async () => {
+    const form = createForm(() => new Promise(() => {})).$mount();
+    await flush();
+    expect(form.quoteId).toBe('7');
+  });
+
+  it('reports the order whose quotes failed', async () => {
+    const form = createForm(failStories(), () => Promise.reject(new Error('quotes failed')));
+    const onFailed = jest.fn();
+    form.$on('quotes-loading-failed', onFailed);
+    form.$mount();
+    await flush();
+    expect(onFailed.mock.calls).toEqual([[1]]);
+  });
+
+  it('excludes only an incomplete server render from the cache', async () => {
+    const html = await createRenderer().renderToString(createForm(failStories(INFO_STORY)));
+    expect(html).toContain(PRODUCTION_STORY);
+    expect(html).toContain('_quote-row');
+    expect([...tags]).toEqual(['no-cache']);
+
+    tags = new Set();
+    bindCacheTags(tags);
+    await createRenderer().renderToString(createForm(failStories()));
+    expect(tags.size).toBe(0);
+  });
+
+  it('rejects the server render when quotes fail', async () => {
+    const form = createForm(failStories(), () => Promise.reject(new Error('quotes failed')));
+    await expect(createRenderer().renderToString(form)).rejects.toThrow('quotes failed');
   });
 });

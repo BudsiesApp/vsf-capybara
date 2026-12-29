@@ -183,6 +183,8 @@
 <script lang="ts">
 import Vue, { PropType, Ref, ref } from 'vue';
 import { SfButton, SfHeading, SfRadio } from '@storefront-ui/vue'
+import { addCacheTag } from '@vue-storefront/core/cache-tags';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { getProductGallery as getGalleryByProduct } from '@vue-storefront/core/modules/catalog/helpers';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { BundleOption } from '@vue-storefront/core/modules/catalog/types/BundleOption';
@@ -386,11 +388,24 @@ export default Vue.extend({
     }
   },
   async serverPrefetch () {
-    await (this as any).loadData();
+    await Promise.all([
+      (this as any).loadStories(),
+      (this as any).loadQuotes()
+    ]);
   },
   async beforeMount () {
     if (this.quotes === undefined) {
-      await this.loadData();
+      const bulkorderId = this.bulkorderInfo.id;
+
+      void this.loadStories();
+
+      try {
+        await this.loadQuotes();
+      } catch (error) {
+        Logger.error(error, 'bulkorder-quotation')();
+        this.$emit('quotes-loading-failed', bulkorderId);
+        return;
+      }
     } else {
       this.isDataLoaded = true;
     }
@@ -440,12 +455,21 @@ export default Vue.extend({
 
       return renderingAddon ? renderingAddon.optionValueId : undefined;
     },
-    async loadData (): Promise<void> {
+    async loadStory (fullSlug: string): Promise<void> {
+      try {
+        await this.$store.dispatch('storyblok/loadStory', { fullSlug });
+      } catch (error) {
+        Logger.error(error, 'storyblok')();
+        addCacheTag('no-cache');
+      }
+    },
+    async loadStories (): Promise<void> {
       await Promise.all([
-        this.$store.dispatch('storyblok/loadStory', { fullSlug: this.productionTimeStorySlug }),
-        this.$store.dispatch('storyblok/loadStory', { fullSlug: this.moreInfoStorySlug })
+        this.loadStory(this.productionTimeStorySlug),
+        this.loadStory(this.moreInfoStorySlug)
       ]);
-
+    },
+    async loadQuotes (): Promise<void> {
       await this.$store.dispatch('budsies/loadBulkorderQuotes', {
         bulkorderId: this.bulkorderInfo.id
       });
