@@ -451,16 +451,6 @@ describe('existing category loading', () => {
       expect(catalogHooksExecutors.categoryPageVisited).not.toHaveBeenCalled();
     });
 
-    it('sends a failed initial page 2 to the error route', async () => {
-      dispatch.mockImplementation(async action => {
-        if (action === 'category-next/fetchPageProducts') throw new Error('search failed');
-      });
-      const next = jest.fn();
-      await (Page as any).beforeRouteEnter(secondPage, from, next);
-      expect(next).toHaveBeenCalledTimes(1);
-      expect(next).toHaveBeenCalledWith({ name: 'error' });
-    });
-
     it('sends a category switch to the error route without visiting the category', async () => {
       const next = jest.fn();
       const vm = createPageVm({ $route: { ...route, path: '/c/other/', params: { slug: 'other' } } });
@@ -491,11 +481,9 @@ describe('existing category loading', () => {
         await (Page as any).beforeRouteEnter(to, { name: undefined }, next);
         expect(next).toHaveBeenCalledTimes(1);
         expect(next).toHaveBeenCalledWith(expect.any(Function));
-        expect(dispatch).toHaveBeenCalledWith('category-next/loadCategoryProducts', expect.objectContaining({ route: to, category }));
-        const pageLoads = dispatch.mock.calls.filter(call => call[0] === 'category-next/fetchPageProducts');
-        expect(pageLoads).toEqual(to === secondPage
-          ? [['category-next/fetchPageProducts', expect.objectContaining({ page: 2, route: to })]]
-          : []);
+        expect(dispatch).toHaveBeenCalledWith('category-next/loadCategoryProducts', expect.objectContaining({
+          route: to, category, page: to === secondPage ? 2 : 1
+        }));
       }
     });
 
@@ -512,7 +500,7 @@ describe('existing category loading', () => {
 
   it('loads page 2 of the category it switches to', async () => {
     let finishPageLoad: () => void = () => {};
-    dispatch.mockImplementation(action => action === 'category-next/fetchPageProducts'
+    dispatch.mockImplementation(action => action === 'category-next/loadCategoryProducts'
       ? new Promise<void>(resolve => { finishPageLoad = resolve; })
       : Promise.resolve());
     const previous = { ...route, path: '/c/other/', params: { slug: 'other' } };
@@ -521,7 +509,7 @@ describe('existing category loading', () => {
     const navigation = (Page as any).beforeRouteUpdate.call(vm, secondPage, previous, next);
     await flushRenderQueue();
 
-    expect(dispatch).toHaveBeenCalledWith('category-next/fetchPageProducts', expect.objectContaining({ page: 2, route: secondPage }));
+    expect(dispatch).toHaveBeenCalledWith('category-next/loadCategoryProducts', expect.objectContaining({ page: 2, route: secondPage }));
     expect(vm.currentPage).toBe(1);
     finishPageLoad();
     await navigation;
@@ -532,7 +520,7 @@ describe('existing category loading', () => {
 
   it('announces the aborted navigation when paging the shown category fails, but not a successful retry', async () => {
     dispatch.mockImplementation(async action => {
-      if (action === 'category-next/fetchPageProducts') throw new Error('search failed');
+      if (action === 'category-next/loadCategoryProducts') throw new Error('search failed');
     });
     (EventBus.$emit as jest.Mock).mockClear();
     const vm = createPageVm();
@@ -572,7 +560,7 @@ describe('existing category loading', () => {
       const to = { ...route, query };
       const { vm, next } = await open(to, filtered);
       expect(dispatch.mock.calls).toEqual([
-        ['category-next/loadCategoryProducts', { route: to, category, pageSize: 15 }]
+        ['category-next/loadCategoryProducts', { route: to, category, page: 1, pageSize: 15 }]
       ]);
       expect(vm.currentPage).toBe(1);
       expect(next.mock.calls).toEqual([[undefined]]);
@@ -581,17 +569,27 @@ describe('existing category loading', () => {
     it('loads the requested page of the new selection once', async () => {
       const to = { ...route, query: { filters: 'size.34', page: '2' } };
       const { vm } = await open(to, filtered);
-      expect(dispatchedActions()).toEqual(['category-next/loadCategoryProducts', 'category-next/fetchPageProducts']);
+      expect(dispatch.mock.calls).toEqual([
+        ['category-next/loadCategoryProducts', { route: to, category, page: 2, pageSize: 15 }]
+      ]);
       expect(vm.currentPage).toBe(2);
     });
 
     it.each([
-      ['the page', { page: '2' }, ['category-next/fetchPageProducts']],
-      ['tracking', { utm_source: 'example' }, []],
-      ['the filter format', { filters: undefined, color: '12' }, []]
-    ])('keeps the loaded products after changing only %s', async (_name, query, actions) => {
-      await open({ ...route, query: { ...filtered.query, ...query } }, filtered);
-      expect(dispatchedActions()).toEqual(actions);
+      ['tracking', { utm_source: 'example' }],
+      ['the filter format', { filters: undefined, color: '12' }]
+    ])('keeps the loaded products after changing only %s', async (_name, query) => {
+      const { vm } = await open({ ...route, query: { ...filtered.query, ...query } }, filtered);
+      expect(dispatch).not.toHaveBeenCalled();
+      expect(vm.currentPage).toBe(3);
+    });
+
+    it('returns to the first page when only the page is removed', async () => {
+      const { vm } = await open(filtered, { ...filtered, query: { ...filtered.query, page: '3' } });
+      expect(dispatch.mock.calls).toEqual([
+        ['category-next/loadCategoryProducts', { route: filtered, category, page: 1, pageSize: 15 }]
+      ]);
+      expect(vm.currentPage).toBe(1);
     });
 
     it('stays on the shown products when the new search fails', async () => {

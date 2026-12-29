@@ -282,6 +282,10 @@ import { GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 
 const THEME_PAGE_SIZE = 15;
 
+const getPageFromRoute = (route) => {
+  return route.query.page ? Number.parseInt(route.query.page, 10) : 1;
+};
+
 const composeInitialPageState = async (store, route, forceLoad = false) => {
   const filters = getSearchOptionsFromRouteParams(route.params);
   const cachedCategory = store.getters['category-next/getCategoryFrom'](
@@ -296,15 +300,12 @@ const composeInitialPageState = async (store, route, forceLoad = false) => {
   await store.dispatch('category-next/loadCategoryProducts', {
     route,
     category: currentCategory,
+    page: getPageFromRoute(route),
     pageSize: THEME_PAGE_SIZE
   });
 
   catalogHooksExecutors.categoryPageVisited(currentCategory);
   return true;
-};
-
-const getPageFromRoute = (route) => {
-  return route.query.page ? Number.parseInt(route.query.page, 10) : 1;
 };
 
 const resolveCategoryRoute = async (to) => {
@@ -409,8 +410,7 @@ export default {
       getAvailableFilters: 'category-next/getAvailableFilters',
       getCurrentFilters: 'category-next/getCurrentFilters',
       getSystemFilterNames: 'category-next/getSystemFilterNames',
-      getCategories: 'category/getCategories',
-      getCurrentPageProducts: 'category-next/getCurrentPageProducts'
+      getCategories: 'category/getCategories'
     }),
     isLazyHydrateEnabled () {
       return config.ssr.lazyHydrateFor.includes('category-next.products');
@@ -449,12 +449,9 @@ export default {
       // so products from store have to be filtered out because there could
       // be more than THEME_PAGE_SIZE of them - they could be fetched earlier
       // when lazy loading was enabled
-      return this.isInfinityScrollingEnabled || this.currentPage === 1
+      return this.isInfinityScrollingEnabled
         ? this.getCategoryProducts
-          .filter((product, i) => {
-            return this.isInfinityScrollingEnabled || i < THEME_PAGE_SIZE;
-          })
-        : this.getCurrentPageProducts;
+        : this.getCategoryProducts.slice(0, THEME_PAGE_SIZE);
     },
     selectedCurrency () {
       return this.$store.getters[GET_ACTIVE_CURRENCY];
@@ -551,11 +548,10 @@ export default {
   },
   async beforeRouteUpdate (to, from, next) {
     if (to.params.slug === from.params.slug) {
-      const isPageLoaded = await this.runRecoverableProductsLoad(
-        () => isEqual(readCategorySelection(to.query), readCategorySelection(from.query))
-          ? this.updatePage(to)
-          : this.reloadProducts(to)
-      );
+      const areProductsShown = getPageFromRoute(to) === getPageFromRoute(from) &&
+        isEqual(readCategorySelection(to.query), readCategorySelection(from.query));
+      const isPageLoaded = areProductsShown ||
+        await this.runRecoverableProductsLoad(() => this.reloadProducts(to));
 
       if (!isPageLoaded) {
         EventBus.$emit(NAVIGATION_ABORTED, to);
@@ -612,10 +608,6 @@ export default {
       // Pure CSR, with no initial category state
       try {
         await composeInitialPageState(store, to);
-
-        if (page !== 1) {
-          await store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route: to });
-        }
       } catch (error) {
         Logger.error(error, 'category-page')();
         return next({ name: 'error' });
@@ -654,10 +646,6 @@ export default {
     EventBus.$off('product-after-list', this.initPagination);
   },
   methods: {
-    async changePage (page = this.currentPage, route = this.$route) {
-      await this.$store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route });
-      this.currentPage = page;
-    },
     initPagination () {
       this.currentPage = 1;
     },
@@ -706,23 +694,18 @@ export default {
     },
     async onCategoryChangedHandler (categoryRoute) {
       if (await composeInitialPageState(store, categoryRoute)) {
-        await this.updatePage(categoryRoute);
+        this.currentPage = getPageFromRoute(categoryRoute);
       }
     },
     async reloadProducts (route) {
+      const page = getPageFromRoute(route);
       await this.$store.dispatch('category-next/loadCategoryProducts', {
         route,
         category: this.getCurrentCategory,
+        page,
         pageSize: THEME_PAGE_SIZE
       });
-      await this.updatePage(route);
-    },
-    async updatePage (route) {
-      if (route.query.page) {
-        await this.changePage(getPageFromRoute(route), route);
-      } else {
-        this.initPagination();
-      }
+      this.currentPage = page;
     },
     onProductCardClick (sku) {
       const product = this.products.find((product) => sku === product.sku);
