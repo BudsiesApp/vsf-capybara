@@ -22,6 +22,10 @@ The page SHALL reserve its incorrect-link message for invalid details or a confi
 
 Opening the same or a revised extra-charge link again SHALL leave one charge for that plushie and product, with the quantity and selections of the opened link.
 
+#### Scenario: The cart has an upgrade for the same plushie
+- **WHEN** the customer opens the link, or edits the upgrade in the order history afterwards
+- **THEN** the charge and the upgrade stay separate lines, and each change affects only its own product
+
 #### Scenario: The existing charge has no product details
 - **WHEN** the customer opens the same or a revised link while the cart shows the existing charge without product details
 - **THEN** the opened link's charge replaces it

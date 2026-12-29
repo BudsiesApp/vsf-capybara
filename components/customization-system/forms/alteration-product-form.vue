@@ -273,7 +273,11 @@ export default defineComponent({
       return productBySkuDictionary.value[sku];
     });
 
-    const { existingCartItem } = useExistingCartItem(plushieId);
+    const alterationProductSku = computed<string | undefined>(() => {
+      return orderItem.value.extension_attributes?.alteration_product?.sku;
+    });
+
+    const { existingCartItem } = useExistingCartItem(plushieId, alterationProductSku);
 
     const mapping = useOrderItemAndAlterationProductMapping(alterationProduct, extraChargesProduct);
 

@@ -27,6 +27,7 @@ The row SHALL use the latest saved selections for display and subsequent edits. 
 #### Scenario: An option edit fails
 - **WHEN** Magento rejects the edit or its response is lost
 - **THEN** the row shows the options on the current line and reports no upgrade success
+- **AND** when nothing was saved, Restore stays available for the options that were removed before
 
 ### Requirement: Feedback follows the cart result
 The theme SHALL show cart errors once without a prefix and keep failed forms open. A change confirmed by the recovery pull SHALL follow the usual success path without an error. The extra-charge page SHALL show either removal or add errors.
