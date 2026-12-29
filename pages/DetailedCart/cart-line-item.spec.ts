@@ -12,7 +12,7 @@ const mockRouter = { currentRoute: {} as any, push: jest.fn() };
 
 const mockStore = {
   getters: {
-    'cart/prices': { gift: { regular: 100 }, mug: { regular: 20 } },
+    'cart/getLocalizedDisplayPrice': () => ({ regular: 20 }),
     'cart/IS_CART_UPDATING': false,
     'cart/isCartLocked': false,
     'currency/active': { symbol: '$' },
@@ -34,7 +34,6 @@ jest.mock('@storefront-ui/vue', () => ({
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({ getThumbnailForProduct: () => 'thumb.png' }));
 jest.mock('@vue-storefront/core/modules/cart', () => ({
-  CART_ITEM_LOCALIZED_PRICE_DICTIONARY: 'cart/prices',
   IS_CART_UPDATING: 'cart/IS_CART_UPDATING'
 }));
 jest.mock('@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function', () => ({ __esModule: true, default: (item: any) => item.id }));
