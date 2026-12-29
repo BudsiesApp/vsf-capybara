@@ -47,7 +47,7 @@ const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 
 function createItem () {
   return {
-    sku: 'PLUSH-1', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} },
+    id: 1, sku: 'PLUSH-1', qty: 1, server_item_id: 7, product_option: { extension_attributes: {} },
     extension_attributes: { budsies_quote_item_totals: { regular_price: 100, savings_amount: 0, discount_amount: 0, final_price: 100 } }
   };
 }
@@ -79,7 +79,7 @@ function createStore (actionOverrides = {}) {
     } },
     product: {
       namespaced: true,
-      getters: { getProductBySkuDictionary: () => ({ 'PLUSH-1': createItem(), 'PLUSH-2': { ...createItem(), sku: 'PLUSH-2' } }) },
+      getters: { getProductBySkuDictionary: () => ({ 'PLUSH-1': createItem(), 'PLUSH-2': { ...createItem(), id: 2, sku: 'PLUSH-2' } }) },
       actions: { findProducts: () => ({ items: [] }) }
     },
     notification: { namespaced: true, actions: { spawnNotification: () => {} } },
