@@ -29,7 +29,7 @@ The row SHALL use the latest saved selections for display and subsequent edits. 
 - **THEN** the row shows the options on the current line and reports no upgrade success
 
 ### Requirement: Feedback follows the cart result
-The theme SHALL show cart errors once without a prefix and keep failed forms open. An add confirmed by the recovery pull SHALL follow the usual success path without a connection error. The extra-charge page SHALL show either removal or add errors.
+The theme SHALL show cart errors once without a prefix and keep failed forms open. A change confirmed by the recovery pull SHALL follow the usual success path without an error. The extra-charge page SHALL show either removal or add errors.
 
 #### Scenario: A product is added again
 - **WHEN** the standard button receives confirmation of a first or repeat add
@@ -38,4 +38,4 @@ The theme SHALL show cart errors once without a prefix and keep failed forms ope
 #### Scenario: A row is removed
 - **WHEN** the shopper requests removal
 - **THEN** the row stays visible and faded until confirmation, then the page announces “Product removed from cart.” and focuses the next row, previous row or empty-cart heading
-- **AND** rejection restores the row's normal look and never announces success; focus stays on a retained row, while a missing-line error triggers a pull
+- **AND** rejection restores the row's normal look and never announces success; focus stays on a retained row
