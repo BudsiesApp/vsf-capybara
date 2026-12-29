@@ -20,6 +20,9 @@ import OrderItemCustomize from './OrderItemCustomize.vue';
 let mockProduct: any;
 let mockDraft: any;
 let mockRestoredData: PersistedData | undefined;
+let mockOrderDetails: any;
+let mockStoreDispatch: jest.Mock;
+let mockCatalog: any;
 
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn(() => jest.fn()), warn: jest.fn(() => jest.fn()), info: jest.fn(() => jest.fn()) } }));
 jest.mock('@vue-storefront/core/i18n', () => ({ t: (key: string) => key }));
@@ -56,6 +59,7 @@ jest.mock('src/modules/shared', () => ({
 jest.mock('src/modules/customization-system', () => {
   const base = 'src/modules/customization-system';
   return {
+    updateProductProductionTimeCustomizationData: (product: any) => product,
     ...jest.requireActual(`${base}/composables/use-available-customizations`),
     ...jest.requireActual(`${base}/composables/use-purchase-flow-customizations`),
     ...jest.requireActual(`${base}/composables/use-available-options-values-filter`),
@@ -99,11 +103,7 @@ jest.mock('src/modules/customization-system', () => {
 jest.mock('src/modules/a-b-testing', () => ({ useABTestingCustomizationsFilter: () => ({ customizationFilter: () => true }) }));
 jest.mock('src/modules/vsf-storyblok-module', () => ({ useStoryblokReadinessTracker: () => ({ onStoryRendered: jest.fn() }) }));
 jest.mock('src/modules/orders-history', () => ({
-  useOrderDetails: () => ({
-    order: ref({ items: [{ item_id: 42, extension_attributes: { alteration_product: { sku: 'upgrade' } } }] }),
-    isLoading: ref(false),
-    loadOrder: jest.fn()
-  })
+  useOrderDetails: () => mockOrderDetails
 }));
 jest.mock('@vue-storefront/core/additional-content', () => ({
   AdditionalContentOutlet: { PRIVACY_POLICY_LINKS: 'privacy' },
@@ -111,7 +111,6 @@ jest.mock('@vue-storefront/core/additional-content', () => ({
 }));
 
 jest.mock('theme/helpers/use-form-page-readiness', () => ({ useFormPageReadiness: () => ({ onStoryRendered: jest.fn(), onFormReady: jest.fn() }) }));
-jest.mock('theme/helpers/use-order-item-alteration-product-loader', () => ({ useOrderItemAlterationProductLoader: () => ({ alterationProduct: ref({ sku: 'upgrade' }) }) }));
 jest.mock('theme/helpers/use-product-page', () => ({ useProductPage: () => ({ currentProduct: ref(mockProduct), isDataLoaded: ref(true) }) }));
 jest.mock('theme/helpers/use-draft-order-item', () => ({ useDraftOrderItem: () => ({ draftOrderItem: ref(mockDraft), isDataLoaded: ref(true) }) }));
 jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: jest.fn(), isCartLocked: ref(false), isSubmitting: ref(false) }) }));
@@ -234,9 +233,13 @@ async function render (layout: LayoutType, statusId: number, imageIds: string[],
     ];
   }
   const store = {
-    dispatch: jest.fn().mockResolvedValue(undefined),
+    dispatch: mockStoreDispatch,
     commit: jest.fn(),
-    getters: { 'product/getCurrentProduct': mockProduct, 'user/getUserToken': 'token' }
+    getters: {
+      'product/getCurrentProduct': mockProduct,
+      'user/getUserToken': 'token',
+      get 'product/getProductBySkuDictionary' () { return mockCatalog.bySku; }
+    }
   };
   const localVue = createLocalVue();
   localVue.use(Vuex);
@@ -267,6 +270,13 @@ const fieldIds = (wrapper: any, selector = '._field') =>
 
 beforeEach(() => {
   mockRestoredData = undefined;
+  mockStoreDispatch = jest.fn().mockResolvedValue(undefined);
+  mockCatalog = Vue.observable({ bySku: { upgrade: { sku: 'upgrade' } } });
+  mockOrderDetails = {
+    order: ref({ items: [{ item_id: 42, extension_attributes: { alteration_product: { sku: 'upgrade' } } }] }),
+    isLoading: ref(false),
+    loadOrder: jest.fn()
+  };
   jest.mocked(saveOrderItemCustomizationsState).mockClear();
   jest.mocked(submitOrderItemCustomizationsState).mockClear();
   jest.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
@@ -375,4 +385,62 @@ it.each([
     expect(wrapper.find('._step-title').text()).toBe(artwork ? 'Upload Photos of Your Pet' : 'Customize your {productType}');
     wrapper.destroy();
   }
+});
+
+describe('optional upgrade', () => {
+  const flush = async () => { for (let i = 0; i < 30; i++) await Vue.nextTick(); };
+  const wizard = (wrapper: any) => wrapper.findComponent({ name: 'CreationWizardForm' });
+  const steps = (wrapper: any) => wrapper.findComponent({ name: 'SfSteps' }).props('steps');
+
+  it.each([
+    ['rejects', () => Promise.reject(new Error('failed')), false],
+    ['finds nothing', () => Promise.resolve(), false],
+    ['succeeds', () => { mockCatalog.bySku = { upgrade: { sku: 'upgrade' } }; return Promise.resolve(); }, true]
+  ])('opens the form once its lookup %s', async (_, finishLookup, hasUpgrade) => {
+    let finish!: () => void;
+    const order = mockOrderDetails.order.value;
+    mockCatalog.bySku = {};
+    mockOrderDetails.order.value = null;
+    mockOrderDetails.isLoading.value = true;
+    mockStoreDispatch.mockImplementation(action => action === 'product/findProducts'
+      ? new Promise<void>(resolve => { finish = resolve; }).then(finishLookup)
+      : Promise.resolve());
+
+    const wrapper = await render(LayoutType.CREATION_WIZARD, BudsieStatus.AWAITING_ARTWORK, ['photos']);
+    expect(wizard(wrapper).exists()).toBe(false);
+
+    mockOrderDetails.order.value = order;
+    mockOrderDetails.isLoading.value = false;
+    await flush();
+    expect(wizard(wrapper).exists()).toBe(false);
+
+    finish();
+    await flush();
+    expect(wizard(wrapper).exists()).toBe(true);
+    expect(steps(wrapper).includes('Upgrades')).toBe(hasUpgrade);
+    wrapper.destroy();
+  });
+
+  it('keeps the same wizard while the order reloads after confirmation', async () => {
+    let finishReload!: () => void;
+    mockOrderDetails.loadOrder = jest.fn(async () => {
+      mockOrderDetails.isLoading.value = true;
+      await new Promise<void>(resolve => { finishReload = resolve; });
+      mockOrderDetails.order.value = { ...mockOrderDetails.order.value };
+      mockOrderDetails.isLoading.value = false;
+    });
+    const wrapper = await render(LayoutType.CREATION_WIZARD, BudsieStatus.AWAITING_ARTWORK, [], true);
+    const mountedWizard = wizard(wrapper).vm;
+
+    await wrapper.find('._add-to-cart').trigger('click');
+    await flush();
+    expect(mockOrderDetails.isLoading.value).toBe(true);
+    expect(wizard(wrapper).vm).toBe(mountedWizard);
+
+    finishReload();
+    await flush();
+    expect(wizard(wrapper).vm).toBe(mountedWizard);
+    expect(wrapper.find('[data-active-step="Upgrades"] ._upgrades').exists()).toBe(true);
+    wrapper.destroy();
+  });
 });

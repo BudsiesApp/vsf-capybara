@@ -57,6 +57,7 @@ import { SfHeading } from '@storefront-ui/vue';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { htmlDecode } from '@vue-storefront/core/filters';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 import Product from 'core/modules/catalog/types/Product';
@@ -90,7 +91,8 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   },
   data () {
     return {
-      isDataLoaded: false
+      isDataLoaded: false,
+      isLeavePage: false
     }
   },
   computed: {
@@ -147,7 +149,19 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   },
   async beforeMount () {
     if (!this.getCurrentProduct) {
-      await this.loadData();
+      try {
+        await this.loadProducts();
+      } catch (error) {
+        Logger.error(error, 'budsies-pals-kit')();
+
+        if (!this.isLeavePage) {
+          this.$router.replace({ name: 'error' });
+        }
+
+        return;
+      }
+
+      await this.selectPalsKit();
     }
 
     this.isDataLoaded = true;
@@ -155,10 +169,15 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   },
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+    this.isLeavePage = true;
     next();
   },
   methods: {
     async loadData (): Promise<void> {
+      await this.loadProducts();
+      await this.selectPalsKit();
+    },
+    async loadProducts (): Promise<void> {
       this.isDataLoaded = false;
       let searchQuery = new SearchQuery();
       searchQuery = searchQuery.applyFilter({
@@ -172,7 +191,8 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         query: searchQuery,
         size: 2
       });
-
+    },
+    async selectPalsKit (): Promise<void> {
       const palsKitProduct = this.$store.getters['product/getProductBySkuDictionary'][budsiesPalsKitSku];
 
       if (!palsKitProduct) {

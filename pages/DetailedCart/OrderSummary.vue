@@ -34,7 +34,7 @@
       </SfButton>
     </div>
 
-    <SfLoader v-if="isCartUpdating" :loading="isCartUpdating" />
+    <SfLoader v-if="isTotalsLoaderActive" :loading="isTotalsLoaderActive" />
   </div>
 </template>
 <script>
@@ -93,8 +93,13 @@ export default {
   },
   computed: {
     ...mapGetters({
-      isCartUpdating: IS_CART_UPDATING
-    })
+      isCartUpdating: IS_CART_UPDATING,
+      isTotalsSettling: 'cart/isTotalsSettling',
+      paymentTotals: 'cart/getPaymentTotals'
+    }),
+    isTotalsLoaderActive () {
+      return this.isCartUpdating || (this.isTotalsSettling && !this.paymentTotals);
+    }
   },
   methods: {
     ...mapActions('ui', {
