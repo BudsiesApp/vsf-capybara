@@ -2,6 +2,7 @@ import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref, watch } from 'vue';
 import { SearchQuery } from 'storefront-query-builder';
 
+import { Logger } from '@vue-storefront/core/lib/logger';
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
@@ -22,6 +23,8 @@ export function useAlterationProductsLoader (
 ) {
   const applicationStore = useStore();
   const isLoading = ref<boolean>(false);
+  // A product prepared before the Rush data is loaded loses its Production Time
+  const isFirstLoadFinished = ref<boolean>(false);
 
   const allOrderItems = computed<{ order: Order; item: OrderItem }[]>(() =>
     orders.value.flatMap(order => order.items.map(item => ({ order, item })))
@@ -52,6 +55,10 @@ export function useAlterationProductsLoader (
 
   const alterationProductByOrderItemId = computed<Record<number, Product>>(() => {
     const dictionary: Record<number, Product> = {};
+
+    if (!isFirstLoadFinished.value) {
+      return dictionary;
+    }
 
     for (const { order, item } of allOrderItems.value) {
       const alterationSku = item.extension_attributes?.alteration_product?.sku;
@@ -106,13 +113,15 @@ export function useAlterationProductsLoader (
         );
       } finally {
         isLoading.value = false;
+        isFirstLoadFinished.value = true;
       }
 
       return;
     }
 
     try {
-      await Promise.all([
+      // Both requests have to finish before the products can be prepared
+      const results = await Promise.allSettled([
         applicationStore.dispatch('product/findProducts', {
           query: getSearchQuery(notLoadedSkus),
           options: {
@@ -124,8 +133,15 @@ export function useAlterationProductsLoader (
           { productSku: '' }
         )
       ]);
+
+      for (const result of results) {
+        if (result.status === 'rejected') {
+          Logger.error(result.reason, 'alteration-products-loader')();
+        }
+      }
     } finally {
       isLoading.value = false;
+      isFirstLoadFinished.value = true;
     }
   }
 

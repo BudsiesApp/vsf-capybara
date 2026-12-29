@@ -68,6 +68,7 @@ jest.mock('src/modules/customization-system', () => {
     ...jest.requireActual(`${base}/composables/use-awaiting-artwork-customizations-filter`),
     ...jest.requireActual(`${base}/composables/use-customizations-groups`),
     ...jest.requireActual(`${base}/composables/use-customization-state`),
+    ...jest.requireActual(`${base}/composables/use-existing-cart-item-cleanup`),
     ...jest.requireActual(`${base}/composables/use-option-value-actions`),
     ...jest.requireActual(`${base}/helpers/required-customizations-filter`),
     ...jest.requireActual(`${base}/helpers/filter-customization-state`),

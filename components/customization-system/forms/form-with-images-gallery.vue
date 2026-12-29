@@ -167,6 +167,7 @@ import {
   CustomizationOptionValue,
   requiredCustomizationsFilter,
   useAvailableCustomizations,
+  useExistingCartItemCleanup,
   useCustomizationProductDescription,
   useCustomizationsBundleOptions,
   useEntityBusyState,
@@ -362,12 +363,19 @@ export default defineComponent({
       availableOptionCustomizations,
       availableOptionValues,
       customizationAvailableOptionValues,
+      removeAllUnavailableOptionValues,
       removeUnavailableOptionValues
     } = useAvailableCustomizations(
       flowAvailableCustomizations,
       selectedOptionValuesIds,
       customizationOptionValue,
       updateCustomizationOptionValue
+    );
+
+    useExistingCartItemCleanup(
+      existingCartItem,
+      flowAvailableCustomizations,
+      removeAllUnavailableOptionValues
     );
 
     const { executeActionsByCustomizationIdAndCustomizationOptionValue } =

@@ -36,6 +36,7 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
   let replace: jest.Mock;
   let isLeavePage: Ref<boolean>;
   let sku: Ref<string>;
+  let initialSku: Ref<string | undefined>;
   let page: any;
   let options: any;
 
@@ -46,6 +47,7 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
     replace = jest.fn();
     isLeavePage = ref(false);
     sku = ref('dog');
+    initialSku = ref(undefined);
     const current = ref<any>(null);
     const bySku = ref<Record<string, any>>({});
     const store = {
@@ -68,7 +70,7 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
     options = {
       component: defineComponent({
         setup () {
-          page = isSingle ? useProductPage(sku, isLeavePage) : useMultiProductsPage(ref(['dog', 'cat']), isLeavePage);
+          page = isSingle ? useProductPage(sku, isLeavePage) : useMultiProductsPage(ref(['dog', 'cat']), isLeavePage, initialSku);
           return {};
         },
         render: h => h('div')
@@ -143,6 +145,18 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
       await flush();
       expect(replace.mock.calls).toEqual([[{ name: 'error' }]]);
       expect(EventBus.$emit).not.toHaveBeenCalled();
+    });
+  } else {
+    it('ignores an earlier failure when the reload for the preferred product succeeds', async () => {
+      await open();
+      initialSku.value = 'cat';
+      await flush();
+      requests[0].reject(new Error('failed'));
+      requests[1].resolve({ sku: 'cat' });
+      await flush();
+      expect(replace).not.toHaveBeenCalled();
+      expect(page.currentProduct.value).toEqual({ sku: 'cat' });
+      expect(page.isDataLoaded.value).toBe(true);
     });
   }
 });

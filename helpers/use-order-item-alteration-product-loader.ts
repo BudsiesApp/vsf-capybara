@@ -26,6 +26,8 @@ export function useOrderItemAlterationProductLoader (
 ) {
   const applicationStore = useStore();
   const isLoading = ref<boolean>(false);
+  // A product prepared before the Rush data is loaded loses its Production Time
+  const isFirstLoadFinished = ref<boolean>(false);
 
   const alterationProductSku = computed<string | undefined>(() => {
     if (!orderItem.value) {
@@ -42,7 +44,7 @@ export function useOrderItemAlterationProductLoader (
   const alterationProduct = computed<Product | undefined>(() => {
     const sku = alterationProductSku.value;
 
-    if (!sku || !order.value) {
+    if (!sku || !order.value || !isFirstLoadFinished.value) {
       return;
     }
 
@@ -89,6 +91,7 @@ export function useOrderItemAlterationProductLoader (
       Logger.error(error, 'alteration-product-loader')();
     } finally {
       isLoading.value = false;
+      isFirstLoadFinished.value = true;
     }
   }
 

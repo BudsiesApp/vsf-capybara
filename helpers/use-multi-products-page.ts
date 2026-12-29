@@ -1,5 +1,5 @@
 import { useRouter, useStore } from '@vue-storefront/core/application-services';
-import { computed, onBeforeMount, onServerPrefetch, ref, Ref } from 'vue';
+import { computed, onBeforeMount, onServerPrefetch, ref, Ref, watch } from 'vue';
 import config from 'config';
 import { SearchQuery } from 'storefront-query-builder';
 
@@ -18,6 +18,7 @@ export function useMultiProductsPage (
 ) {
   const applicationStore = useStore();
   const applicationRouter = useRouter();
+  let lastLoadId = 0;
   const isDataLoaded = ref<boolean>(false);
 
   function getSearchQuery (productSkus: string[]) {
@@ -102,19 +103,39 @@ export function useMultiProductsPage (
     await loadData();
   });
 
-  onBeforeMount(async () => {
-    if (!currentProduct.value) {
-      try {
-        await loadData();
-      } catch (error) {
-        Logger.error(error, 'multi-products-page')();
+  async function loadDataOrShowError (): Promise<void> {
+    const loadId = ++lastLoadId;
 
-        if (!isLeavePage.value) {
-          applicationRouter.replace({ name: 'error' });
-        }
+    try {
+      await loadData();
+    } catch (error) {
+      Logger.error(error, 'multi-products-page')();
 
-        return;
+      if (!isLeavePage.value && loadId === lastLoadId) {
+        applicationRouter.replace({ name: 'error' });
       }
+    }
+  }
+
+  // the preferred SKU can become known only after the data is loaded,
+  // e.g. when it comes from a cart item on a full page load. Reloading also
+  // remounts the form, which reads the cart item only on mount
+  watch(
+    () => initialSku?.value,
+    async (sku) => {
+      if (sku) {
+        await loadDataOrShowError();
+      }
+    }
+  );
+
+  onBeforeMount(async () => {
+    const preferredSku = initialSku?.value;
+
+    // the current product can be left over from a previously visited page
+    if (!currentProduct.value || (preferredSku && currentProduct.value.sku !== preferredSku)) {
+      await loadDataOrShowError();
+      return;
     }
 
     isDataLoaded.value = true;
