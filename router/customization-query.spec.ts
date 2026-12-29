@@ -27,7 +27,7 @@ it('converts an incoming legacy back design', () => {
 it('uses each navigation query when following a cached rewrite target', async () => {
   Vue.use(VueRouter);
   const route = routes.find(item => item.name === 'url-rewrite');
-  const targetPath = '/photo-pillows/create?customization=front_design.paw';
+  const targetPath = 'photo-pillows/create?customization=front_design.paw';
   const router = new VueRouter({
     mode: 'abstract',
     routes: [

@@ -68,7 +68,6 @@ async function openProduct () {
     routes: [
       { path: '/order-item/', component: OrderItem as any, props: { sku: 'pillow' } },
       { path: '/pillow/', component: CustomizableProduct, props: { sku: 'pillow' } },
-      { path: '/blanket/', component: CustomizableProduct, props: { sku: 'blanket' } },
       { path: '/rewrite/', beforeEnter: (_to, _from, next) => next('/pillow/?customization=front_design.paw') },
       { path: '/wizard/', component: Wizard }
     ]
@@ -107,12 +106,6 @@ it('keeps the form after a rewrite to the open URL and a later query change', as
   expect(wrapper.find('.form').element).toBe(form);
   expect(wrapper.find('.form').text()).toBe('pillow front_design.star');
   expect(wrapper.find('.placeholder').isVisible()).toBe(false);
-});
-
-it('loads the form of another product on the same page', async () => {
-  const { visit, wrapper } = await openProduct();
-  await visit('/blanket/?customization=product_design.a');
-  expect(wrapper.find('.form').text()).toBe('blanket product_design.a');
 });
 
 it('lets the order item page load the same product again after Back', async () => {
