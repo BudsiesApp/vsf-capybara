@@ -88,7 +88,7 @@
             <a-custom-product-quantity
               v-if="showQuantitySelector"
               :value="product.qty"
-              :disabled="isQuantityLocked"
+              :disabled="isCartSyncing"
               @input="changeProductQuantity"
             />
 
@@ -238,10 +238,6 @@ export default defineComponent({
     let syncQuantityDebounced: ReturnType<typeof debounce> | undefined;
 
     const isCartSyncing = computed<boolean>(() => applicationStore.getters[IS_CART_SYNCING]);
-    const isQuantityLocked = computed<boolean>(() =>
-      isCartSyncing.value ||
-      (applicationStore.getters['cart/isTotalsSettling'] && !applicationStore.getters['cart/getPaymentTotals'])
-    );
 
     const cartItemKey = computed<string>(() => getCartItemKey(props.product));
     const cartItem: Ref<HTMLElement | null> = ref(null);
@@ -459,7 +455,6 @@ export default defineComponent({
       giftCardDetails,
       hasCustomizableProperties,
       isCartSyncing,
-      isQuantityLocked,
       plushieName,
       productOptions,
       selectionsCount,

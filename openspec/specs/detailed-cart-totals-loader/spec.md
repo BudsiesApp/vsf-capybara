@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Show shoppers that the first total is provisional and prevent the refresh from overwriting changes made with the detailed cart's quantity selector.
+Show shoppers that the first total is provisional while letting them change quantities before it arrives.
 
 ## Requirements
 
@@ -23,23 +23,22 @@ The detailed cart SHALL show its existing totals-section loader during cart sync
 - **WHEN** the cart synchronizes, for example after a quantity change
 - **THEN** the loader remains visible for the duration of that synchronization
 
-### Requirement: The quantity selector is disabled during the first totals refresh
+### Requirement: The quantity selector does not wait for totals
 
-The detailed cart SHALL disable quantity selectors during cart synchronization or while totals are refreshing without usable server totals for the current cart. When neither condition holds, the selectors SHALL be usable again, including after a failed refresh. The additional wait for totals SHALL NOT extend to Edit, Remove or option controls.
+The detailed cart SHALL disable quantity selectors during cart synchronization. A totals refresh alone, including the first one, SHALL NOT disable them. Totals that arrive after the shopper changes a quantity SHALL NOT restore the previous quantity.
 
-#### Scenario: The shopper tries to increase quantity before the first totals arrive
-- **WHEN** cart synchronization ends with two units saved and the shopper tries to increase the quantity to three using the detailed cart's selector while the first totals are pending
-- **THEN** the selector remains disabled and no local quantity change or server write occurs
-- **AND** when the first totals arrive the cart shows two units with the matching server total and the selector becomes usable
-- **AND** if the shopper then changes the quantity to three and the server accepts it, the settled cart shows three units and the corresponding server total
+#### Scenario: The shopper increases quantity before the first totals arrive
+- **WHEN** cart synchronization ends with two units saved and the shopper increases the quantity to three using the detailed cart's selector while the first totals are pending
+- **THEN** the selector accepts the change and the cart keeps three units when the first totals arrive with two
+- **AND** once the server accepts the change, the settled cart shows three units and the corresponding server total
 
 #### Scenario: The first refresh fails with the cart still present
 - **WHEN** cart synchronization is over and the first refresh ends without usable totals
 - **THEN** the shopper can change the quantity without first having to retry totals
 
-#### Scenario: A refresh starts with usable totals
-- **WHEN** the current cart already has usable server totals
-- **THEN** cart synchronization still disables the quantity selector, but a totals refresh alone does not
+#### Scenario: The cart synchronizes
+- **WHEN** the cart synchronizes, with or without usable server totals
+- **THEN** the quantity selector is disabled until that synchronization ends
 
 ### Requirement: Other refreshes do not gain a totals overlay
 
