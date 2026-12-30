@@ -87,14 +87,13 @@ describe('cart readiness after a catalog refresh', () => {
     }
   } });
   jest.mocked(useStore).mockReturnValue(store);
-  // The page is opened while the cart is being read
   const read = store.dispatch('cart/pullServerCart');
   const page = new Vue({ setup () { useEventAfterCartSettled(); }, render: (h) => h('div') }).$mount();
   try {
     if (last === 'catalog') {
       totals.resolve();
       await new Promise(resolve => setTimeout(resolve, 0));
-      // The answered totals wait for the complete lines.
+      // The totals refresh cannot start until the catalog lookup finishes.
       expect(store.getters['cart/getLastTotalsSyncDate']).toBeFalsy();
       expect(EventBus.$emit).not.toHaveBeenCalledWith('cartViewed', expect.any(Object));
       catalog.resolve();
