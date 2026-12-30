@@ -5,6 +5,7 @@ import { updateProductProductionTimeCustomizationData } from 'src/modules/custom
 import { useAlterationProductsLoader } from './use-alteration-products-loader';
 import { useOrderItemAlterationProductLoader } from './use-order-item-alteration-product-loader';
 
+jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: jest.fn(() => jest.fn()) } }));
 jest.mock('src/modules/customization-system', () => ({
   updateProductProductionTimeCustomizationData: jest.fn((product, store, options) => ({ ...product, destination: options.isDomestic }))
 }));

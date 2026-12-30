@@ -160,7 +160,7 @@ test('shipping step is hidden if cart contains only virtual gift card', async ({
 test('shipping step is visible if cart contains virtual gift card and other product', async ({ giftCardProductPage, page, cartPage, checkoutPage, simpleProductPage }) => {
   await giftCardProductPage.goto();
   await giftCardProductPage.fillFormData();
-  await giftCardProductPage.addToCartButton.click();
+  await giftCardProductPage.addToCartAndVerifyResponse();
 
   await page.goto(simpleProductUrl);
   await simpleProductPage.waitPageToBeVisible();
@@ -194,7 +194,7 @@ async function replacePhysicalCartWithGiftCardInNewTab (context: BrowserContext,
 
   await giftCard.goto();
   await giftCard.fillFormData();
-  await giftCard.addToCartButton.click();
+  await giftCard.addToCartAndVerifyResponse();
   await secondCart.goto();
   await expect(secondCart.cartItems).toHaveCount(2);
   const deletion = secondCart.waitForDeleteResponse();
@@ -298,7 +298,7 @@ test('checkout keeps its query string and stays open when cart virtuality change
 test('checkout returns to Contact when another tab adds a physical item to a virtual cart', async ({ page, context, cartPage, checkoutPage, giftCardProductPage }) => {
   await giftCardProductPage.goto();
   await giftCardProductPage.fillFormData();
-  await giftCardProductPage.addToCartButton.click();
+  await giftCardProductPage.addToCartAndVerifyResponse();
 
   await cartPage.goto();
   await expect(cartPage.cartItems).toHaveCount(1);

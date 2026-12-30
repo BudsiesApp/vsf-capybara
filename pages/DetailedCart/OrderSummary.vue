@@ -34,7 +34,7 @@
       </SfButton>
     </div>
 
-    <SfLoader v-if="isCartSyncing" :loading="isCartSyncing" />
+    <SfLoader v-if="isTotalsLoaderActive" :loading="isTotalsLoaderActive" />
   </div>
 </template>
 <script>
@@ -49,7 +49,7 @@ import { mapActions, mapGetters } from 'vuex'
 
 import { registerModule } from '@vue-storefront/core/lib/modules'
 import { Braintree } from 'src/modules/payment-braintree';
-import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
+import { IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 
 import APromoCode from 'theme/components/atoms/a-promo-code.vue';
 import MPriceSummary from 'theme/components/molecules/m-price-summary.vue';
@@ -93,8 +93,13 @@ export default {
   },
   computed: {
     ...mapGetters({
-      isCartSyncing: IS_CART_SYNCING
-    })
+      isCartUpdating: IS_CART_UPDATING,
+      isTotalsSettling: 'cart/isTotalsSettling',
+      paymentTotals: 'cart/getPaymentTotals'
+    }),
+    isTotalsLoaderActive () {
+      return this.isCartUpdating || (this.isTotalsSettling && !this.paymentTotals);
+    }
   },
   methods: {
     ...mapActions('ui', {

@@ -230,11 +230,14 @@ import { computed, ref } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import castArray from 'lodash-es/castArray';
+import isEqual from 'lodash-es/isEqual';
 import config from 'config';
 import { isServer } from '@vue-storefront/core/helpers';
+import { Logger } from '@vue-storefront/core/lib/logger';
 import i18n from '@vue-storefront/i18n';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { getSearchOptionsFromRouteParams } from '@vue-storefront/core/modules/catalog-next/helpers/categoryHelpers';
+import { readCategorySelection } from '@vue-storefront/core/modules/catalog-next/helpers/category-query';
 import { catalogHooksExecutors } from '@vue-storefront/core/modules/catalog-next/hooks';
 import { getTopLevelCategories, prepareCategoryMenuItem, prepareCategoryProduct } from 'theme/helpers';
 import {
@@ -262,12 +265,14 @@ import { PRODUCT_LOCALIZED_PRICE_DICTIONARY } from '@vue-storefront/core/modules
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 import { useRequestServices } from '@vue-storefront/core/request-services';
 
-import { emitPageRenderedEvent, ProductEvent } from 'src/modules/shared';
-import { mappingFallbackForUrlRewrite } from 'src/modules/url-rewrite';
+import { emitPageRenderedEvent, NAVIGATION_ABORTED, ProductEvent } from 'src/modules/shared';
+import { resolveUrlRewrite } from 'src/modules/url-rewrite';
+import { buildUrlRewriteDestination } from 'src/modules/url-rewrite/helpers/build-url-rewrite-destination';
 
 import getCurrentThemeClass from 'theme/helpers/get-current-theme-class';
 import isObjectEmpty from 'theme/helpers/is-object-empty.function';
 import { useInfinityScroll } from 'theme/helpers/use-infinity-scroll';
+import { useCategoryProductsLoading } from 'theme/helpers/use-category-products-loading';
 
 import ASortIcon from 'theme/components/atoms/a-sort-icon';
 import { getCategoryDescriptionStoryFullSlug } from 'theme/components/molecules/helpers/get-category-description-story-full-slug';
@@ -277,63 +282,60 @@ import { GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 
 const THEME_PAGE_SIZE = 15;
 
-const composeInitialPageState = async (store, route, forceLoad = false) => {
-  try {
-    const filters = getSearchOptionsFromRouteParams(route.params);
-    const cachedCategory = store.getters['category-next/getCategoryFrom'](
-      route.path
-    );
-
-    const currentCategory =
-      cachedCategory && !forceLoad
-        ? cachedCategory
-        : await store.dispatch('category-next/loadCategory', { filters });
-    await store.dispatch('category-next/loadCategoryProducts', {
-      route,
-      category: currentCategory,
-      pageSize: THEME_PAGE_SIZE
-    });
-
-    catalogHooksExecutors.categoryPageVisited(currentCategory);
-  } catch (e) {
-    //
-  }
-};
-
 const getPageFromRoute = (route) => {
   return route.query.page ? Number.parseInt(route.query.page, 10) : 1;
 };
 
-async function loadProducts (isProductsLoading) {
-  if (isProductsLoading.value) {
-    return;
-  }
+const composeInitialPageState = async (store, route, forceLoad = false) => {
+  const filters = getSearchOptionsFromRouteParams(route.params);
+  const cachedCategory = store.getters['category-next/getCategoryFrom'](
+    route.path.replace(/\/$/, '')
+  );
 
-  try {
-    isProductsLoading.value = true;
-    await store.dispatch('category-next/loadMoreCategoryProducts');
-  } finally {
-    isProductsLoading.value = false;
-  }
-}
+  const currentCategory =
+    cachedCategory && !forceLoad
+      ? cachedCategory
+      : await store.dispatch('category-next/loadCategory', { filters });
+  if (!currentCategory) return false;
+  await store.dispatch('category-next/loadCategoryProducts', {
+    route,
+    category: currentCategory,
+    page: getPageFromRoute(route),
+    pageSize: THEME_PAGE_SIZE
+  });
 
-const checkForRewriteRoute = async (to, redirect) => {
-  const category = store.getters['category-next/getCategoryByParams'](to.params);
+  catalogHooksExecutors.categoryPageVisited(currentCategory);
+  return true;
+};
 
-  if (!isObjectEmpty(category)) {
-    return;
-  }
+const resolveCategoryRoute = async (to) => {
+  const filters = getSearchOptionsFromRouteParams(to.params);
+  const category = store.getters['category-next/getCategoryFrom'](to.path.replace(/\/$/, '')) ||
+    await store.dispatch('category-next/loadCategory', { filters });
+  if (category) return { category };
 
-  return mappingFallbackForUrlRewrite(
+  const { matched, route } = await resolveUrlRewrite(
     {
       dispatch: store.dispatch
     },
     {
       url: to.path,
-      params: to.query,
-      redirect
+      params: to.query
     }
-  )
+  );
+  if (!matched) return { route: { name: 'category-not-found' } };
+
+  return {
+    route: route && buildUrlRewriteDestination(route.params.targetPath, queryString.stringify(to.query)),
+    rewritten: true
+  };
+}
+
+// When SSR cannot show the category, the document keeps its URL but holds the error or category-not-found route.
+const areProductsLoadedBySsr = (to) => {
+  const ssrRoute = store.getters['url/getCurrentRoute'];
+  return ssrRoute?.path === to.path &&
+    store.getters['category-next/getCategorySearchProductsStats'].total !== undefined;
 }
 
 export default {
@@ -366,12 +368,16 @@ export default {
     const { onStoryRendered } = useStoryblokReadinessTracker(trackingKey, storyDependencies, emitPageRenderedEvent);
     const requestServices = useRequestServices();
     const nextPageLoadingThreshold = ref(null);
-    const isProductsLoading = ref(false);
+    const {
+      isProductsLoading,
+      loadMoreProducts,
+      runRecoverableProductsLoad
+    } = useCategoryProductsLoading();
 
     const {
       isInfinityScrollingEnabled
     } = useInfinityScroll(
-      () => loadProducts(isProductsLoading),
+      loadMoreProducts,
       nextPageLoadingThreshold
     );
 
@@ -381,7 +387,8 @@ export default {
       nextPageLoadingThreshold,
       requestServices,
       isInfinityScrollingEnabled,
-      isProductsLoading
+      isProductsLoading,
+      runRecoverableProductsLoad
     }
   },
   data () {
@@ -403,8 +410,7 @@ export default {
       getAvailableFilters: 'category-next/getAvailableFilters',
       getCurrentFilters: 'category-next/getCurrentFilters',
       getSystemFilterNames: 'category-next/getSystemFilterNames',
-      getCategories: 'category/getCategories',
-      getCurrentPageProducts: 'category-next/getCurrentPageProducts'
+      getCategories: 'category/getCategories'
     }),
     isLazyHydrateEnabled () {
       return config.ssr.lazyHydrateFor.includes('category-next.products');
@@ -443,12 +449,9 @@ export default {
       // so products from store have to be filtered out because there could
       // be more than THEME_PAGE_SIZE of them - they could be fetched earlier
       // when lazy loading was enabled
-      return this.isInfinityScrollingEnabled || this.currentPage === 1
+      return this.isInfinityScrollingEnabled
         ? this.getCategoryProducts
-          .filter((product, i) => {
-            return this.isInfinityScrollingEnabled || i < THEME_PAGE_SIZE;
-          })
-        : this.getCurrentPageProducts;
+        : this.getCategoryProducts.slice(0, THEME_PAGE_SIZE);
     },
     selectedCurrency () {
       return this.$store.getters[GET_ACTIVE_CURRENCY];
@@ -522,11 +525,6 @@ export default {
     }
   },
   watch: {
-    sortOrder () {
-      if (this.currentPage > 1) {
-        this.changePage();
-      }
-    },
     getCurrentCategory (newValue, oldValue) {
       if (!newValue) {
         return;
@@ -547,37 +545,59 @@ export default {
   },
   async serverPrefetch () {
     await this.onCategoryChangedHandler(this.$route);
-
-    return checkForRewriteRoute(this.$route, this.requestServices.redirect);
   },
   async beforeRouteUpdate (to, from, next) {
     if (to.params.slug === from.params.slug) {
-      await this.updatePage(to);
-      next();
+      const areProductsShown = getPageFromRoute(to) === getPageFromRoute(from) &&
+        isEqual(readCategorySelection(to.query), readCategorySelection(from.query));
+      const isPageLoaded = areProductsShown ||
+        await this.runRecoverableProductsLoad(() => this.reloadProducts(to));
+
+      if (!isPageLoaded) {
+        EventBus.$emit(NAVIGATION_ABORTED, to);
+      }
+
+      next(isPageLoaded ? undefined : false);
       return;
     }
 
-    await this.onCategoryChangedHandler(to);
-
-    const rewriteRouteData = await checkForRewriteRoute(to);
-
-    if (rewriteRouteData) {
-      if (rewriteRouteData.params.targetPath === from.path) {
-        await this.onCategoryChangedHandler(from);
-      }
-
-      return next(rewriteRouteData);
+    try {
+      const resolution = await resolveCategoryRoute(to);
+      if (resolution.route) return next(resolution.route);
+      if (resolution.rewritten) return next();
+      await this.onCategoryChangedHandler(to);
+    } catch (error) {
+      Logger.error(error, 'category-page')();
+      return next({ name: 'error' });
     }
 
     next();
   },
   async beforeRouteEnter (to, from, next) {
-    if (isServer) next();
+    if (isServer) {
+      try {
+        const resolution = await resolveCategoryRoute(to);
+        next(resolution.route);
+      } catch (error) {
+        Logger.error(error, 'category-page')();
+        next({ name: 'error' });
+      }
+      return;
+    }
 
     const page = getPageFromRoute(to);
 
+    try {
+      const resolution = await resolveCategoryRoute(to);
+      if (resolution.route) return next(resolution.route);
+      if (resolution.rewritten) return next();
+    } catch (error) {
+      Logger.error(error, 'category-page')();
+      return next({ name: 'error' });
+    }
+
     // SSR no need to invoke SW caching here
-    if (!from.name) {
+    if (!from.name && areProductsLoadedBySsr(to)) {
       next(async vm => {
         vm.loading = true;
         vm.currentPage = page;
@@ -586,16 +606,11 @@ export default {
       });
     } else {
       // Pure CSR, with no initial category state
-      await composeInitialPageState(store, to);
-
-      const rewriteRouteData = await checkForRewriteRoute(to);
-
-      if (rewriteRouteData) {
-        return next(rewriteRouteData);
-      }
-
-      if (page !== 1) {
-        await store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route: to });
+      try {
+        await composeInitialPageState(store, to);
+      } catch (error) {
+        Logger.error(error, 'category-page')();
+        return next({ name: 'error' });
       }
 
       next(async vm => {
@@ -631,10 +646,6 @@ export default {
     EventBus.$off('product-after-list', this.initPagination);
   },
   methods: {
-    async changePage (page = this.currentPage) {
-      await this.$store.dispatch('category-next/fetchPageProducts', { page, pageSize: THEME_PAGE_SIZE, route: this.$route });
-      this.currentPage = page;
-    },
     initPagination () {
       this.currentPage = 1;
     },
@@ -682,15 +693,19 @@ export default {
         : this.getCurrentCategory.path.startsWith(category.path);
     },
     async onCategoryChangedHandler (categoryRoute) {
-      await composeInitialPageState(store, categoryRoute);
-      await this.updatePage(categoryRoute);
-    },
-    async updatePage (route) {
-      if (route.query.page) {
-        await this.changePage(getPageFromRoute(route));
-      } else {
-        this.initPagination();
+      if (await composeInitialPageState(store, categoryRoute)) {
+        this.currentPage = getPageFromRoute(categoryRoute);
       }
+    },
+    async reloadProducts (route) {
+      const page = getPageFromRoute(route);
+      await this.$store.dispatch('category-next/loadCategoryProducts', {
+        route,
+        category: this.getCurrentCategory,
+        page,
+        pageSize: THEME_PAGE_SIZE
+      });
+      this.currentPage = page;
     },
     onProductCardClick (sku) {
       const product = this.products.find((product) => sku === product.sku);

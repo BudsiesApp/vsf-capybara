@@ -15,7 +15,7 @@ export class ImagesGalleryProductPage {
     this.initializedSwiper = this.page.locator('._stage-content .swiper-initialized');
     this.headingTitle = this.page.locator('._product-name-desktop.sf-heading__title');
     this.shortDescription = this.page.locator('._short-description:not(._placeholder-item)');
-    this.agreement = this.page.locator('.m-block-story');
+    this.agreement = this.page.locator('._actions .m-block-story');
     this.formErrors = this.page.locator('._form-errors');
   }
 

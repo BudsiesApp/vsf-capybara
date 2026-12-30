@@ -15,7 +15,7 @@
       aria-live="polite"
       aria-atomic="true"
     >
-      {{ isCartSyncing ? $t('Cart is syncing') : $t('Cart is synchronized') }}
+      {{ isCartUpdating ? $t('Cart is updating') : $t('Cart is updated') }}
     </span>
 
     <div class="loader-container" v-if="isLoading">
@@ -48,8 +48,8 @@
                 ref="cartLineItems"
                 :key="getCartItemKey(product)"
                 :product="product"
-                @removing="onItemRemoving"
-                @removed="onItemRemoved"
+                :is-removing="getCartItemKey(product) === removingCartItemKey"
+                @remove="onItemRemove"
               />
             </transition-group>
 
@@ -154,13 +154,13 @@ import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-i
 import CartEvents from 'src/modules/shared/types/cart-events';
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { mapMobileObserver } from '@storefront-ui/vue/src/utilities/mobile-observer';
-import { computed, nextTick, ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useStore } from '@vue-storefront/core/application-services';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 import ProductionSpotCountdown from 'src/modules/promotion-platform/components/ProductionSpotCountdown.vue';
 import { htmlDecode } from '@vue-storefront/core/filters';
 import { ORDER_ERROR_EVENT, useRedirectedSectionHashRemoval } from '@vue-storefront/core/modules/checkout';
-import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
+import { IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 import { ModalList } from 'theme/store/ui/modals';
 import MBlockStory from 'theme/components/molecules/m-block-story.vue';
 import MDropdown from 'theme/components/molecules/m-dropdown.vue';
@@ -188,6 +188,7 @@ export default {
       isDropdownOpen: false,
       cartItemRemovalAnnouncement: '',
       pendingCartItemFocusKey: null,
+      removingCartItemKey: null,
       shouldFocusEmptyCart: false,
       dropdownActions: [
         {
@@ -355,7 +356,7 @@ export default {
     }),
     ...mapGetters({
       products: 'cart/getCartItems',
-      isCartSyncing: IS_CART_SYNCING
+      isCartUpdating: IS_CART_UPDATING
     }),
     ...mapMobileObserver(),
     isLoading () {
@@ -375,32 +376,44 @@ export default {
   beforeDestroy () {
     EventBus.$off(ORDER_ERROR_EVENT, this.onOrderErrorEventHandler);
   },
+  beforeRouteLeave (to, from, next) {
+    // Checkout sends the waiting quantities itself and then refreshes the totals once
+    if (to.name !== 'checkout') {
+      this.$store.dispatch('cart/flushPendingQuantities');
+    }
+
+    next();
+  },
   methods: {
-    onItemRemoving (cartItemKey) {
-      this.cartItemRemovalAnnouncement = '';
-
-      nextTick(() => {
-        this.cartItemRemovalAnnouncement = this.$t('Product removed from cart.').toString();
-      });
-
+    async onItemRemove (product) {
+      // The target is taken before the deletion, and it is focused when the row leaves
+      const cartItemKey = this.getCartItemKey(product);
       const cartItemIndex = this.products.findIndex(
-        (product) => this.getCartItemKey(product) === cartItemKey
+        (item) => this.getCartItemKey(item) === cartItemKey
       );
-      const nextCartItem = this.products[cartItemIndex + 1];
-      const previousCartItem = this.products[cartItemIndex - 1];
-      const focusCartItem = nextCartItem || previousCartItem;
+      const focusCartItem = this.products[cartItemIndex + 1] || this.products[cartItemIndex - 1];
 
+      this.cartItemRemovalAnnouncement = '';
       this.pendingCartItemFocusKey = focusCartItem
         ? this.getCartItemKey(focusCartItem)
         : null;
-    },
-    onItemRemoved () {
-      if (this.totalItems) {
-        return;
-      }
+      this.shouldFocusEmptyCart = !focusCartItem;
+      this.removingCartItemKey = cartItemKey;
 
-      this.pendingCartItemFocusKey = null;
-      this.shouldFocusEmptyCart = true;
+      try {
+        await this.$store.dispatch('cart/removeItem', { product });
+        this.cartItemRemovalAnnouncement = this.$t('Product removed from cart.').toString();
+      } catch (error) {
+        this.$store.dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: error.message,
+          action1: { label: this.$t('OK') }
+        });
+        this.pendingCartItemFocusKey = null;
+        this.shouldFocusEmptyCart = false;
+      } finally {
+        this.removingCartItemKey = null;
+      }
     },
     onCartItemLeaveComplete () {
       const cartItemFocusKey = this.pendingCartItemFocusKey;
