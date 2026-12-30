@@ -58,7 +58,7 @@ export default {
     SfAlert
   },
   computed: {
-    ...mapGetters({ isAddingToCart: 'cart/getIsAdding' }),
+    ...mapGetters({ isAddingToCart: 'cart/isCartLocked' }),
     isDisabled () {
       return this.isAddingToCart;
     }

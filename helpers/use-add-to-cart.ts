@@ -1,5 +1,5 @@
 import { useStore } from '@vue-storefront/core/application-services';
-import { Ref, ref } from 'vue';
+import { computed, Ref, ref } from 'vue';
 
 import { Logger } from '@vue-storefront/core/lib/logger';
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
@@ -8,6 +8,8 @@ import { setBundleProductOptionsAsync } from '@vue-storefront/core/modules/catal
 import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { CustomizationStateItem, filterCustomizationState } from 'src/modules/customization-system';
 import { normalizeProductPurchaseFlow, ProductPurchaseFlow, ServerError } from 'src/modules/shared';
+
+import { assertProductAdded } from './assert-product-added.function';
 
 export function useAddToCart (
   product: Ref<Product | undefined>,
@@ -22,13 +24,13 @@ export function useAddToCart (
 ) {
   const applicationStore = useStore();
   const isSubmitting = ref<boolean>(false);
+  const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/isCartLocked']);
 
-  async function editItem (payload: {
+  function editItem (payload: {
     product: CartItem,
-    forceClientState?: boolean,
     waitForTotalsUpdate?: boolean
   }): Promise<void> {
-    await applicationStore.dispatch('cart/editItem', payload);
+    return applicationStore.dispatch('cart/editItem', payload);
   }
 
   async function addToCart (): Promise<void> {
@@ -68,9 +70,11 @@ export function useAddToCart (
     }
 
     try {
-      await applicationStore.dispatch('cart/addItem', {
+      const addResult = await applicationStore.dispatch('cart/addItem', {
         productToAdd: Object.assign({}, product.value, productToAddData)
       });
+
+      assertProductAdded(addResult);
     } catch (err) {
       if (propagateAllErrors) {
         throw err;
@@ -144,15 +148,12 @@ export function useAddToCart (
   }
 
   async function addToCartHandler (): Promise<void> {
-    if (existingCartItem.value) {
-      return updateExistingCartItem();
-    }
-
-    await addToCart();
+    return existingCartItem.value ? updateExistingCartItem() : addToCart();
   }
 
   return {
     addToCartHandler,
+    isCartLocked,
     isSubmitting
   }
 }

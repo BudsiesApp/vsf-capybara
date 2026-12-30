@@ -113,7 +113,7 @@ jest.mock('@vue-storefront/core/additional-content', () => ({
 jest.mock('theme/helpers/use-form-page-readiness', () => ({ useFormPageReadiness: () => ({ onStoryRendered: jest.fn(), onFormReady: jest.fn() }) }));
 jest.mock('theme/helpers/use-product-page', () => ({ useProductPage: () => ({ currentProduct: ref(mockProduct), isDataLoaded: ref(true) }) }));
 jest.mock('theme/helpers/use-draft-order-item', () => ({ useDraftOrderItem: () => ({ draftOrderItem: ref(mockDraft), isDataLoaded: ref(true) }) }));
-jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: jest.fn(), isSubmitting: ref(false) }) }));
+jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: jest.fn(), isCartLocked: ref(false), isSubmitting: ref(false) }) }));
 jest.mock('theme/helpers/use-bulk-images-upload', () => ({ useBulkImagesUpload: () => ({}) }));
 jest.mock('theme/helpers/use-image-upload', () => ({ useImageUpload: () => ({ uploadImage: jest.fn() }) }));
 jest.mock('theme/helpers/use-product-gallery', () => ({ useProductGallery: () => ({ galleryImages: ref([]) }) }));

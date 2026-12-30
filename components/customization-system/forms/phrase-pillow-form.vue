@@ -338,7 +338,7 @@ export default defineComponent({
     );
 
     const { quantity } = useProductQuantity(existingCartItem);
-    const { addToCartHandler, isSubmitting } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting } = useAddToCart(
       product,
       quantity,
       customizationState,
@@ -419,7 +419,7 @@ export default defineComponent({
           params: { parentSku: product.value.sku }
         });
       } catch (error) {
-        showNotification('danger', 'Error: ' + error);
+        showNotification('danger', (error as Error).message);
       }
     }
 
@@ -434,7 +434,8 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value || !!preview.value?.isPreviewUnfinished;
+      return isDisabled.value || isSomeEntityBusy.value || isCartLocked.value ||
+        !!preview.value?.isPreviewUnfinished;
     });
 
     const storyDependencies = computed<string[]>(() => {
