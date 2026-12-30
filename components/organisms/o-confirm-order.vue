@@ -462,7 +462,9 @@ export default {
         this.$store.getters[IS_PAYMENT_METHODS_SYNCING];
     },
     isPaymentMethodSelectorDisabled () {
-      return this.isCheckoutInProgress || this.$store.getters[IS_PAYMENT_METHODS_SYNCING];
+      return this.isCheckoutInProgress ||
+        this.$store.getters[IS_PAYMENT_METHODS_SYNCING] ||
+        this.$store.getters['cart/isTotalsSettling'];
     },
     selectedCurrency () {
       return this.$store.getters[GET_ACTIVE_CURRENCY];

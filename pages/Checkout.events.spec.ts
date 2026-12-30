@@ -101,3 +101,82 @@ describe('standard checkout page event', () => {
     expect(onBegin).not.toHaveBeenCalled();
   });
 });
+
+describe('cart virtuality on the checkout page', () => {
+  function mountGiftCardPage () {
+    const store = new Vuex.Store<any>({ modules: { cart: {
+      namespaced: true,
+      state: { items: [{ isVirtual: true }] },
+      getters: {
+        getCartItems: state => state.items,
+        // As in the cart store, an empty cart is not virtual.
+        isVirtualCart: state => !!state.items.length && state.items.every(item => item.isVirtual)
+      }
+    } } });
+    const activateSection = jest.fn();
+    const push = jest.fn();
+    const page = new Vue({
+      extends: Checkout,
+      store,
+      data: () => ({ checkoutEntryActive: false, successOrderData: undefined, isSuccessUrl: false }),
+      computed: { isSuccess () { return (this as any).isSuccessUrl; } },
+      methods: { activateSection },
+      beforeCreate () { Object.assign(this, { $t: (text: string) => text, $router: { push } }); },
+      render: h => h('div')
+    }).$mount() as any;
+    const setItems = async (items: { isVirtual: boolean }[]) => {
+      store.state.cart.items = items;
+      await flush();
+    };
+
+    return { page, activateSection, push, setItems };
+  }
+
+  it('keeps the step when a placed order empties the cart', async () => {
+    const { page, activateSection, setItems } = mountGiftCardPage();
+    page.successOrderData = {};
+
+    await setItems([]);
+
+    expect(activateSection).not.toHaveBeenCalled();
+    page.$destroy();
+  });
+
+  it('replaces the history entry with Contact when a physical item is added', async () => {
+    const { page, activateSection, setItems } = mountGiftCardPage();
+
+    await setItems([{ isVirtual: false }]);
+
+    expect(activateSection.mock.calls).toEqual([['personalDetails', { replaceHistoryEntry: true }]]);
+    page.$destroy();
+  });
+
+  it('keeps the step when the order is stored, before the success page opens', async () => {
+    const { page, activateSection, push } = mountGiftCardPage();
+
+    page.successOrderData = {};
+    await flush();
+
+    expect(activateSection).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    page.$destroy();
+  });
+
+  it.each([
+    ['opens Contact for a cart filled after the order', [{ isVirtual: false }], [['personalDetails', { replaceHistoryEntry: true }]], []],
+    ['opens the cart page when the cart is still empty', [], [], [[{ name: 'detailed-cart' }]]]
+  ])('%s, on leaving the confirmation', async (_, items, activations, navigations) => {
+    const { page, activateSection, push, setItems } = mountGiftCardPage();
+    page.successOrderData = {};
+    page.isSuccessUrl = true;
+    await setItems([]);
+    await setItems(items);
+
+    page.isSuccessUrl = false;
+    await flush();
+
+    expect(activateSection.mock.calls).toEqual(activations);
+    expect(push.mock.calls).toEqual(navigations);
+    page.$destroy();
+  });
+});

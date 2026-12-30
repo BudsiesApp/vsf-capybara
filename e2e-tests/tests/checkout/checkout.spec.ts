@@ -252,6 +252,8 @@ test('checkout keeps Contact active when browser Back restores an unavailable Sh
   await checkoutPage.personalDetailsStep.fillPersonalDetails();
   await checkoutPage.waitStepToBeActive(checkoutPage.stepsName.shipping);
   await expect(page).toHaveURL(/#shipping$/);
+  await checkoutPage.fillShippingAddress();
+  await checkoutPage.waitStepToBeActive(checkoutPage.stepsName.billing);
 
   const giftCardName = await replacePhysicalCartWithGiftCardInNewTab(context, physicalName);
   await expectVirtualCartCheckoutOnContact(page, checkoutPage, giftCardName);

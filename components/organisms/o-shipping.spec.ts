@@ -13,6 +13,11 @@ jest.mock('@vue-storefront/core/compatibility/plugins/event-bus', () => ({
     $on: jest.fn()
   }
 }));
+let mockApplicationStore: Store<any>;
+jest.mock('@vue-storefront/core/application-services', () => ({
+  useStore: () => mockApplicationStore,
+  useI18n: () => ({ t: (key: string) => key })
+}));
 jest.mock('@vue-storefront/core/lib/logger', () => ({
   Logger: { error: jest.fn(() => jest.fn()) }
 }));
@@ -120,7 +125,8 @@ interface LookupOutcome {
   isError?: boolean,
   isPending?: boolean,
   error?: Error,
-  remainingTotalsSync?: Promise<void>
+  remainingTotalsSync?: Promise<void>,
+  response?: { resultCode: number, result?: unknown }
 }
 
 const flatRate: ShippingMethod = {
@@ -163,7 +169,9 @@ function createStore (currentUser: unknown = null) {
   const lookupAddresses: Record<string, unknown>[] = [];
   let nextLookupOutcome: LookupOutcome = { shippingMethods: [flatRate] };
 
-  async function performLookup ({ state }): Promise<void> {
+  const saves: [string, any][] = [];
+
+  async function performLookup ({ state }): Promise<unknown> {
     lookupAddresses.push(pickLookupAddress(state.checkout.shippingDetails));
 
     const outcome = nextLookupOutcome;
@@ -177,13 +185,17 @@ function createStore (currentUser: unknown = null) {
     }
 
     await outcome.remainingTotalsSync;
+    state.cart.isLookupOutdated = false;
+
+    return outcome.response || { resultCode: 200, result: {} };
   }
 
   const store: Store<any> = new Vuex.Store({
     state: {
       cart: {
         isShippingMethodsSyncing: false,
-        isShippingMethodsSyncingError: false
+        isShippingMethodsSyncingError: false,
+        isLookupOutdated: true
       },
       checkout: {
         shippingDetails: {
@@ -207,6 +219,7 @@ function createStore (currentUser: unknown = null) {
     getters: {
       'cart/isShippingMethodsSyncing': (state) => state.cart.isShippingMethodsSyncing,
       'cart/isShippingMethodsSyncingError': (state) => state.cart.isShippingMethodsSyncingError,
+      'cart/isShippingMethodsLookupOutdated': (state) => state.cart.isLookupOutdated,
       'checkout/getShippingMethods': (state) => state.checkout.shippingMethods,
       'checkout/getPaymentMethods': () => [],
       'currency/activeCurrency': () => ({ symbol: '$' }),
@@ -232,13 +245,28 @@ function createStore (currentUser: unknown = null) {
     },
     actions: {
       'cart/syncShippingMethods': performLookup,
-      'cart/syncTotals': performLookup,
+      'cart/waitForIdle': () => undefined,
+      'cart/syncTotals': (context, payload) => {
+        saves.push(['lookup and save', payload]);
+
+        return performLookup(context);
+      },
+      'cart/fetchTotals': async (_, payload) => {
+        saves.push(['save', payload]);
+
+        await nextLookupOutcome.remainingTotalsSync;
+
+        return nextLookupOutcome.response || { resultCode: 200, result: {} };
+      },
       'cart/pullEstimatedShipments': jest.fn()
     }
   });
 
+  mockApplicationStore = store;
+
   return {
     store,
+    saves,
     lookupAddresses,
     setNextLookupOutcome (outcome: LookupOutcome): void {
       nextLookupOutcome = outcome;
@@ -252,7 +280,7 @@ function mountShipping (store: Store<any>): Wrapper<any> {
     propsData: { isActive: true },
     mocks: {
       $t: (key: string) => key,
-      $route: { hash: '' }
+      $route: { hash: '#shipping' }
     }
   });
 }
@@ -447,6 +475,7 @@ describe('OShipping', () => {
 
       expect(hasAdvancedCheckout()).toBe(false);
       expect(wrapper.text()).toContain('Error while loading shipping methods');
+      expect(wrapper.find('.shipping__save-error').exists()).toBe(false);
     });
 
     it('stays on the shipping step when the lookup returns no methods', async () => {
@@ -592,6 +621,167 @@ describe('OShipping', () => {
 
       await continueToPayment(wrapper);
 
+      expect(hasAdvancedCheckout()).toBe(false);
+    });
+  });
+
+  const countChecks = (): number => (EventBus.$emit as jest.Mock).mock.calls
+    .filter(([eventName]) => eventName === 'checkout-before-shippingMethods').length;
+
+  describe('lookup check', () => {
+    it('checks once the step has opened and when a suggestion is chosen', async () => {
+      const { store } = createStore();
+      const wrapper = mountShipping(store);
+      expect(countChecks()).toBe(0);
+
+      await flushPromises();
+      expect(countChecks()).toBe(1);
+
+      wrapper.findComponent({ name: 'OBaseAddressForm' }).vm.$emit('address-autocompleted');
+      expect(countChecks()).toBe(2);
+    });
+  });
+
+  describe('closing the step', () => {
+    it('stores nothing, also when the removed ZIP field reports a blur', async () => {
+      const { store } = createStore();
+      const wrapper = mountShipping(store);
+      await flushPromises();
+      editAddress(wrapper, { zipCode: '94105' });
+      store.state.checkout.shippingDetails = { zipCode: '' };
+
+      // The URL has left Shipping when the removed field reports its blur.
+      (wrapper.vm as any).$route.hash = '';
+      wrapper.findComponent({ name: 'OBaseAddressForm' }).vm.$emit('zip-code-blur');
+      wrapper.destroy();
+
+      expect(store.state.checkout.shippingDetails).toEqual({ zipCode: '' });
+    });
+  });
+
+  describe('save on Continue to payment', () => {
+    async function continueToPayment (wrapper: Wrapper<any>): Promise<void> {
+      await findButton(wrapper, 'Continue to payment').trigger('click');
+      await flushPromises();
+    }
+
+    const findError = (wrapper: Wrapper<any>): Wrapper<any> => wrapper.find('.shipping__save-error');
+
+    it.each([
+      ['a lookup and a save', true, 'lookup and save'],
+      ['only a save', false, 'save']
+    ])('sends %s when the lookup is outdated: %s', async (_, isOutdated, request) => {
+      const { store, saves } = createStore();
+      store.state.cart.isLookupOutdated = isOutdated;
+      const wrapper = mountShipping(store);
+
+      await continueToPayment(wrapper);
+
+      expect(saves).toEqual([[request, expect.anything()]]);
+      expect(countCheckoutAdvances()).toBe(1);
+    });
+
+    it('shows the error of a failed save next to the button until a retry succeeds', async () => {
+      const { store, setNextLookupOutcome } = createStore();
+      const wrapper = mountShipping(store);
+      setNextLookupOutcome({ shippingMethods: [flatRate], response: { resultCode: 400, result: 'First Name is not valid!' } });
+
+      await continueToPayment(wrapper);
+
+      expect(findError(wrapper).text()).toBe('First Name is not valid!');
+      expect(findError(wrapper).attributes('role')).toBe('alert');
+      expect(hasAdvancedCheckout()).toBe(false);
+
+      setNextLookupOutcome({ shippingMethods: [flatRate] });
+      await continueToPayment(wrapper);
+
+      expect(findError(wrapper).exists()).toBe(false);
+      expect(countCheckoutAdvances()).toBe(1);
+    });
+
+    it('stays with its own message when the shipping method no longer exists', async () => {
+      const { store, setNextLookupOutcome } = createStore();
+      const wrapper = mountShipping(store);
+      setNextLookupOutcome({
+        shippingMethods: [flatRate],
+        response: { resultCode: 404, result: 'Carrier with such method not found' }
+      });
+
+      await continueToPayment(wrapper);
+
+      expect(findError(wrapper).text()).toBe(
+        'The selected shipping method is no longer available. Press Continue to payment to load the current methods.'
+      );
+      expect(hasAdvancedCheckout()).toBe(false);
+    });
+
+    it('advances when another method is chosen during the save', async () => {
+      const { store, setNextLookupOutcome } = createStore();
+      store.state.cart.isLookupOutdated = false;
+      store.state.checkout.shippingMethods = [flatRate, freeShipping];
+      const wrapper = mountShipping(store);
+      let finishSave: () => void;
+      setNextLookupOutcome({ remainingTotalsSync: new Promise<void>((resolve) => { finishSave = resolve; }) });
+
+      await continueToPayment(wrapper);
+      (wrapper.vm as any).shipping.shippingMethod = freeShipping.method_code;
+      (wrapper.vm as any).changeShippingMethod();
+      finishSave();
+      await flushPromises();
+
+      expect(findError(wrapper).exists()).toBe(false);
+      expect(countCheckoutAdvances()).toBe(1);
+    });
+
+    it('looks up and saves when address validation changed the address', async () => {
+      const { store, saves } = createStore();
+      store.state.cart.isLookupOutdated = false;
+      mockValidateAddress.mockImplementationOnce(async () => {
+        store.state.cart.isLookupOutdated = true;
+
+        return true;
+      });
+      const wrapper = mountShipping(store);
+
+      await continueToPayment(wrapper);
+
+      expect(saves.map(([request]) => request)).toEqual(['lookup and save']);
+    });
+
+    it('stays and checks the lookup again when the cart changed during the save', async () => {
+      const { store, setNextLookupOutcome } = createStore();
+      store.state.cart.isLookupOutdated = false;
+      store.state.checkout.shippingMethods = [flatRate];
+      const wrapper = mountShipping(store);
+      await flushPromises();
+      let finishSave: () => void;
+      setNextLookupOutcome({ remainingTotalsSync: new Promise<void>((resolve) => { finishSave = resolve; }) });
+
+      await continueToPayment(wrapper);
+      const checks = countChecks();
+      store.state.cart.isLookupOutdated = true;
+      finishSave();
+      await flushPromises();
+
+      expect(hasAdvancedCheckout()).toBe(false);
+      expect(countChecks()).toBe(checks + 1);
+    });
+
+    it('saves nothing after the shopper left while earlier work was running', async () => {
+      const { store, saves } = createStore();
+      const dispatch = store.dispatch;
+      let finishEarlierWork: () => void;
+      jest.spyOn(store, 'dispatch').mockImplementation((type: any, payload?: any) => type === 'cart/waitForIdle'
+        ? new Promise<void>((resolve) => { finishEarlierWork = resolve; })
+        : dispatch(type, payload));
+      const wrapper = mountShipping(store);
+
+      await continueToPayment(wrapper);
+      wrapper.destroy();
+      finishEarlierWork();
+      await flushPromises();
+
+      expect(saves).toEqual([]);
       expect(hasAdvancedCheckout()).toBe(false);
     });
   });

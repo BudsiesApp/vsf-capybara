@@ -15,6 +15,7 @@
       <SfCheckbox
         v-if="!isVirtualCart"
         v-model="sendToShippingAddress"
+        :disabled="isAddressLocked"
         class="form__element form__checkbox -always-enabled"
         name="sendToShippingAddress"
         :label="$t('Copy address data from shipping')"
@@ -22,6 +23,7 @@
       <SfCheckbox
         v-if="hasBillingData()"
         v-model="sendToBillingAddress"
+        :disabled="isAddressLocked"
         class="form__element form__checkbox -always-enabled"
         name="sendToBillingAddress"
         :label="$t('Use my default billing data')"
@@ -36,17 +38,24 @@
           v-model="payment"
           :is-form-fields-disabled="isAddressFormDisabled"
           :get-field-anchor-name="getFieldAnchorName"
-          @country-changed="onChangeCountry"
         />
       </div>
     </div>
 
     <div class="form">
+      <p
+        v-if="saveError"
+        class="form__save-error"
+        role="alert"
+        aria-atomic="true"
+      >
+        {{ saveError }}
+      </p>
       <div class="form__action">
         <SfButton
           ref="submitStepButton"
           class="sf-button--full-width form__action-button"
-          :disabled="isValidatingAddress"
+          :disabled="isGoReviewButtonDisabled"
           @click="onGoReviewButtonClicked"
         >
           {{ $t('Go review the order') }}
@@ -94,6 +103,8 @@ import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
 
 import { useFormValidation, getFieldAnchorName } from 'theme/helpers/use-form-validation';
 import { useAddressValidation } from 'src/modules/address';
+import { useCheckoutAddressSave } from 'theme/helpers/use-checkout-address-save';
+import { CHECKOUT_UPDATE_PAYMENT_DETAILS_MUTATION } from '@vue-storefront/core/modules/checkout';
 import OBaseAddressForm from './o-base-address-form.vue';
 
 const States = require('@vue-storefront/i18n/resource/states.json');
@@ -114,7 +125,8 @@ export default defineComponent({
     const validationObserver = ref(null);
     const baseAddressForm = ref(null);
 
-    const { validateAddress, isValidating: isValidatingAddress, completeValidation: completeAddressValidation } = useAddressValidation();
+    const { validateAddress, isValidating: isValidatingAddress, completeValidation: completeAddressValidation } = useAddressValidation({ reuseLastResult: true });
+    const { saveError, saveAddress } = useCheckoutAddressSave();
 
     const { validateAndGoToFirstError } = useFormValidation(
       validationObserver,
@@ -130,13 +142,18 @@ export default defineComponent({
       validateAddress,
       isValidatingAddress,
       completeAddressValidation,
+      saveError,
+      saveAddress,
       validateAndGoToFirstError,
       getFieldAnchorName
     };
   },
   data: () => {
     return {
-      states: States
+      states: States,
+      isSubmitting: false,
+      isAddressLocked: false,
+      hasLeftStep: false
     };
   },
   computed: {
@@ -144,7 +161,10 @@ export default defineComponent({
       isVirtualCart: 'cart/isVirtualCart'
     }),
     isAddressFormDisabled () {
-      return this.sendToShippingAddress || this.sendToBillingAddress;
+      return this.sendToShippingAddress || this.sendToBillingAddress || this.isAddressLocked;
+    },
+    isGoReviewButtonDisabled () {
+      return this.isValidatingAddress || this.isSubmitting;
     },
     cartItems () {
       return this.$store.getters['cart/getCartItems'];
@@ -182,6 +202,7 @@ export default defineComponent({
     EventBus.$on('user-after-loggedin', this.fillLastUsedCustomerData);
   },
   beforeDestroy () {
+    this.hasLeftStep = true;
     EventBus.$off('user-after-loggedin', this.fillLastUsedCustomerData);
   },
   methods: {
@@ -199,68 +220,94 @@ export default defineComponent({
 
       submitStepButtonElement.focus();
     },
-    async onChangeCountry () {
-      await Promise.all([
-        this.$store.dispatch('checkout/updatePaymentDetails', { country: this.payment.country }),
-        this.$store.dispatch('cart/syncPaymentMethods', { forceServerSync: true })
-      ]);
-    },
     async onGoReviewButtonClicked () {
-      const shouldValidate = !this.sendToShippingAddress;
-
-      if (shouldValidate) {
-        const isFormValid = await this.validateAndGoToFirstError();
-
-        if (!isFormValid) {
-          return;
-        }
-
-        const paymentRef = toRef(this, 'payment');
-        const shouldProceed = await this.validateAddress(paymentRef);
-
-        if (!shouldProceed) {
-          this.focusSubmitStepButton();
-          return;
-        }
-
-        this.completeAddressValidation();
+      if (this.isSubmitting) {
+        return;
       }
 
-      this.$store.commit(
-        SET_PERSISTED_CUSTOMER_FIRST_NAME,
-        this.payment.firstName
-      );
+      this.isSubmitting = true;
+      this.saveError = '';
 
-      this.$store.commit(
-        SET_PERSISTED_CUSTOMER_LAST_NAME,
-        this.payment.lastName
-      );
+      try {
+        if (!this.sendToShippingAddress) {
+          const isFormValid = await this.validateAndGoToFirstError();
 
-      this.$store.commit(
-        SET_PERSISTED_CUSTOMER_PHONE_NUMBER,
-        this.payment.phoneNumber
-      );
+          if (this.hasLeftStep || !isFormValid) {
+            return;
+          }
 
-      this.$store.commit(
-        SET_PERSISTED_CUSTOMER_VAT_ID,
-        this.payment.vat_id
-      );
+          const paymentRef = toRef(this, 'payment');
+          const shouldProceed = await this.validateAddress(paymentRef);
 
-      this.$store.commit(
-        SET_PERSISTED_CUSTOMER_BILLING_ADDRESS,
-        {
-          firstName: this.payment.firstName,
-          lastName: this.payment.lastName,
-          phoneNumber: this.payment.phoneNumber,
-          city: this.payment.city,
-          state: this.selectedRegionName || this.payment.state,
-          zipCode: this.payment.zipCode,
-          country: this.payment.country
+          if (this.hasLeftStep) {
+            return;
+          }
+
+          if (!shouldProceed) {
+            this.isSubmitting = false;
+            await this.$nextTick();
+            this.focusSubmitStepButton();
+            return;
+          }
+
+          this.completeAddressValidation();
         }
-      );
 
-      this.sendDataToCheckout();
-      this.$store.dispatch('cart/syncPaymentMethods', { forceServerSync: true });
+        this.$store.commit(
+          SET_PERSISTED_CUSTOMER_FIRST_NAME,
+          this.payment.firstName
+        );
+
+        this.$store.commit(
+          SET_PERSISTED_CUSTOMER_LAST_NAME,
+          this.payment.lastName
+        );
+
+        this.$store.commit(
+          SET_PERSISTED_CUSTOMER_PHONE_NUMBER,
+          this.payment.phoneNumber
+        );
+
+        this.$store.commit(
+          SET_PERSISTED_CUSTOMER_VAT_ID,
+          this.payment.vat_id
+        );
+
+        this.$store.commit(
+          SET_PERSISTED_CUSTOMER_BILLING_ADDRESS,
+          {
+            firstName: this.payment.firstName,
+            lastName: this.payment.lastName,
+            phoneNumber: this.payment.phoneNumber,
+            city: this.payment.city,
+            state: this.selectedRegionName || this.payment.state,
+            zipCode: this.payment.zipCode,
+            country: this.payment.country
+          }
+        );
+
+        this.isAddressLocked = true;
+        this.$store.commit(CHECKOUT_UPDATE_PAYMENT_DETAILS_MUTATION, { ...this.payment });
+
+        const save = await this.saveAddress({ isStepLeft: () => this.hasLeftStep });
+
+        if (!save || this.hasLeftStep) {
+          return;
+        }
+
+        // A missing shipping method cannot be fixed on this step. Review is where the shopper goes on.
+        if (save.result === 'failed') {
+          this.saveError = save.errorMessage;
+          return;
+        }
+
+        // The response can replace the payment method.
+        this.payment.paymentMethod = this.$store.getters['checkout/getPaymentDetails'].paymentMethod;
+        this.sendDataToCheckout();
+      } finally {
+        this.isSubmitting = false;
+        this.isAddressLocked = false;
+      }
     },
     fillLastUsedCustomerData () {
       const customerFirstName = this.$store
@@ -316,6 +363,11 @@ export default defineComponent({
   &__group {
     display: flex;
     align-items: center;
+  }
+  &__save-error {
+    flex: 0 0 100%;
+    margin: var(--spacer-base) 0 0;
+    color: var(--c-danger-variant);
   }
   &__action {
     margin: var(--spacer-base) 0;

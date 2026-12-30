@@ -245,11 +245,18 @@ export default {
   },
   watch: {
     isVirtualCart () {
-      this.activateSection('personalDetails');
+      // A placed order empties the cart, which is not a change of its contents.
+      if (this.successOrderData) return;
+      this.activateSection('personalDetails', { replaceHistoryEntry: true });
     },
-    showSuccessOrderPage (value) {
-      if (!value && !this.productsInCart.length) {
+    showSuccessOrderPage (value, wasShown) {
+      if (value) return;
+
+      if (!this.productsInCart.length) {
         this.$router.push({ name: 'detailed-cart' });
+      } else if (wasShown) {
+        // The cart was filled after the order, so it has not been through any step.
+        this.activateSection('personalDetails', { replaceHistoryEntry: true });
       }
     }
   },
