@@ -1,8 +1,20 @@
 <template>
-  <div class="m-live-preview" :class="{ '-loading': isLoading }">
-    <div ref="svgContent" class="_svg-content" v-html="previewContent" />
-    <div class="_preview-overlay" v-show="isLoading">
-      <div>Loading...</div>
+  <div class="m-live-preview" :class="{ '-loading': owner.isLoading }">
+    <div ref="svgContent" class="_svg-content" v-html="owner.previewContent" />
+    <div
+      class="_preview-overlay"
+      :class="{ '-failed': owner.isLoadFailed }"
+      v-show="owner.isLoading || owner.isLoadFailed"
+    >
+      <div v-if="owner.isLoadFailed">
+        {{ $t('Could not load this design.') }}
+        <button class="_retry-button" type="button" @click="owner.loadSvgTemplate">
+          {{ $t('Try again') }}
+        </button>
+      </div>
+      <div v-else>
+        Loading...
+      </div>
     </div>
   </div>
 </template>
@@ -28,6 +40,11 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     window: { from: 'WindowObject' }
   } as unknown as InjectType<InjectedServices>,
   props: {
+    // The preview of the same design whose template and loading state this one shows
+    source: {
+      type: Object as PropType<any>,
+      default: undefined
+    },
     designSku: {
       type: String,
       default: undefined
@@ -54,6 +71,9 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     };
   },
   computed: {
+    owner (): any {
+      return this.source || this;
+    },
     fullTemplateFetchUrl (): string {
       return this.templateFetchUrl + '/' + this.designSku + '/template.svg';
     },
@@ -306,12 +326,11 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
           this.isLoading = false;
         }
       }
-    },
-    retryFailedLoad (): void {
-      if (this.isLoadFailed) {
-        void this.loadSvgTemplate();
-      }
     }
+  },
+  mounted (): void {
+    this.updateColorOnSvg();
+    this.updateTextValuesPreview();
   },
   updated (): void {
     this.updateColorOnSvg();
@@ -402,9 +421,28 @@ $fonts: (
     left: 0;
     justify-content: center;
     position: absolute;
+    text-align: center;
     top: 0;
     width: 100%;
     z-index: 10;
+
+    &.-failed {
+      background: rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  ._retry-button {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    margin: 0 auto;
+    padding: var(--spacer-xs);
+    // The large front preview lets clicks through to the photo under it
+    pointer-events: auto;
+    text-decoration: underline;
   }
 
   &.-loading {

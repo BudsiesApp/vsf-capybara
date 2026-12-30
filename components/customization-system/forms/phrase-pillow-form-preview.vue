@@ -20,9 +20,8 @@
             >
 
             <MLivePreview
-              ref="frontPreviewSmall"
+              :source="frontPreview"
               :template-fetch-url="svgPath"
-              :design-sku="frontDesign"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
               v-if="frontDesign"
@@ -38,9 +37,8 @@
             v-if="!isCustomizerPreviewBackSideFocused"
           >
             <MLivePreview
-              ref="backPreviewSmall"
+              :source="backPreview"
               :template-fetch-url="svgPath"
-              :design-sku="backDesign"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
               v-if="backDesign"
@@ -151,11 +149,6 @@ interface SmallBackgroundImageStyle extends CSSProperties {
   height: string,
   top: string,
   left: string
-}
-
-interface ArtworkSource {
-  inputs: string,
-  photo: string | undefined
 }
 
 const ACCENT_COLOR_SKU = 'accent_color';
@@ -361,7 +354,7 @@ function useImagesProcessing (
   imageUploadValue: Ref<FileUploadValue | undefined>,
   backendProductId: Ref<ProductValue>,
   backgroundEditor: Ref<InstanceType<typeof MBackgroundEditor> | null>,
-  artworkInputs: Ref<string>
+  getArtworkInputs: () => string
 ) {
   const fileProcessingRepositoryFactory =
     inject<FileProcessingRepositoryFactory>('FileProcessingRepositoryFactory');
@@ -376,73 +369,16 @@ function useImagesProcessing (
   const backPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
   const frontPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
 
-  const backPreviewSmall = ref<InstanceType<typeof MLivePreview> | null>(null);
-  const frontPreviewSmall = ref<InstanceType<typeof MLivePreview> | null>(null);
-
   // TODO: temporary - current TS version don't handle `value` type right in this case
-  function getMountedPreviews (): any[] {
-    return [frontPreview, backPreview, frontPreviewSmall, backPreviewSmall]
-      .map((preview) => (preview as any).value)
-      .filter(Boolean);
-  }
-
-  function isTemplateLoading (): boolean {
-    return getMountedPreviews().some((preview) => preview.isLoading);
-  }
-
-  const isPreviewBusy = computed<boolean>(() => {
-    return !!(backgroundEditor as any).value?.isFitting || isTemplateLoading();
-  });
-  const hasFailedTemplate = computed<boolean>(() => {
-    return getMountedPreviews().some((preview) => preview.isLoadFailed);
+  const isPreviewUnfinished = computed<boolean>(() => {
+    return !!(backgroundEditor as any).value?.isFitting ||
+      [(frontPreview as any).value, (backPreview as any).value].some(
+        (preview) => preview?.isLoading || preview?.isLoadFailed
+      );
   });
 
-  // A flip replaces the small preview, so this follows the previews mounted at any moment
-  function waitForTemplates (): Promise<void> {
-    return new Promise((resolve) => {
-      const unwatch = watch(isTemplateLoading, (isLoading) => {
-        if (isLoading) {
-          return;
-        }
-
-        unwatch();
-        resolve();
-      }, { flush: 'post' });
-    });
-  }
-
-  async function retryFailedTemplates (): Promise<boolean> {
-    const templatesSettled = waitForTemplates();
-
-    getMountedPreviews().forEach((preview) => preview.retryFailedLoad());
-    await templatesSettled;
-
-    return !hasFailedTemplate.value;
-  }
-
-  async function getCroppedPhoto (): Promise<string | undefined> {
-    return (backgroundEditor as any).value?.getCroppedBackground();
-  }
-
-  async function getArtworkSource (): Promise<ArtworkSource> {
-    const inputs = artworkInputs.value;
-
-    return { inputs, photo: await getCroppedPhoto() };
-  }
-
-  async function isArtworkSourceCurrent (source: ArtworkSource): Promise<boolean> {
-    // Let a design change that has just happened reach the previews
-    await nextTick();
-
-    const photo = await getCroppedPhoto();
-
-    return !isPreviewBusy.value &&
-      !hasFailedTemplate.value &&
-      artworkInputs.value === source.inputs &&
-      photo === source.photo;
-  }
-
-  async function uploadArtwork ({ photo }: ArtworkSource): Promise<{
+  async function getProcessedImageUploadCustomizationStateItem (): Promise<{
+    artworkInputs: string,
     customizationId: string,
     value: CustomizationOptionValue
   }> {
@@ -450,15 +386,20 @@ function useImagesProcessing (
       throw new Error('Unable to get original uploaded image');
     }
 
-    const originalImage = imageUploadValue.value;
-    const customizationId = imageUploadCustomization.value.id;
-
     // TODO: temporary - current TS version don't handle `value` type right in this case
-    if (!(backPreview as any).value || !(frontPreview as any).value) {
+    if (
+      !(backgroundEditor as any).value ||
+      !(backPreview as any).value ||
+      !(frontPreview as any).value
+    ) {
       throw new Error('Unable to get preview elements!');
     }
 
-    if (!photo) {
+    const artworkInputs = getArtworkInputs();
+
+    // TODO: temporary - current TS version don't handle `value` type right in this case
+    const image = await (backgroundEditor as any).value.getCroppedBackground();
+    if (!image) {
       throw new Error('Background image is unavailable!');
     }
 
@@ -468,7 +409,7 @@ function useImagesProcessing (
     );
     const frontSvg = (frontPreview as any).value.getCustomizedSVG(
       TARGET_IMAGE_SIZE,
-      photo
+      image
     );
 
     if (!backSvg || !frontSvg) {
@@ -500,25 +441,20 @@ function useImagesProcessing (
       });
     });
 
-    result.push(originalImage);
+    result.push(imageUploadValue.value);
 
     return {
-      customizationId,
+      artworkInputs,
+      customizationId: imageUploadCustomization.value.id,
       value: result
     };
   }
 
   return {
     backPreview,
-    backPreviewSmall,
     frontPreview,
-    frontPreviewSmall,
-    getArtworkSource,
-    hasFailedTemplate,
-    isArtworkSourceCurrent,
-    isPreviewBusy,
-    retryFailedTemplates,
-    uploadArtwork
+    getProcessedImageUploadCustomizationStateItem,
+    isPreviewUnfinished
   };
 }
 
@@ -662,15 +598,15 @@ export default defineComponent({
       customizationOptionValue
     );
 
-    const artworkInputs = computed<string>(() => {
+    function getArtworkInputs (): string {
       return JSON.stringify([
         frontDesign.value,
         backDesign.value,
-        backgroundImage.uploadedImage.value?.id,
         customTextValues.value,
-        accentColor.value
+        accentColor.value,
+        (backgroundEditor as any).value?.getCropPoints()
       ]);
-    });
+    }
 
     function switchFocusedSide (isBackSideFocused: boolean): void {
       isCustomizerPreviewBackSideFocused.value = isBackSideFocused;
@@ -683,7 +619,7 @@ export default defineComponent({
         backgroundImage.uploadedImage,
         backendProductId,
         backgroundEditor,
-        artworkInputs
+        getArtworkInputs
       ),
       accentColor,
       backDesign,
@@ -691,6 +627,7 @@ export default defineComponent({
       currentDesignImages,
       customTextValues,
       frontDesign,
+      getArtworkInputs,
       isCustomizerPreviewBackSideFocused,
       onBackCustomTextFieldsPrepared,
       onFrontCustomTextFieldsPrepared,

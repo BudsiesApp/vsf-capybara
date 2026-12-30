@@ -107,6 +107,9 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     };
   },
   methods: {
+    getCropPoints (): string[] | undefined {
+      return this.getCroppieContainer()?.get().points;
+    },
     getCroppedBackground (): Promise<string | undefined> {
       const croppie = this.getCroppieContainer();
       if (!croppie || !this.isImageAssigned || this.isFitting) {

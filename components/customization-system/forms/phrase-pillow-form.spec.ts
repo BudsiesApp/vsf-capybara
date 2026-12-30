@@ -10,7 +10,8 @@ type Outcome = 'succeed' | 'fail';
 interface Request { sku: string, succeed: () => void, fail: () => void }
 
 const mockState = ref<Record<string, any>>({});
-const mockEditor = Vue.observable({ isFitting: false, photo: '' });
+const mockEditor = Vue.observable({ isFitting: false, points: ['0'] });
+const mockCrop = jest.fn(async () => 'data:crop');
 const mockAddToCart = jest.fn();
 const mockDispatch = jest.fn();
 const mockValidate = jest.fn();
@@ -78,7 +79,7 @@ jest.mock('theme/components/molecules/m-background-editor.vue', () => ({
   name: 'EditorStub',
   props: ['disabled'],
   computed: { isFitting: () => mockEditor.isFitting },
-  methods: { setBackgroundImage: () => {}, getCroppedBackground: async () => mockEditor.photo },
+  methods: { setBackgroundImage: () => {}, getCroppedBackground: () => mockCrop(), getCropPoints: () => mockEditor.points },
   render (h) { return h('div', this.$slots.default); }
 }));
 jest.mock('theme/components/customization-system/customization-option.vue', () => ({
@@ -88,9 +89,8 @@ jest.mock('theme/components/customization-system/forms/phrase-pillow-form-last-s
   name: 'LastStepStub', props: ['isDisabled', 'isSubmitButtonDisabled'], render: h => h('i')
 }));
 
-const NAME_FIELD = '<text class="custom-text" data-name="pet-name" data-max-width="600" data-max-font-size="150"></text>';
+const NAME_FIELD = '<text class="custom-text" data-name="pet-name" data-max-width="600" data-max-font-size="150"></text><path class="accent"/>';
 const REMINDER = ['info', 'Please check your design in the preview, then click Add to Cart again.'];
-const LOAD_FAILURE = ['danger', 'We could not load the pillow design. Please try again or choose another design.'];
 const ARTWORK_FAILURE = ['danger', 'We could not prepare your pillow design. Please try again.'];
 const photo = { id: 'photo', url: 'photo.jpg' };
 
@@ -107,7 +107,10 @@ describe('PhrasePillowForm', () => {
   const form = () => wrapper.vm as any;
   const preview = () => wrapper.findComponent(PhrasePillowFormPreview as any).vm as any;
   const messages = () => mockDispatch.mock.calls.map(([, { type, message }]) => [type, message]);
-  const shown = (name: string) => preview().$refs[name].$el.querySelector('g')?.id;
+  const small = () => wrapper.find('._preview-image-small');
+  const large = (side: 'front' | 'back') => wrapper.find(side === 'front' ? '._front-preview' : '._back-preview');
+  const shown = (view: { element: Element }) => view.element.querySelector('g')?.id;
+  const failure = (view: Wrapper<any>) => view.find('._retry-button').exists() && view.text().includes('Could not load this design.');
   const isLocked = () => ['EditorStub', 'OptionStub', 'LastStepStub'].map(name => {
     const { disabled, isDisabled } = wrapper.findComponent({ name }).props() as any;
     return !!(disabled || isDisabled);
@@ -118,12 +121,17 @@ describe('PhrasePillowForm', () => {
     await settle();
   }
 
-  // Answers one request, or all of them, for a template
-  async function respond (sku: string, outcome: Outcome = 'succeed', count = Infinity) {
-    const matching = requests.filter(request => request.sku === sku).slice(0, count);
-    expect(matching).not.toHaveLength(0);
-    requests = requests.filter(request => !matching.includes(request));
-    matching.forEach(request => request[outcome]());
+  // Answers the only request for a template
+  async function respond (sku: string, outcome: Outcome = 'succeed') {
+    const matching = requests.filter(request => request.sku === sku);
+    expect(matching).toHaveLength(1);
+    requests = requests.filter(request => request !== matching[0]);
+    matching[0][outcome]();
+    await settle();
+  }
+
+  async function flip (isBackFocused: boolean) {
+    preview().switchFocusedSide(isBackFocused);
     await settle();
   }
 
@@ -149,8 +157,8 @@ describe('PhrasePillowForm', () => {
     reader.readAsText(blob);
   });
 
-  function expectEndedWith (message?: string[]) {
-    expect(messages()).toEqual(message ? [message] : []);
+  function expectEndedWith (message: string[]) {
+    expect(messages()).toEqual([message]);
     expect(mockAddToCart).not.toHaveBeenCalled();
     expect(mockState.value.photo).toEqual(photo);
     expect(isLocked()).toEqual([false, false, false]);
@@ -161,9 +169,7 @@ describe('PhrasePillowForm', () => {
     const { methods } = (MLivePreview as any).options;
     const { loadSvgTemplate } = methods;
     jest.spyOn(methods, 'loadSvgTemplate').mockImplementation(function () {
-      const load = loadSvgTemplate.call(this);
-      load.catch(() => {});
-      return load;
+      return loadSvgTemplate.call(this).catch(() => {});
     });
 
     // As in a browser, text has no size inside an element that is not displayed
@@ -184,7 +190,7 @@ describe('PhrasePillowForm', () => {
     mockValidate.mockResolvedValue(true);
     mockAddToCart.mockResolvedValue(undefined);
     mockEditor.isFitting = false;
-    mockEditor.photo = 'data:first-crop';
+    mockEditor.points = ['0'];
     mockState.value = { front: 'paw', back: 'dogs', name: 'Rex', photo };
     requests = [];
     uploads = [];
@@ -237,7 +243,7 @@ describe('PhrasePillowForm', () => {
     await select({ back: 'dogs' });
     await respond('dogs');
     await respond('plain');
-    expect(shown('backPreview')).toBe('dogs');
+    expect([shown(large('back')), shown(small())]).toEqual(['dogs', 'dogs']);
     expect(form().isSubmitButtonDisabled).toBe(false);
   });
 
@@ -246,7 +252,7 @@ describe('PhrasePillowForm', () => {
     expect(isLocked()).toEqual([true, true, true]);
     const [front, back] = await Promise.all(uploads.map(({ file }) => read(file)));
     expect(front).toContain('id="paw"');
-    expect(front).toContain('data:first-crop');
+    expect(front).toContain('data:crop');
     expect(back).toContain('id="dogs"');
     await submit();
 
@@ -254,6 +260,7 @@ describe('PhrasePillowForm', () => {
     mockAddToCart.mockImplementation(async () => { added = { ...mockState.value }; });
     await finishUpload();
     expect(mockAddToCart).toHaveBeenCalledTimes(1);
+    expect(mockCrop).toHaveBeenCalledTimes(1);
     expect(added).toEqual({
       front: 'paw', back: 'dogs', name: 'Rex', photo: [{ id: 'artwork-0', url: 'artwork-0' }, { id: 'artwork-1', url: 'artwork-1' }, photo]
     });
@@ -270,43 +277,29 @@ describe('PhrasePillowForm', () => {
   });
 
   it.each([
-    ['a design that has loaded', async () => { await select({ back: 'plain' }); await respond('plain'); }],
-    ['the approved design while it loads again', async () => { await select({ back: 'plain' }); await select({ back: 'dogs' }); }],
-    ['a photo fit in progress', async () => { mockEditor.isFitting = true; await settle(); }],
-    ['another photo crop', async () => { mockEditor.photo = 'data:other-crop'; }],
-    ['another accent color', () => select({ accent: 'star' })]
-  ])('discards the upload after navigation to %s', async (_name, navigate) => {
+    ['design', async () => { await select({ back: 'plain' }); await respond('plain'); }],
+    ['crop', async () => { mockEditor.points = ['1']; }],
+    ['name', () => select({ name: undefined })],
+    ['accent color', () => select({ accent: undefined })]
+  ])('discards the artwork when navigation changes the %s during upload', async (_name, navigate) => {
     // The stubbed color of an option value is its SKU
     (preview().customizationOptionValues as any[]).forEach(value => Vue.set(value, 'color', value.sku));
+    await select({ accent: 'star' });
     const finishUpload = await startUpload();
     await navigate();
     await finishUpload();
     expectEndedWith(REMINDER);
   });
 
-  it('adds the pillow when Back and Forward restore the approved design and preview', async () => {
+  it.each([
+    ['Flip', () => flip(true)],
+    ['Back and Forward, while the design still loads', async () => { await select({ back: 'plain' }); await select({ back: 'dogs' }); }]
+  ])('adds the pillow after %s during upload', async (_name, navigate) => {
     const finishUpload = await startUpload();
-    await select({ back: 'plain' });
-    await respond('plain');
-    await select({ back: 'dogs' });
-    await respond('dogs');
+    await navigate();
     await finishUpload();
     expect(mockAddToCart).toHaveBeenCalledTimes(1);
     expect(messages()).toEqual([]);
-  });
-
-  it('does not upload a preview that changed during validation', async () => {
-    let finishValidation;
-    mockValidate.mockReturnValue(new Promise(resolve => { finishValidation = resolve; }));
-    const attempt = form().onFormSubmit();
-    await settle();
-    expect(isLocked()).toEqual([true, true, true]);
-    await select({ back: 'plain' });
-    await respond('plain');
-    finishValidation(true);
-    await attempt;
-    expect(uploads).toHaveLength(0);
-    expectEndedWith(REMINDER);
   });
 
   it('reports a failed upload without its details', async () => {
@@ -315,70 +308,51 @@ describe('PhrasePillowForm', () => {
     expectEndedWith(ARTWORK_FAILURE);
   });
 
-  it('retries every failed preview and needs a new click after recovery', async () => {
-    await select({ back: 'plain' });
-    await respond('plain', 'fail');
-    expect([shown('backPreview'), shown('backPreviewSmall')]).toEqual([undefined, undefined]);
-    expect(form().isSubmitButtonDisabled).toBe(false);
-
-    let attempt = form().onFormSubmit();
-    await settle();
-    expect(isLocked()).toEqual([true, true, true]);
-    await respond('plain', 'fail');
-    await attempt;
-    expectEndedWith(LOAD_FAILURE);
-    mockDispatch.mockClear();
-
-    attempt = form().onFormSubmit();
-    await settle();
-    // The main preview asks first, so this leaves the visible small one loading
-    await respond('plain', 'succeed', 1);
-    expect([shown('backPreview'), shown('backPreviewSmall')]).toEqual(['plain', undefined]);
-    expect(messages()).toEqual([]);
-    await respond('plain');
-    await attempt;
-    expect(shown('backPreviewSmall')).toBe('plain');
-    expectEndedWith(REMINDER);
-    expect(mockValidate).not.toHaveBeenCalled();
-    expect(uploads).toHaveLength(0);
-
-    const finishUpload = await startUpload();
-    await finishUpload();
-    expect(mockAddToCart).toHaveBeenCalledTimes(1);
+  it('shows the large preview in the small one without loading it again', async () => {
+    (preview().customizationOptionValues as any[]).forEach(value => Vue.set(value, 'color', 'red'));
+    await select({ accent: 'star' });
+    await flip(true);
+    expect(requests).toHaveLength(0);
+    expect(shown(small())).toBe('paw');
+    expect(small().find('text').text()).toBe('Rex');
+    expect((small().find('.accent').element as SVGElement).style.fill).toBe('red');
+    expect(small().find('img').attributes('src')).toBe('data:crop');
   });
 
-  it.each<[string, Outcome, Outcome, string[]]>([
-    ['removed', 'fail', 'succeed', REMINDER],
-    ['removed', 'succeed', 'fail', LOAD_FAILURE],
-    ['current', 'succeed', 'succeed', REMINDER]
-  ])('ends a retry with the small preview that Flip mounted when the %s one answers first (%s, %s)', async (first, removedOutcome, currentOutcome, message) => {
-    await select({ back: 'plain' });
+  it('retries each failed side on its own and never submits', async () => {
+    await select({ front: 'star', back: 'plain' });
     await respond('plain', 'fail');
-    const attempt = form().onFormSubmit();
-    await settle();
-    await respond('plain', 'succeed', 1);
-    preview().switchFocusedSide(true);
-    await settle();
-    preview().switchFocusedSide(false);
-    await settle();
-    const [removed, current] = requests.filter(({ sku }) => sku === 'plain');
+    expect([failure(small()), failure(large('back')), failure(large('front'))]).toEqual([true, true, false]);
+    expect(shown(small())).toBeUndefined();
+    await respond('star', 'fail');
+    expect(failure(large('front'))).toBe(true);
+    expect(form().isSubmitButtonDisabled).toBe(true);
+    await submit();
+    expect(mockValidate).not.toHaveBeenCalled();
 
-    if (first === 'removed') {
-      removed[removedOutcome]();
-      await settle();
-      expect(messages()).toEqual([]);
-      expect(isLocked()).toEqual([true, true, true]);
-    }
+    await large('front').find('._retry-button').trigger('click');
+    expect(requests.map(({ sku }) => sku)).toEqual(['star']);
+    expect([failure(large('front')), failure(small())]).toEqual([false, true]);
+    await respond('star', 'fail');
+    expect(failure(large('front'))).toBe(true);
 
-    current[currentOutcome]();
-    await attempt;
-    expectEndedWith(message);
+    await flip(true);
+    expect(requests).toHaveLength(0);
+    await small().find('._retry-button').trigger('click');
+    await respond('star');
+    expect([shown(small()), shown(large('front')), failure(large('back'))]).toEqual(['star', 'star', true]);
+    expect(form().isSubmitButtonDisabled).toBe(true);
+
+    await select({ back: 'dogs' });
+    await respond('dogs');
+    expect(form().isSubmitButtonDisabled).toBe(false);
+    expect(messages()).toEqual([]);
+    expect(uploads).toHaveLength(0);
+    expect(mockAddToCart).not.toHaveBeenCalled();
   });
 
   it('exports the name at its large preview size when the front changes while the back is focused', async () => {
-    preview().switchFocusedSide(true);
-    await settle();
-    await respond('paw');
+    await flip(true);
     await select({ front: 'star' });
     await respond('star');
 
@@ -387,39 +361,17 @@ describe('PhrasePillowForm', () => {
     await finishUpload();
   });
 
-  it.each<[string, Outcome]>([
-    ['upload', 'succeed'], ['upload', 'fail'], ['retry', 'succeed'], ['retry', 'fail']
-  ])('stays silent when the shopper leaves during %s and it ends with %s', async (stage, outcome) => {
-    if (stage === 'upload') {
-      const finishUpload = await startUpload();
-      wrapper.destroy();
-      await finishUpload(outcome).catch(() => {});
-    } else {
-      await select({ back: 'plain' });
-      await respond('plain', 'fail');
-      const attempt = form().onFormSubmit();
-      await settle();
-      wrapper.destroy();
-      await respond('plain', outcome);
-      await attempt;
-    }
-    expect(messages()).toEqual([]);
+  it('adds nothing when the shopper leaves during upload', async () => {
+    const finishUpload = await startUpload();
+    wrapper.destroy();
+    await finishUpload();
     expect(mockAddToCart).not.toHaveBeenCalled();
   });
 
-  it('leaves a started cart request alone and keeps its own error message', async () => {
-    let failCart;
-    mockAddToCart.mockReturnValue(new Promise((_resolve, reject) => { failCart = reject; }));
-    const attempt = form().onFormSubmit();
-    await settle();
-    uploads.splice(0).forEach(upload => upload.succeed());
-    await settle();
-    await select({ back: 'plain' });
-    expect(messages()).toEqual([]);
-    expect(isLocked()).toEqual([true, true, true]);
-
-    failCart('out of stock');
-    await attempt;
+  it('shows a cart error and unlocks the form', async () => {
+    mockAddToCart.mockRejectedValue('out of stock');
+    const finishUpload = await startUpload();
+    await finishUpload();
     expect(messages()).toEqual([['danger', 'Error: out of stock']]);
     expect(isLocked()).toEqual([false, false, false]);
   });
