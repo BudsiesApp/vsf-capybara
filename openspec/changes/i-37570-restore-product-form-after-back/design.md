@@ -36,7 +36,7 @@ Apply this rule only to saves. A fresh entry or successful add to cart still rem
 
 ### A wizard that was left does not change the current product
 
-A draft read or product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it neither unsets nor sets the product, and drops a pending type selection.
+A draft read or product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it neither unsets nor sets the product, and drops a pending type selection. `PlushieProduct.vue` removes the wizard in its leave guard, as the other two form pages do with their forms, so this also covers work that completes while the next page is still loading.
 
 ### Start wizard preselection only when the draft is unavailable
 

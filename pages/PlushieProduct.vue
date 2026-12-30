@@ -10,6 +10,7 @@
     />
 
     <creation-wizard-form
+      v-if="!isLeavePage"
       :can-use-persisted-customization-state="canUsePersistedCustomizationState"
       :existing-cart-item="existingCartItem"
       :plushie-type="plushieType"
@@ -28,7 +29,8 @@ import {
   defineComponent,
   PropType,
   ref,
-  toRefs
+  toRefs,
+  watch
 } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 
@@ -151,11 +153,18 @@ export default defineComponent({
     );
 
     const canUsePersistedCustomizationState = ref<boolean>(false);
+    const isLeavePage = ref(false);
+
+    // the page is reused when navigating between the Forevers and golf head cover wizards
+    watch(plushieType, () => {
+      isLeavePage.value = false;
+    });
 
     return {
       ...useExistingCartItem(existingPlushieId),
       canUsePersistedCustomizationState,
       currentProduct,
+      isLeavePage,
       mainTitleText,
       onStoryRendered,
       productTypeButtonsList,
@@ -165,6 +174,8 @@ export default defineComponent({
   },
   beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
+    // the wizard is removed before the next page loads, so its pending work can't restore the product
+    this.isLeavePage = true;
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     next();
   },
