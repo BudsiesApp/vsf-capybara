@@ -36,13 +36,13 @@ Apply this rule only to saves. A fresh entry or successful add to cart still rem
 
 ### A wizard that was left does not change the current product
 
-A draft read or product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it neither unsets nor sets the product, and drops a pending type selection. `PlushieProduct.vue` removes the wizard in its leave guard, as the other two form pages do with their forms, so this also covers work that completes while the next page is still loading.
+A product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it does not set the product and drops a pending type selection. `PlushieProduct.vue` removes the wizard in its leave guard, as the other two form pages do with their forms, so this also covers work that completes while the next page is still loading.
 
 ### Restore the form when history cancels leaving the page
 
 All three form pages tear their form down in the leave guard. Returning through history before the next page loads cancels that navigation, and Vue Router 3 runs no hook for it. `helpers/use-cancelled-leave.ts` therefore listens for `popstate`: when the address is again the route the page has not actually left, the page allows restoration and brings the form back. The wizard page mounts a new wizard; product pages and customize later run their product load again.
 
-A page load can still be running when the customer leaves or switches products. `use-product-page.ts` and `use-multi-products-page.ts` let only the latest load of a page that was neither left nor destroyed set the shared product and report a product view.
+A page load can still be running when the customer leaves or switches products. `use-product-page.ts` and `use-multi-products-page.ts` set the shared product and report a product view only if their page was not left. On product pages, where the SKU can change, only the latest load does so.
 
 ### Start wizard preselection only when the draft is unavailable
 
@@ -63,3 +63,4 @@ Move the helper's mount-time preselection into a callable function. In `creation
 
 - **Router timing or base path changes** → Exercise the guard with history-mode navigation, including a link to the same destination after a history return. Revisit the path comparison if the storefront moves under a URL prefix.
 - **Draft scope** → History reads the current saved draft. Per-visit copies could revive discarded or submitted data. Customize later customers must reselect Cat or Other to resume that type.
+- **A link to the open form while another page is loading** → It cancels that navigation without a history event and leaves the form hidden until reload. No such link was found on these pages.

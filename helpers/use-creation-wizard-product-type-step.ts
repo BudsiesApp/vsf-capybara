@@ -27,11 +27,6 @@ export function useCreationWizardProductTypeStep (
   const { isUnmounted } = useComponentUnmountedChecker();
 
   async function loadProduct (sku: string): Promise<void> {
-    // the current product is shared: a wizard that was left must not change it
-    if (isUnmounted.value) {
-      return;
-    }
-
     isProductLoading.value = true;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -50,6 +45,7 @@ export function useCreationWizardProductTypeStep (
         ]
       );
 
+      // the current product is shared: a wizard that was left must not set it
       if (isUnmounted.value) {
         return;
       }

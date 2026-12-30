@@ -11,8 +11,6 @@ import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
 
-import { useComponentUnmountedChecker } from './use-component-unmounted-checker';
-
 export function useMultiProductsPage (
   skus: Ref<string[]>,
   isLeavePage: Ref<boolean>,
@@ -21,13 +19,6 @@ export function useMultiProductsPage (
   const applicationStore = useStore();
   const applicationRouter = useRouter();
   const isDataLoaded = ref<boolean>(false);
-  const { isUnmounted } = useComponentUnmountedChecker();
-  let lastLoadId = 0;
-
-  // the current product is shared: only the latest load of a page which wasn't left may set it
-  function isAbandoned (loadId: number): boolean {
-    return loadId !== lastLoadId || isLeavePage.value || isUnmounted.value;
-  }
 
   function getSearchQuery (productSkus: string[]) {
     let productsQuery = new SearchQuery();
@@ -75,7 +66,7 @@ export function useMultiProductsPage (
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
   }
 
-  async function loadData (loadId: number): Promise<boolean> {
+  async function loadData (): Promise<boolean> {
     isDataLoaded.value = false;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -92,7 +83,8 @@ export function useMultiProductsPage (
       )
     ]);
 
-    if (isAbandoned(loadId)) {
+    // the current product is shared: a page which was left must not set it
+    if (isLeavePage.value) {
       return false;
     }
 
@@ -113,14 +105,12 @@ export function useMultiProductsPage (
   }
 
   async function loadDataInBrowser (): Promise<boolean> {
-    const loadId = ++lastLoadId;
-
     try {
-      return await loadData(loadId);
+      return await loadData();
     } catch (error) {
       Logger.error(error, 'multi-products-page')();
 
-      if (!isAbandoned(loadId)) {
+      if (!isLeavePage.value) {
         applicationRouter.replace({ name: 'error' });
       }
 
@@ -129,7 +119,7 @@ export function useMultiProductsPage (
   }
 
   onServerPrefetch(async () => {
-    await loadData(++lastLoadId);
+    await loadData();
   });
 
   onBeforeMount(async () => {

@@ -458,13 +458,8 @@ describe('product-page Holiday restoration', () => {
       } finally { second.destroy(); }
     });
 
-    it.each(['draft read', 'product lookup'])('ignores a %s that completes after the wizard was left', async pending => {
+    it('ignores a product lookup that completes after the wizard was left', async () => {
       db[key] = draft(catSku);
-      let completeRead;
-      if (pending === 'draft read') {
-        const stored = draft(catSku);
-        mockStorage.getItem.mockImplementationOnce((_key, callback) => { completeRead = () => callback(null, stored); return new Promise(() => {}); });
-      }
       const first = mountForevers();
       await flush();
       mockStore.commit();
@@ -476,8 +471,7 @@ describe('product-page Holiday restoration', () => {
         await flush();
         loads.find(load => load.sku === dogSku).complete();
         await flush();
-        completeRead?.();
-        loads.find(load => load.sku === catSku)?.complete();
+        loads.find(load => load.sku === catSku).complete();
         await completeLoads();
         expectWizard(second, dogSku, 1);
         expect(db[key].additionalData.productSku).toBe(dogSku);

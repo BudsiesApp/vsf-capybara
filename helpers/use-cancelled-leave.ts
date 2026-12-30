@@ -1,4 +1,3 @@
-import { useRouter } from '@vue-storefront/core/application-services';
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue';
 import { Route } from 'vue-router';
 
@@ -8,13 +7,10 @@ import { Route } from 'vue-router';
  * The leave guard must assign `from` to `leftRoute`.
  */
 export function useCancelledLeave (onCancel: () => void) {
-  const router = useRouter();
   const leftRoute = shallowRef<Route>();
 
   function onHistoryNavigation (): void {
-    const route = leftRoute.value;
-
-    if (router.currentRoute !== route || window.location.pathname !== route?.path) {
+    if (window.location.pathname !== leftRoute.value?.path) {
       return;
     }
 

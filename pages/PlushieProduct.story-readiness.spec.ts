@@ -1,17 +1,14 @@
 import Vuex from 'vuex';
 import Vue from 'vue';
 import { shallowMount } from '@vue/test-utils';
-import { useRouter, useStore } from '@vue-storefront/core/application-services';
+import { useStore } from '@vue-storefront/core/application-services';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 
 import Page from './PlushieProduct.vue';
 import BlockStory from 'theme/components/molecules/m-block-story.vue';
 import { PlushieType } from 'theme/interfaces/plushie.type';
 
-jest.mock('@vue-storefront/core/application-services', () => ({
-  useRouter: jest.fn(() => ({})),
-  useStore: jest.fn()
-}));
+jest.mock('@vue-storefront/core/application-services', () => ({ useStore: jest.fn() }));
 jest.mock('@vue-storefront/core/request-services', () => ({
   useRequestServices: () => ({ host: 'test' })
 }));
@@ -82,7 +79,6 @@ it('removes the wizard as soon as the page is being left', async () => {
 it('brings the wizard back when history returns before the next page loads', async () => {
   const route = { path: '/forevers/create/' };
   (useStore as jest.Mock).mockReturnValue({ getters: {}, dispatch: jest.fn() });
-  (useRouter as jest.Mock).mockReturnValueOnce({ currentRoute: route });
   const wrapper = shallowMount(Page, {
     propsData: { plushieType: PlushieType.FOREVERS },
     mocks: { $store: { commit: jest.fn() } },

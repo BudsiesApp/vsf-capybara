@@ -9,20 +9,17 @@ import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
 
-import { useComponentUnmountedChecker } from './use-component-unmounted-checker';
-
 export function useProductPage (
   sku: Ref<string>,
   isLeavePage: Ref<boolean>
 ) {
   const applicationStore = useStore();
   const applicationRouter = useRouter();
-  const { isUnmounted } = useComponentUnmountedChecker();
   let lastLoadId = 0;
 
   // the current product is shared: only the latest load of a page which wasn't left may set it
   function isAbandoned (loadId: number): boolean {
-    return loadId !== lastLoadId || isLeavePage.value || isUnmounted.value;
+    return loadId !== lastLoadId || isLeavePage.value;
   }
   const isDataLoaded = ref<boolean>(false);
 
