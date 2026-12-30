@@ -41,6 +41,7 @@ import { emitPageRenderedEvent, getCanonicalUrl } from 'src/modules/shared';
 import ProductTypeButton from 'theme/components/interfaces/product-type-button.interface';
 import PlushieProductType from 'theme/interfaces/plushie-product-type';
 import { PlushieType } from 'theme/interfaces/plushie.type';
+import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 
@@ -162,11 +163,7 @@ export default defineComponent({
       topStorySlug
     };
   },
-  beforeRouteEnter (to, from, next) {
-    next((vm) => {
-      (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
-    });
-  },
+  beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     next();

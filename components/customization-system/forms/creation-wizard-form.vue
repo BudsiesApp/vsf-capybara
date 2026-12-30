@@ -483,7 +483,12 @@ export default defineComponent({
       afterProductTypeSet
     );
 
-    const additionalPreservedData = computed<Record<string, any>>(() => {
+    const additionalPreservedData = computed<Record<string, any> | undefined>(() => {
+      // nothing to resume without a product, e.g. while the page is being left
+      if (!isCustomizeMode.value && !currentProduct.value?.sku) {
+        return undefined;
+      }
+
       return {
         productSku: currentProduct.value?.sku,
         stepIndex: formSteps.currentStep.value
@@ -543,7 +548,8 @@ export default defineComponent({
         removeUnavailableOptionValues,
         beforeCustomizationStateMerge,
         afterCustomizationStateMerge,
-        additionalPreservedData
+        additionalPreservedData,
+        productTypeStep.setPreselectedProductType
       );
 
     const { quantity } = useProductQuantity(existingCartItem);

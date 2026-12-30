@@ -1,5 +1,5 @@
 import { useStore } from '@vue-storefront/core/application-services';
-import { onMounted, ref, Ref } from 'vue';
+import { ref, Ref } from 'vue';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus';
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
@@ -81,17 +81,18 @@ export function useCreationWizardProductTypeStep (
     void loadProduct(existingCartItem.value.sku);
   }
 
-  onMounted(() => {
+  function setPreselectedProductType (): void {
     if (currentProduct.value || existingCartItem.value || !preselectedProductType.value) {
       return;
     }
 
     void setProductType(preselectedProductType.value);
-  });
+  }
 
   return {
     isProductLoading,
     loadProduct,
+    setPreselectedProductType,
     setProductType
   }
 }

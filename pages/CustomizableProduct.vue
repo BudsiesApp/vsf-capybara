@@ -42,6 +42,7 @@ import { isServer } from '@vue-storefront/core/helpers';
 import { ProductStructuredData } from 'src/modules/budsies';
 import { emitPageRenderedEvent, getCanonicalUrl } from 'src/modules/shared';
 
+import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useProductPage } from 'theme/helpers/use-product-page';
 
@@ -179,11 +180,7 @@ export default defineComponent({
       showPlaceholder
     };
   },
-  beforeRouteEnter (to, from, next) {
-    next((vm) => {
-      (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
-    });
-  },
+  beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     this.isLeavePage = true;

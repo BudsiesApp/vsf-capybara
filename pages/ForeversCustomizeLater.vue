@@ -77,6 +77,7 @@ import {
   ProductPurchaseFlow
 } from 'src/modules/shared';
 
+import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
 import { useFormPageReadiness } from 'theme/helpers/use-form-page-readiness';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useMultiProductsPage } from 'theme/helpers/use-multi-products-page';
@@ -269,11 +270,7 @@ export default defineComponent({
       topStorySlug
     };
   },
-  beforeRouteEnter (to, from, next) {
-    next((vm) => {
-      (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
-    });
-  },
+  beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     this.isLeavePage = true;
