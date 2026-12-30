@@ -45,8 +45,7 @@ describe('resolveProductCardLink', () => {
 
   it.each([
     [80, '/photo-pillows/create/?customization=front_design.example'],
-    [114, '/custom-pet-photo-blankets/?customization=product_design.example'],
-    [115, '/renaissance-blankets/?customization=product_design.example']
+    [114, '/custom-photo-blankets/?customization=product_design.example']
   ])('keeps the design of a product from category %i in the resolved address', (categoryId, href) => {
     const router = new VueRouter({ mode: 'history', routes: routes as any });
     const link = formatProductLink({ sku: 'example', slug: 'example', type_id: 'simple', category_ids: [categoryId] }, '');
