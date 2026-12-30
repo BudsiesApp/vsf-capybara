@@ -77,6 +77,8 @@ import {
   ProductPurchaseFlow
 } from 'src/modules/shared';
 
+import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
+import { useCancelledLeave } from 'theme/helpers/use-cancelled-leave';
 import { useFormPageReadiness } from 'theme/helpers/use-form-page-readiness';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useMultiProductsPage } from 'theme/helpers/use-multi-products-page';
@@ -109,7 +111,11 @@ export default defineComponent({
       ProductPurchaseFlow.CUSTOMIZE_LATER
     );
     const isFormMounted = ref(isServer);
-    const isLeavePage = ref(false);
+    const { leftRoute } = useCancelledLeave(() => {
+      canUsePersistedCustomizationState.value = true;
+      void reloadData();
+    });
+    const isLeavePage = computed<boolean>(() => !!leftRoute.value);
     const productSkus = ref<string[]>([
       FOREVERS_DOG_BUNDLE_SKU,
       FOREVERS_CAT_BUNDLE_SKU,
@@ -195,6 +201,7 @@ export default defineComponent({
     const {
       currentProduct,
       isDataLoaded,
+      reloadData,
       selectProduct
     } = useMultiProductsPage(productSkus, isLeavePage);
 
@@ -255,8 +262,8 @@ export default defineComponent({
       currentProduct,
       existingCartItem,
       isDataLoaded,
-      isLeavePage,
       isSelectorDisabled,
+      leftRoute,
       onFormMounted,
       onProductTypeChange,
       productPurchaseFlow,
@@ -269,14 +276,10 @@ export default defineComponent({
       topStorySlug
     };
   },
-  beforeRouteEnter (to, from, next) {
-    next((vm) => {
-      (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
-    });
-  },
+  beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
-    this.isLeavePage = true;
+    this.leftRoute = from;
     next();
   },
   metaInfo () {

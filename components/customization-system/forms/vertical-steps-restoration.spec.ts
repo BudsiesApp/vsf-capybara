@@ -5,6 +5,7 @@ import FormWithImagesGallery from './form-with-images-gallery.vue';
 import CreationWizardForm from './creation-wizard-form.vue';
 import OrderItemCustomizationForm from './order-item-customization-form.vue';
 import ActualSfStep from '@storefront-ui/vue/src/components/molecules/SfSteps/_internal/SfStep.vue';
+import getForeversSkuByType from 'theme/helpers/get-forevers-sku-by-type.function';
 
 const mockStorage = { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() };
 let mockStore;
@@ -16,6 +17,8 @@ const mockUpdate = jest.fn();
 const mockAddToCart = jest.fn().mockResolvedValue(true);
 const mockValidate = jest.fn().mockResolvedValue(true);
 const mockLoadProduct = jest.fn().mockResolvedValue(undefined);
+const mockResetState = jest.fn();
+let mockRealTypeStep = false;
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
 const standard = 'production_time_selector_standard_option';
@@ -33,8 +36,9 @@ jest.mock('vee-validate', () => ({
   ValidationObserver: { props: ['tag'], data: () => ({ errors: {} }), methods: { validate () { return mockWizardMode.value ? this.$refs.real.validate() : mockValidate(); }, reset: jest.fn() }, render (h) { if (mockWizardMode.value) return h(jest.requireActual('vee-validate').ValidationObserver, { ref: 'real', attrs: this.$attrs, props: { tag: this.tag || 'div' }, scopedSlots: this.$scopedSlots }, this.$slots.default); return h(this.tag || 'div', this.$scopedSlots.default ? this.$scopedSlots.default({ errors: {} }) : this.$slots.default); } },
   ValidationProvider: { render (h) { return h('div', this.$scopedSlots.default({ errors: [], classes: {} })); } }
 }));
-jest.mock('src/modules/shared', () => ({ ...jest.requireActual('src/modules/shared/types/product-purchase-flow.type'), BudsieStatus: { AWAITING_CUSTOMIZATION: 1, AWAITING_ARTWORK: 7 }, PriceHelper: { getFinalPrice: price => price.special !== null && price.special < price.regular ? price.special : price.regular, getTotalPriceForProductPrices: prices => { const regular = prices.reduce((sum, price) => sum + price.regular, 0); const special = prices.reduce((sum, price) => sum + (price.special === null ? price.regular : price.special), 0); return { regular, special: special < regular ? special : null }; } } }));
+jest.mock('src/modules/shared', () => ({ ...jest.requireActual('src/modules/shared/types/product-purchase-flow.type'), ...jest.requireActual('src/modules/shared/types/forevers-product-skus'), ProductEvent: { PRODUCT_PAGE_SHOW: 'product-page-show' }, BudsieStatus: { AWAITING_CUSTOMIZATION: 1, AWAITING_ARTWORK: 7 }, PriceHelper: { getFinalPrice: price => price.special !== null && price.special < price.regular ? price.special : price.regular, getTotalPriceForProductPrices: prices => { const regular = prices.reduce((sum, price) => sum + price.regular, 0); const special = prices.reduce((sum, price) => sum + (price.special === null ? price.regular : price.special), 0); return { regular, special: special < regular ? special : null }; } } }));
 jest.mock('@vue-storefront/core/modules/catalog', () => ({ PRODUCT_LOCALIZED_PRICE_DICTIONARY: 'localized-prices' }));
+jest.mock('src/modules/budsies', () => ({ PlushieWizardEvents: { PLUSHIE_WIZARD_TYPE_CHANGE: 'type-change' } }));
 jest.mock('src/modules/currency', () => ({ GET_ACTIVE_CURRENCY: 'currency' }));
 jest.mock('src/modules/a-b-testing', () => ({ useABTestingCustomizationsFilter: () => ({ customizationFilter: () => true }) }));
 jest.mock('@vue-storefront/core/lib/logger', () => ({ Logger: { error: () => () => {}, debug: () => () => {} } }));
@@ -49,9 +53,9 @@ jest.mock('theme/helpers/use-image-upload', () => ({ useImageUpload: () => ({ up
 jest.mock('theme/helpers/use-product-gallery', () => ({ useProductGallery: () => ({ galleryImages: [] }) }));
 jest.mock('theme/helpers/use-creation-wizard-gtm-events', () => ({ useCreationWizardGtmEvents: () => ({ onStepSubmit: jest.fn() }) }));
 jest.mock('theme/helpers/use-creation-wizard-preselected-size', () => ({ useCreationWizardPreselectedSize: () => ({ handlePreselectedSize: jest.fn() }) }));
-jest.mock('theme/helpers/use-creation-wizard-product-type-step', () => ({ useCreationWizardProductTypeStep: () => ({ isProductLoading: ref(false), productTypeChooseStepName: 'Type', setProductType: jest.fn(), loadProduct: mockLoadProduct }) }));
+jest.mock('theme/helpers/use-creation-wizard-product-type-step', () => ({ useCreationWizardProductTypeStep: (...args) => mockRealTypeStep ? (jest.requireActual('theme/helpers/use-creation-wizard-product-type-step').useCreationWizardProductTypeStep as any)(...args) : ({ isProductLoading: ref(false), productTypeChooseStepName: 'Type', setPreselectedProductType: jest.fn(), setProductType: jest.fn(), loadProduct: mockLoadProduct }) }));
 jest.mock('theme/helpers/use-floating-photo', () => ({ useFloatingPhoto: () => ({ floatingPhotoUrl: ref('') }) }));
-jest.mock('theme/helpers/use-component-unmounted-checker', () => ({ useComponentUnmountedChecker: () => ({ isUnmounted: ref(true) }) }));
+jest.mock('theme/helpers/use-component-unmounted-checker', () => ({ useComponentUnmountedChecker: () => mockRealTypeStep ? (jest.requireActual('theme/helpers/use-component-unmounted-checker').useComponentUnmountedChecker as any)() : ({ isUnmounted: ref(true) }) }));
 jest.mock('theme/helpers/use-form-validation', () => ({ getNestedFormRefs: () => ({}), useFormValidation: observer => ({ getFieldAnchorName: () => '', goToFieldByName: jest.fn(), validateAndGoToFirstError: () => mockWizardMode.value ? observer.value.validate() : mockValidate(), validate: mockValidate, goToFirstError: jest.fn() }) }));
 jest.mock('theme/helpers/use-rendered-order-template-refs', () => ({ useRenderedOrderTemplateRefs: () => ({ templateRef: ref(null), getRefsInRenderedOrder: () => [] }) }));
 jest.mock('theme/helpers/use-product-quantity', () => ({ useProductQuantity: () => ({ quantity: ref(1) }) }));
@@ -96,9 +100,10 @@ jest.mock('src/modules/customization-system', () => {
     useCustomizationsOptionsDefaultValue: require('src/modules/customization-system/composables/use-customizations-options-default-value').useCustomizationsOptionsDefaultValue,
     PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID: 'production_time_selector_standard_option',
     isFileUploadValue: () => false,
+    updateProductProductionTimeCustomizationData: product => product,
     requiredCustomizationsFilter: () => true,
     useOptionValuesPrice: values => mockProductMode.value ? require('src/modules/customization-system/composables/use-option-values-price').useOptionValuesPrice(values) : ({ optionValuePriceDictionary: computed(() => Object.fromEntries(values.value.map(value => [value.id, { regular: value.price || 0, special: null }]))) }),
-    useCustomizationState: () => ({ customizationState: mockState, customizationOptionValue: computed(() => Object.fromEntries(mockState.value.map(item => [item.customization_id, item.value]))), selectedOptionValuesIds: computed(() => mockState.value.map(item => item.value)), updateCustomizationOptionValue: payload => { mockUpdate(payload); mockState.value = [{ customization_id: payload.customizationId, value: payload.value }]; }, mergeCustomizationState: value => { mockState.value = value; }, resetCustomizationState: jest.fn(), addCustomizationOptionValue: jest.fn(), removeCustomizationOptionValue: jest.fn() }),
+    useCustomizationState: () => ({ customizationState: mockState, customizationOptionValue: computed(() => Object.fromEntries(mockState.value.map(item => [item.customization_id, item.value]))), selectedOptionValuesIds: computed(() => mockState.value.map(item => item.value)), updateCustomizationOptionValue: payload => { mockUpdate(payload); mockState.value = [{ customization_id: payload.customizationId, value: payload.value }]; }, mergeCustomizationState: value => { mockState.value = value; }, resetCustomizationState: mockResetState, addCustomizationOptionValue: jest.fn(), removeCustomizationOptionValue: jest.fn() }),
     usePurchaseFlowCustomizations: (...args) => mockProductMode.value ? require('src/modules/customization-system/composables/use-purchase-flow-customizations').usePurchaseFlowCustomizations(...args) : ({ flowAvailableCustomizations: ref([mockOption]) }),
     useAvailableCustomizations: (...args) => mockProductMode.value ? require('src/modules/customization-system/composables/use-available-customizations').useAvailableCustomizations(...args) : ({ availableCustomizations: ref([mockOption]), availableOptionCustomizations: ref([mockOption]), availableOptionValues: mockValues, customizationAvailableOptionValues: computed(() => ({ production: mockValues.value })), removeUnavailableOptionValues: () => ({}) }),
     useOptionValueActions: () => ({ executeActionsByCustomizationIdAndCustomizationOptionValue: jest.fn() }),
@@ -120,7 +125,7 @@ const stubs = ['SfHeading', 'SfDivider', 'SfButton', 'SfInput', 'SfModal', 'MBlo
 
 describe('product-page Holiday restoration', () => {
   beforeEach(() => {
-    mockProductMode.value = false; mockWizardMode.value = false;
+    mockProductMode.value = false; mockWizardMode.value = false; mockRealTypeStep = false; mockResetState.mockReset();
     mockState = ref([]);
     mockValues.value = [{ id: standard, sn: 0, isEnabled: true }, { id: 'rush', sku: 'rush-sku', sn: 1, price: 25, isEnabled: true }];
     mockStorage.getItem.mockReset(); mockStorage.setItem.mockReset().mockResolvedValue(undefined); mockStorage.removeItem.mockReset().mockResolvedValue(undefined);
@@ -282,15 +287,16 @@ describe('product-page Holiday restoration', () => {
     } finally { wrapper.destroy(); }
   });
 
-  function mountWizard () {
+  function mountWizard (propsData: Record<string, unknown> = {}) {
     mockProductMode.value = true;
-    mockStore.getters['product/getCurrentProduct'].customizations = [{ ...mockOption, optionData: { ...mockOption.optionData, values: mockValues.value } }];
+    const product = mockStore.getters['product/getCurrentProduct'];
+    if (product) product.customizations = [{ ...mockOption, optionData: { ...mockOption.optionData, values: mockValues.value } }];
     const validation = jest.requireActual('vee-validate');
     validation.extend('required', { ...require('vee-validate/dist/rules.umd.js').required, message: 'Required' });
     const steps = { name: 'SfSteps', props: ['active', 'steps', 'canGoBack'], provide () { const self = this; return { stepsData: { get index () { return self.active; }, get name () { return self.steps[self.active]; } } }; }, render (h) { return h('div', this.$slots.default); } };
     const heading = { props: ['title'], data: () => ({ field: '' }), render (h) { if (this.title !== 'Required') return h('span', this.title); return h(validation.ValidationProvider, { props: { rules: 'required', name: 'required-field' }, scopedSlots: { default: ({ validate }) => h('input', { attrs: { 'data-required': 'true' }, domProps: { value: this.field }, on: { input: event => { this.field = event.target.value; validate(event); } } }) } }); } };
     const button = { props: ['disabled'], render (h) { return h('button', { attrs: { disabled: this.disabled }, on: { click: event => this.$emit('click', event) } }, this.$slots.default); } };
-    return mount(CreationWizardForm, { propsData: { plushieType: 'test', canUsePersistedCustomizationState: true }, mocks: { $t: value => value }, stubs: { SfSteps: steps, SfStep: ActualSfStep, SfButton: button, SfHeading: heading, SfModal: true, MProductTypeChooseStep: true, MBlockStory: true, MFormErrors: true, MOrderSubmitAgreement: true, ACustomProductQuantity: true } });
+    return mount(CreationWizardForm, { propsData: { plushieType: 'test', canUsePersistedCustomizationState: true, ...propsData }, mocks: { $t: value => value }, stubs: { SfSteps: steps, SfStep: ActualSfStep, SfButton: button, SfHeading: heading, SfModal: true, MProductTypeChooseStep: true, MBlockStory: true, MFormErrors: true, MOrderSubmitAgreement: true, ACustomProductQuantity: true } });
   }
 
   it.each(['country-first', 'draft-first'])('restores a later ADD_TO_CART wizard step with %s readiness', async order => {
@@ -352,6 +358,153 @@ describe('product-page Holiday restoration', () => {
       expect(mockUpdate).toHaveBeenCalledWith({ customizationId: 'production', value: standard });
       expect((wrapper.vm as any).isSubmitButtonDisabled).toBe(false);
     } finally { wrapper.destroy(); }
+  });
+
+  describe('wizard with a preselected pet type', () => {
+    const dogSku = getForeversSkuByType('dog');
+    const catSku = getForeversSkuByType('cat');
+    const key = 'form-state/forevers';
+    const draft = (productSku: string) => ({ customizationState: [{ customization_id: 'production', value: 'rush' }], additionalData: { productSku, stepIndex: 2 } });
+    let db: Record<string, any>;
+    let loads: { sku: string, complete: () => void }[];
+
+    beforeEach(() => {
+      mockWizardMode.value = true;
+      mockRealTypeStep = true;
+      mockResetState.mockImplementation(() => { mockState.value = []; });
+      mockStore.getters.settled = true;
+      const template = mockStore.getters['product/getCurrentProduct'];
+      Vue.set(mockStore.getters, 'product/getCurrentProduct', undefined);
+      db = {};
+      loads = [];
+      mockStorage.getItem.mockImplementation((itemKey, callback) => { const value = db[itemKey] ? JSON.parse(JSON.stringify(db[itemKey])) : null; callback(null, value); return Promise.resolve(value); });
+      mockStorage.setItem.mockImplementation(async (itemKey, value) => { db[itemKey] = JSON.parse(JSON.stringify(value)); });
+      mockStorage.removeItem.mockImplementation(async itemKey => { delete db[itemKey]; });
+      mockStore.commit = jest.fn(() => { mockStore.getters['product/getCurrentProduct'] = undefined; });
+      mockStore.dispatch = jest.fn((action, payload) => {
+        if (action === 'product/setCurrent') mockStore.getters['product/getCurrentProduct'] = payload;
+        if (action !== 'product/loadProduct') return Promise.resolve();
+        return new Promise(resolve => loads.push({ sku: payload.parentSku, complete: () => resolve({ ...template, sku: payload.parentSku, customizations: [{ ...mockOption, optionData: { ...mockOption.optionData, values: mockValues.value } }] }) }));
+      });
+    });
+
+    function mountForevers (propsData: Record<string, unknown> = {}) {
+      return mountWizard({ plushieType: 'forevers', preselectedProductType: 'dog', ...propsData });
+    }
+
+    // the latest request completes first, so that an earlier competing selection would win
+    async function completeLoads () {
+      await flush();
+      for (const load of [...loads].reverse()) { load.complete(); await flush(); }
+    }
+
+    function expectWizard (wrapper, sku: string, step: number) {
+      expect((wrapper.vm as any).currentProduct.sku).toBe(sku);
+      expect((wrapper.vm as any).currentStep).toBe(step);
+    }
+
+    it.each([['Dog', dogSku], ['Cat', catSku]])('resumes a saved %s draft', async (_type, sku) => {
+      db[key] = draft(sku);
+      const wrapper = mountForevers();
+      try {
+        await completeLoads();
+        expect(loads.map(load => load.sku)).toEqual([sku]);
+        expectWizard(wrapper, sku, 2);
+        expect(mockState.value).toEqual(draft(sku).customizationState);
+        expect(db[key]).toEqual(draft(sku));
+      } finally { wrapper.destroy(); }
+    });
+
+    it('selects the type in the address once, after removing the draft, when opened by a store link', async () => {
+      db[key] = draft(catSku);
+      let completeRemoval;
+      mockStorage.removeItem.mockImplementation(itemKey => new Promise<void>(resolve => { completeRemoval = () => { delete db[itemKey]; resolve(); }; }));
+      const wrapper = mountForevers({ canUsePersistedCustomizationState: false });
+      try {
+        await flush();
+        expect(loads).toHaveLength(0);
+        completeRemoval();
+        await completeLoads();
+        expect(loads.map(load => load.sku)).toEqual([dogSku]);
+        expectWizard(wrapper, dogSku, 1);
+        expect(mockState.value.map(item => item.value)).not.toContain('rush');
+        expect(db[key].additionalData).toEqual({ productSku: dogSku, stepIndex: 1 });
+      } finally { wrapper.destroy(); }
+    });
+
+    it('selects the type in the address when there is no draft', async () => {
+      const wrapper = mountForevers();
+      try {
+        await completeLoads();
+        expect(loads.map(load => load.sku)).toEqual([dogSku]);
+        expectWizard(wrapper, dogSku, 1);
+      } finally { wrapper.destroy(); }
+    });
+
+    it('resumes on the Type step when the customer left it there', async () => {
+      db[key] = draft(catSku);
+      const first = mountForevers();
+      await completeLoads();
+      await (first.vm as any).onStepChanged(0);
+      await flush();
+      first.destroy();
+      mockStore.commit();
+
+      loads = [];
+      const second = mountForevers();
+      try {
+        await completeLoads();
+        expectWizard(second, catSku, 0);
+      } finally { second.destroy(); }
+    });
+
+    it('ignores a product lookup that completes after the wizard was left', async () => {
+      db[key] = draft(catSku);
+      const first = mountForevers();
+      await flush();
+      mockStore.commit();
+      await flush();
+      first.destroy();
+
+      const second = mountForevers({ canUsePersistedCustomizationState: false });
+      try {
+        await flush();
+        loads.find(load => load.sku === dogSku).complete();
+        await flush();
+        loads.find(load => load.sku === catSku).complete();
+        await completeLoads();
+        expectWizard(second, dogSku, 1);
+        expect(db[key].additionalData.productSku).toBe(dogSku);
+      } finally { second.destroy(); }
+    });
+
+    it('resumes after the page was left and stays cleared after adding to cart', async () => {
+      db[key] = draft(catSku);
+      // the page unsets the product before the wizard is destroyed
+      async function leave (wrapper) {
+        mockStore.commit();
+        await flush();
+        wrapper.destroy();
+        mockState = ref([]);
+      }
+
+      const first = mountForevers();
+      await completeLoads();
+      await leave(first);
+      expect(db[key]).toEqual(draft(catSku));
+
+      loads = [];
+      const second = mountForevers();
+      await completeLoads();
+      expectWizard(second, catSku, 2);
+      expect(mockState.value).toEqual(draft(catSku).customizationState);
+
+      await (second.vm as any).onFormSubmit();
+      await flush();
+      expect(mockAddToCart).toHaveBeenCalledTimes(1);
+      await leave(second);
+      expect(db[key]).toBeUndefined();
+    });
   });
 });
 

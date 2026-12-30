@@ -10,6 +10,7 @@
     />
 
     <creation-wizard-form
+      v-if="!leftRoute"
       :can-use-persisted-customization-state="canUsePersistedCustomizationState"
       :existing-cart-item="existingCartItem"
       :plushie-type="plushieType"
@@ -28,7 +29,8 @@ import {
   defineComponent,
   PropType,
   ref,
-  toRefs
+  toRefs,
+  watch
 } from 'vue';
 import { SfHeading } from '@storefront-ui/vue';
 
@@ -41,6 +43,8 @@ import { emitPageRenderedEvent, getCanonicalUrl } from 'src/modules/shared';
 import ProductTypeButton from 'theme/components/interfaces/product-type-button.interface';
 import PlushieProductType from 'theme/interfaces/plushie-product-type';
 import { PlushieType } from 'theme/interfaces/plushie.type';
+import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
+import { useCancelledLeave } from 'theme/helpers/use-cancelled-leave';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 
@@ -150,11 +154,20 @@ export default defineComponent({
     );
 
     const canUsePersistedCustomizationState = ref<boolean>(false);
+    const { leftRoute } = useCancelledLeave(() => {
+      canUsePersistedCustomizationState.value = true;
+    });
+
+    // the page is reused when navigating between the Forevers and golf head cover wizards
+    watch(plushieType, () => {
+      leftRoute.value = undefined;
+    });
 
     return {
       ...useExistingCartItem(existingPlushieId),
       canUsePersistedCustomizationState,
       currentProduct,
+      leftRoute,
       mainTitleText,
       onStoryRendered,
       productTypeButtonsList,
@@ -162,12 +175,10 @@ export default defineComponent({
       topStorySlug
     };
   },
-  beforeRouteEnter (to, from, next) {
-    next((vm) => {
-      (vm as any).canUsePersistedCustomizationState = !from || to.path === from.path;
-    });
-  },
+  beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
+    // the wizard is removed before the next page loads, so its pending work can't restore the product
+    this.leftRoute = from;
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     next();
   },

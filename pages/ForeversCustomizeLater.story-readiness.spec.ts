@@ -84,6 +84,21 @@ jest.mock(
   () => ({ __esModule: true, default: {} })
 );
 
+it('loads the form again when history returns before the next page loads', () => {
+  const route = { path: '/forevers/customize-later/' };
+  const reloadData = jest.fn();
+  (useMultiProductsPage as jest.Mock).mockReturnValueOnce({ currentProduct: ref(), isDataLoaded: ref(false), reloadData });
+  const wrapper = shallowMount(Page, { mocks: { $store: { commit: jest.fn() } } });
+
+  (Page as any).beforeRouteLeave.call(wrapper.vm, {}, route, jest.fn());
+  window.history.replaceState({}, '', route.path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+
+  expect(reloadData).toHaveBeenCalledTimes(1);
+  expect((wrapper.vm as any).canUsePersistedCustomizationState).toBe(true);
+  wrapper.destroy();
+});
+
 it('retains its rendered stable top slug without remounting when the selected SKU changes', async () => {
   Vue.use(Vuex);
   jest.useFakeTimers();

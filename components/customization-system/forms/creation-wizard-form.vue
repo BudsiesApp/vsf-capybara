@@ -483,7 +483,12 @@ export default defineComponent({
       afterProductTypeSet
     );
 
-    const additionalPreservedData = computed<Record<string, any>>(() => {
+    const additionalPreservedData = computed<Record<string, any> | undefined>(() => {
+      // nothing to resume without a product, e.g. while the page is being left
+      if (!isCustomizeMode.value && !currentProduct.value?.sku) {
+        return undefined;
+      }
+
       return {
         productSku: currentProduct.value?.sku,
         stepIndex: formSteps.currentStep.value
@@ -520,11 +525,14 @@ export default defineComponent({
     };
 
     const afterCustomizationStateMerge = (persistedData: PersistedData) => {
-      if (isAwaitingArtwork.value || !persistedData.additionalData?.stepIndex) {
+      const stepIndex = persistedData.additionalData?.stepIndex;
+
+      // step 0 is the product type step, which loading a new product moves past
+      if (isAwaitingArtwork.value || stepIndex === undefined || (isCustomizeMode.value && !stepIndex)) {
         return;
       }
 
-      formSteps.goToStep(persistedData.additionalData?.stepIndex);
+      formSteps.goToStep(stepIndex);
     }
 
     const preservationStorageKey = computed<string>(() => {
@@ -544,7 +552,8 @@ export default defineComponent({
         removeUnavailableOptionValues,
         beforeCustomizationStateMerge,
         afterCustomizationStateMerge,
-        additionalPreservedData
+        additionalPreservedData,
+        productTypeStep.setPreselectedProductType
       );
 
     const { quantity } = useProductQuantity(existingCartItem);

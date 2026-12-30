@@ -53,8 +53,54 @@ jest.mock('theme/helpers/use-existing-cart-item', () => ({
 }));
 jest.mock('theme/components/customization-system/forms/creation-wizard-form.vue', () => ({
   __esModule: true,
-  default: {}
+  default: { name: 'CreationWizardForm', render: h => h('div') }
 }));
+
+it('removes the wizard as soon as the page is being left', async () => {
+  (useStore as jest.Mock).mockReturnValue({ getters: {}, dispatch: jest.fn() });
+  const wrapper = shallowMount(Page, {
+    propsData: { plushieType: PlushieType.FOREVERS },
+    mocks: { $store: { commit: jest.fn() } },
+    stubs: { MBlockStory: true }
+  });
+  const wizard = () => wrapper.findComponent({ name: 'CreationWizardForm' }).exists();
+
+  expect(wizard()).toBe(true);
+  (Page as any).beforeRouteLeave.call(wrapper.vm, {}, {}, jest.fn());
+  await Vue.nextTick();
+  expect(wizard()).toBe(false);
+
+  // the other wizard reuses the page
+  await wrapper.setProps({ plushieType: PlushieType.GOLF_COVERS });
+  expect(wizard()).toBe(true);
+  wrapper.destroy();
+});
+
+it('brings the wizard back when history returns before the next page loads', async () => {
+  const route = { path: '/forevers/create/' };
+  (useStore as jest.Mock).mockReturnValue({ getters: {}, dispatch: jest.fn() });
+  const wrapper = shallowMount(Page, {
+    propsData: { plushieType: PlushieType.FOREVERS },
+    mocks: { $store: { commit: jest.fn() } },
+    stubs: { MBlockStory: true }
+  });
+  const wizard = () => wrapper.findComponent({ name: 'CreationWizardForm' }).exists();
+  const goThroughHistory = async (path: string) => {
+    window.history.replaceState({}, '', path);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await Vue.nextTick();
+  };
+
+  (Page as any).beforeRouteLeave.call(wrapper.vm, {}, route, jest.fn());
+  await goThroughHistory('/gift-cards/');
+  expect(wizard()).toBe(false);
+
+  await goThroughHistory(route.path);
+  expect(wizard()).toBe(true);
+  // the page may have been opened by a store link: the draft must not be discarded now
+  expect((wrapper.vm as any).canUsePersistedCustomizationState).toBe(true);
+  wrapper.destroy();
+});
 
 it('reports cached Forevers to Golf to Forevers once per current type', async () => {
   Vue.use(Vuex);

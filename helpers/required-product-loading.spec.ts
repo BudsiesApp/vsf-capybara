@@ -104,6 +104,15 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
     expect(replace).not.toHaveBeenCalled();
   });
 
+  it('does not set a product that loads after the customer started leaving', async () => {
+    await open();
+    isLeavePage.value = true;
+    requests[0].resolve({ sku: 'dog' });
+    await flush();
+    expect(page.currentProduct.value).toBeFalsy();
+    expect(catalogHooksExecutors.productPageVisited).not.toHaveBeenCalled();
+  });
+
   it('keeps the missing-product behavior after a successful search', async () => {
     await open();
     requests[0].resolve(undefined);
@@ -131,6 +140,18 @@ describe.each(['single product', 'Forevers products'])('required %s', type => {
   });
 
   if (isSingle) {
+    it('ignores an earlier product that loads last', async () => {
+      await open();
+      sku.value = 'cat';
+      await flush();
+      requests[1].resolve({ sku: 'cat' });
+      await flush();
+      requests[0].resolve({ sku: 'dog' });
+      await flush();
+      expect(page.currentProduct.value).toEqual({ sku: 'cat' });
+      expect(EventBus.$emit).toHaveBeenCalledTimes(1);
+    });
+
     it('ignores an earlier product failure and handles the current one', async () => {
       await open();
       sku.value = 'cat';

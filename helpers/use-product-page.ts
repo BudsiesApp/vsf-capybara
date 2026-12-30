@@ -16,6 +16,11 @@ export function useProductPage (
   const applicationStore = useStore();
   const applicationRouter = useRouter();
   let lastLoadId = 0;
+
+  // the current product is shared: only the latest load of a page which wasn't left may set it
+  function isAbandoned (loadId: number): boolean {
+    return loadId !== lastLoadId || isLeavePage.value;
+  }
   const isDataLoaded = ref<boolean>(false);
 
   const currentProduct = computed<Product | undefined>(() => {
@@ -28,7 +33,7 @@ export function useProductPage (
     return product;
   });
 
-  async function loadData (): Promise<void> {
+  async function loadData (loadId: number): Promise<boolean> {
     isDataLoaded.value = false;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -45,9 +50,13 @@ export function useProductPage (
       ]
     );
 
+    if (isAbandoned(loadId)) {
+      return false;
+    }
+
     if (!product) {
       isDataLoaded.value = true;
-      return;
+      return true;
     }
 
     product = updateProductProductionTimeCustomizationData(
@@ -60,18 +69,18 @@ export function useProductPage (
     catalogHooksExecutors.productPageVisited(product);
 
     isDataLoaded.value = true;
+    return true;
   }
 
   async function loadDataInBrowser (): Promise<boolean> {
     const loadId = ++lastLoadId;
 
     try {
-      await loadData();
-      return true;
+      return await loadData(loadId);
     } catch (error) {
       Logger.error(error, 'product-page')();
 
-      if (!isLeavePage.value && loadId === lastLoadId) {
+      if (!isAbandoned(loadId)) {
         applicationRouter.replace({ name: 'error' });
       }
 
@@ -80,7 +89,7 @@ export function useProductPage (
   }
 
   onServerPrefetch(async () => {
-    await loadData();
+    await loadData(++lastLoadId);
   });
 
   onBeforeMount(async () => {
@@ -97,16 +106,19 @@ export function useProductPage (
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
   });
 
-  watch(sku, async () => {
+  async function reloadData (): Promise<void> {
     if (!(await loadDataInBrowser()) || !currentProduct.value) {
       return;
     }
 
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
-  });
+  }
+
+  watch(sku, reloadData);
 
   return {
     currentProduct,
-    isDataLoaded
+    isDataLoaded,
+    reloadData
   }
 }

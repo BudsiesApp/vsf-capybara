@@ -66,7 +66,7 @@ export function useMultiProductsPage (
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
   }
 
-  async function loadData (): Promise<void> {
+  async function loadData (): Promise<boolean> {
     isDataLoaded.value = false;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -83,6 +83,11 @@ export function useMultiProductsPage (
       )
     ]);
 
+    // the current product is shared: a page which was left must not set it
+    if (isLeavePage.value) {
+      return false;
+    }
+
     const preferredSku = initialSku?.value && skus.value.includes(initialSku.value)
       ? initialSku.value
       : skus.value[0];
@@ -96,6 +101,21 @@ export function useMultiProductsPage (
     }
 
     isDataLoaded.value = true;
+    return true;
+  }
+
+  async function loadDataInBrowser (): Promise<boolean> {
+    try {
+      return await loadData();
+    } catch (error) {
+      Logger.error(error, 'multi-products-page')();
+
+      if (!isLeavePage.value) {
+        applicationRouter.replace({ name: 'error' });
+      }
+
+      return false;
+    }
   }
 
   onServerPrefetch(async () => {
@@ -103,18 +123,8 @@ export function useMultiProductsPage (
   });
 
   onBeforeMount(async () => {
-    if (!currentProduct.value) {
-      try {
-        await loadData();
-      } catch (error) {
-        Logger.error(error, 'multi-products-page')();
-
-        if (!isLeavePage.value) {
-          applicationRouter.replace({ name: 'error' });
-        }
-
-        return;
-      }
+    if (!currentProduct.value && !(await loadDataInBrowser())) {
+      return;
     }
 
     isDataLoaded.value = true;
@@ -124,6 +134,7 @@ export function useMultiProductsPage (
     currentProduct,
     isDataLoaded,
     productBySkuDictionary,
+    reloadData: loadDataInBrowser,
     selectProduct
   };
 }
