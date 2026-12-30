@@ -70,7 +70,6 @@
                   onBackgroundOffsetSettingsPrepared
                 "
                 v-if="frontDesign"
-                v-show="!isCustomizerPreviewBackSideFocused"
               />
             </slot>
           </MBackgroundEditor>
@@ -381,23 +380,44 @@ function useImagesProcessing (
   const frontPreviewSmall = ref<InstanceType<typeof MLivePreview> | null>(null);
 
   // TODO: temporary - current TS version don't handle `value` type right in this case
-  const mountedPreviews = computed<any[]>(() => {
+  function getMountedPreviews (): any[] {
     return [frontPreview, backPreview, frontPreviewSmall, backPreviewSmall]
       .map((preview) => (preview as any).value)
       .filter(Boolean);
-  });
+  }
+
+  function isTemplateLoading (): boolean {
+    return getMountedPreviews().some((preview) => preview.isLoading);
+  }
+
   const isPreviewBusy = computed<boolean>(() => {
-    return !!(backgroundEditor as any).value?.isFitting ||
-      mountedPreviews.value.some((preview) => preview.isLoading);
+    return !!(backgroundEditor as any).value?.isFitting || isTemplateLoading();
   });
   const hasFailedTemplate = computed<boolean>(() => {
-    return mountedPreviews.value.some((preview) => preview.isLoadFailed);
+    return getMountedPreviews().some((preview) => preview.isLoadFailed);
   });
 
+  // A flip replaces the small preview, so this follows the previews mounted at any moment
+  function waitForTemplates (): Promise<void> {
+    return new Promise((resolve) => {
+      const unwatch = watch(isTemplateLoading, (isLoading) => {
+        if (isLoading) {
+          return;
+        }
+
+        unwatch();
+        resolve();
+      }, { flush: 'post' });
+    });
+  }
+
   async function retryFailedTemplates (): Promise<boolean> {
-    await Promise.allSettled(
-      mountedPreviews.value.map((preview) => preview.retryFailedLoad())
+    const templatesSettled = waitForTemplates();
+
+    void Promise.allSettled(
+      getMountedPreviews().map((preview) => preview.retryFailedLoad())
     );
+    await templatesSettled;
 
     return !hasFailedTemplate.value;
   }

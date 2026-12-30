@@ -88,6 +88,7 @@ jest.mock('theme/components/customization-system/forms/phrase-pillow-form-last-s
   name: 'LastStepStub', props: ['isDisabled', 'isSubmitButtonDisabled'], render: h => h('i')
 }));
 
+const NAME_FIELD = '<text class="custom-text" data-name="pet-name" data-max-width="600" data-max-font-size="150"></text>';
 const REMINDER = ['info', 'Please check your design in the preview, then click Add to Cart again.'];
 const LOAD_FAILURE = ['danger', 'We could not load the pillow design. Please try again or choose another design.'];
 const ARTWORK_FAILURE = ['danger', 'We could not prepare your pillow design. Please try again.'];
@@ -164,6 +165,18 @@ describe('PhrasePillowForm', () => {
       load.catch(() => {});
       return load;
     });
+
+    // As in a browser, text has no size inside an element that is not displayed
+    const isDisplayed = (element: HTMLElement | null): boolean => !element ||
+      (element.style.display !== 'none' && isDisplayed(element.parentElement));
+    (global as any).SVGTextElement = SVGElement;
+    (SVGElement.prototype as any).getBBox = function () {
+      return { width: isDisplayed(this) ? parseFloat(this.style.fontSize) * this.textContent.length : 0 };
+    };
+  });
+  afterAll(() => {
+    delete (global as any).SVGTextElement;
+    delete (SVGElement.prototype as any).getBBox;
   });
 
   beforeEach(async () => {
@@ -177,7 +190,7 @@ describe('PhrasePillowForm', () => {
     uploads = [];
     global.fetch = jest.fn((url: string) => new Promise((resolve) => {
       const sku = url.split('/').slice(-2)[0];
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><g id="${sku}" class="background-image-container"></g></svg>`;
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg"><g id="${sku}" class="background-image-container"></g>${NAME_FIELD}</svg>`;
       requests.push({
         sku,
         succeed: () => resolve({ ok: true, text: async () => svg } as any),
@@ -333,6 +346,57 @@ describe('PhrasePillowForm', () => {
     const finishUpload = await startUpload();
     await finishUpload();
     expect(mockAddToCart).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, Outcome, Outcome, string[]]>([
+    ['removed', 'succeed', 'succeed', REMINDER],
+    ['removed', 'fail', 'succeed', REMINDER],
+    ['removed', 'succeed', 'fail', LOAD_FAILURE],
+    ['current', 'succeed', 'succeed', REMINDER],
+    ['current', 'succeed', 'fail', LOAD_FAILURE]
+  ])('ends a retry with the small preview that Flip mounted when the %s one answers first (%s, %s)', async (first, removedOutcome, currentOutcome, message) => {
+    await select({ back: 'plain' });
+    await respond('plain', 'fail');
+    const attempt = form().onFormSubmit();
+    await settle();
+    await respond('plain', 'succeed', 1);
+    preview().switchFocusedSide(true);
+    await settle();
+    preview().switchFocusedSide(false);
+    await settle();
+    const [removed, current] = requests.filter(({ sku }) => sku === 'plain');
+
+    if (first === 'removed') {
+      removed[removedOutcome]();
+      await settle();
+      expect(messages()).toEqual([]);
+      expect(isLocked()).toEqual([true, true, true]);
+    }
+
+    current[currentOutcome]();
+    await attempt;
+    expectEndedWith(message);
+  });
+
+  it.each(['before', 'after'])('exports the name at its preview size when the back is focused %s the front changes', async (flip) => {
+    if (flip === 'before') {
+      preview().switchFocusedSide(true);
+      await settle();
+      await respond('paw');
+    }
+    await select({ front: 'star' });
+    await respond('star');
+    if (flip === 'after') {
+      preview().switchFocusedSide(true);
+      await settle();
+      await respond('star');
+    }
+
+    const small = preview().$refs.frontPreviewSmall.$el.querySelector('text');
+    expect(small.style.fontSize).toBe('150px');
+    const finishUpload = await startUpload();
+    expect(await read(uploads[0].file)).toContain('font-size: 150px');
+    await finishUpload();
   });
 
   it.each<[string, Outcome]>([
