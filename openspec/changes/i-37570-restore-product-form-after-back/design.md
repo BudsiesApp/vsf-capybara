@@ -32,7 +32,18 @@ Keep the product reset so the next page cannot inherit the wizard's product. In 
 
 In the app's `src/modules/customization-system/composables/use-customization-state-preservation.ts`, allow the supplied `additionalData` ref to yield `undefined`. This means the form has no complete draft to save: skip that write. Forms that omit the ref entirely continue saving as before. Capture its value alongside the answers before awaiting the storage mutex, so a queued save keeps the product and step that belong to those answers. This uses the existing watched input without teaching the shared composable about wizard fields.
 
-Apply this rule only to saves. A fresh entry or successful add to cart still removes the draft, and the product reset cannot recreate it. After a failed lookup, restoration still settles and the old draft survives while no product is selected. Selecting a product, including the same one or a link's preselection, makes the metadata available again and allows new work to save.
+Apply this rule only to saves. A fresh entry or successful add to cart still removes the draft, and the product reset cannot recreate it. Selecting a product makes the metadata available again and allows new work to save.
+
+### Start wizard preselection only when the draft is unavailable
+
+`helpers/use-creation-wizard-product-type-step.ts` currently starts URL preselection on mount in parallel with restoration. A late `setProductType` clears answers and advances the step even when both loads select Dog. If the saved type is Cat it also switches products. Waiting for both loads would still let both mutate the form.
+
+Move the helper's mount-time preselection into a callable function. In `creation-wizard-form.vue`, pass it as `onPreservedStateUnavailable` to `useCustomizationStatePreservation`. Keep the checks for an existing product, a cart item and an absent URL type. Leave manual type selection and cart-item loading in place.
+
+- **Saved SKU:** Only the restore path loads the product, merges the answers and restores the step. Never start a competing URL selection.
+- **Missing draft or store link:** The existing callback applies the URL type once, after any required draft removal. Without a type the customer can choose one.
+- **Old draft missing its SKU:** The wizard already returns `false` from `beforeCustomizationStateMerge`. In the app composable, invoke the same callback once in this branch after removal settles, the stale restoration check passes and saving resumes. Starting selection before removal finishes could lose the new selection.
+- **Product or rush lookup throws:** Keep the existing catch path separate. Release the wizard without invoking the callback or removing the draft. The customer can select a product manually, including the same one, or leave the draft for a later restore. A subsequent store link can still start fresh.
 
 ### Keep Forevers customize later drafts separate
 

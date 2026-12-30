@@ -27,6 +27,23 @@ Leaving a creation wizard for another store page SHALL preserve its last saved p
 - **WHEN** a customer reloads an unfinished product page or creation wizard or opens its address directly in the same browser with a saved draft
 - **THEN** the form resumes with its saved entries and progress
 
+### Requirement: A saved wizard takes priority over a type in the address
+
+On Back, Forward, reload or direct entry, both creation wizards SHALL restore the saved pet type, step, answers and photos even when the address preselects the same or a different type. A fresh wizard SHALL use the type in the address when supplied.
+
+#### Scenario: Resume with a preselected type
+- **WHEN** a customer returns with Back or Forward to `/forevers/create/?product=dog` with a Dog or Cat draft on “Pet Info”, or reloads that address
+- **THEN** the saved type remains selected on “Pet Info” with the saved name and photo intact after loading finishes
+
+#### Scenario: No saved product
+- **WHEN** the address preselects Dog and the wizard finds no draft or an old draft missing its product
+- **THEN** the wizard opens Dog on “Photo” without applying any incomplete entries
+
+#### Scenario: The saved product or rush options fail to load
+- **WHEN** the wizard attempts to resume a draft and the saved product or rush options cannot be loaded
+- **THEN** loading ends without automatically selecting the type in the address
+- **AND** the draft remains available for another attempt while no new selection is made
+
 ### Requirement: Store links start a fresh form
 
 Following a store link from another page SHALL discard the destination form's earlier draft and open a fresh form with its usual defaults and any selections supplied by the link.
@@ -35,6 +52,11 @@ Following a store link from another page SHALL discard the destination form's ea
 - **WHEN** a customer leaves an unfinished product page or creation wizard and uses a menu link, footer link or “Start customizing now!” button to return
 - **THEN** the earlier answers, uploaded photos and progress are absent
 - **AND** reloading the fresh form or revisiting an older entry with Back or Forward does not recover the discarded data
+
+#### Scenario: A store link preselects a wizard type
+- **WHEN** a customer with a Cat draft on “Pet Info” follows a store link to `/forevers/create/?product=dog`
+- **THEN** the wizard starts on “Photo” with Dog selected
+- **AND** the previous Cat selection, step, name and photo stay gone after reload
 
 ### Requirement: Forevers customize later keeps separate drafts by pet type
 
