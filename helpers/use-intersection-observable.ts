@@ -1,4 +1,4 @@
-import { Ref, onMounted, onUnmounted, unref } from 'vue';
+import { Ref, onUnmounted, watch } from 'vue';
 
 export function useIntersectionObservable (
   observableElement: Ref<Element | null>,
@@ -21,8 +21,10 @@ export function useIntersectionObservable (
     onIntersectHandler();
   }
 
-  onMounted(() => {
-    if (!observableElement.value) {
+  watch(observableElement, (element) => {
+    intersectionObserver?.disconnect();
+
+    if (!element) {
       return;
     }
 
@@ -31,18 +33,10 @@ export function useIntersectionObservable (
       intersectionObserverOptions
     );
 
-    intersectionObserver.observe(observableElement.value);
+    intersectionObserver.observe(element);
   });
 
   onUnmounted(() => {
-    if (!intersectionObserver) {
-      return;
-    }
-
-    if (observableElement.value) {
-      intersectionObserver.unobserve(observableElement.value);
-    }
-
-    intersectionObserver.disconnect();
+    intersectionObserver?.disconnect();
   });
 }

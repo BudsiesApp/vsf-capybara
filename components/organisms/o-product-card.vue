@@ -3,14 +3,11 @@
     <SfProductCard
       :title="product.title"
       :image="product.image"
-      :regular-price="product.price.regular"
-      :special-price="product.price.special"
       :link="productLink"
       :link-tag="linkTag"
       :wishlist-icon="wishlistIcon"
       :image-height="imageHeight"
       :image-width="imageWidth"
-      :badge-label="product.discount"
     >
       <template #image>
         <BaseImage
@@ -19,6 +16,12 @@
           :width="`${imageWidth}px`"
           :aspect-ratio="imageAspectRatio"
         />
+      </template>
+
+      <template #badge>
+        <SfBadge v-show="product.discount" class="sf-product-card__badge">
+          {{ product.discount }}
+        </SfBadge>
       </template>
 
       <template #reviews v-if="productCollectionRatingComponent">
@@ -40,8 +43,28 @@
         </h3>
       </template>
 
-      <template #price v-if="isAddedToCart">
-        <a-added-to-cart class="_added-to-cart" />
+      <template #price>
+        <a-added-to-cart v-if="isAddedToCart" class="_added-to-cart" />
+
+        <!-- Every price element stays in the markup, so a discount change cannot break hydration. -->
+        <SfPrice
+          v-else-if="product.price.regular"
+          class="sf-product-card__price"
+          :regular="product.price.regular"
+          :special="product.price.special"
+        >
+          <template #regular="{ regular, special }">
+            <span v-show="!special" class="sf-price__regular">{{ regular }}</span>
+          </template>
+
+          <template #old="{ regular, special }">
+            <del v-show="special" class="sf-price__old">{{ regular }}</del>
+          </template>
+
+          <template #special="{ special }">
+            <ins v-show="special" class="sf-price__special">{{ special }}</ins>
+          </template>
+        </SfPrice>
       </template>
     </SfProductCard>
   </div>
@@ -50,7 +73,7 @@
 <script lang="ts">
 import { defineComponent, computed, inject } from 'vue';
 import config from 'config';
-import { SfProductCard } from '@storefront-ui/vue';
+import { SfBadge, SfPrice, SfProductCard } from '@storefront-ui/vue';
 
 import BaseImage from 'src/modules/budsies/components/BaseImage.vue';
 
@@ -61,6 +84,8 @@ export default defineComponent({
   components: {
     AAddedToCart,
     BaseImage,
+    SfBadge,
+    SfPrice,
     SfProductCard
   },
   props: {
