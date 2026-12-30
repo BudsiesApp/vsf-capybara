@@ -60,7 +60,7 @@ jest.mock('src/modules/customization-system', () => ({
   useCustomizationsFilter: () => ({ filteredCustomizations: [] }),
   useEmailCustomization: () => ({ persistCustomerEmail: jest.fn() })
 }));
-jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isSubmitting: { value: false } }) }));
+jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart, isCartLocked: { value: false }, isSubmitting: { value: false } }) }));
 jest.mock('theme/helpers/use-backend-product-id', () => ({ useBackendProductId: () => ({ backendProductId: { value: 'pillow' } }) }));
 jest.mock('theme/helpers/use-bulk-images-upload', () => ({ useBulkImagesUpload: () => ({}) }));
 jest.mock('theme/helpers/use-phrase-pillow-form-steps', () => ({
@@ -369,10 +369,10 @@ describe('PhrasePillowForm', () => {
   });
 
   it('shows a cart error and unlocks the form', async () => {
-    mockAddToCart.mockRejectedValue('out of stock');
+    mockAddToCart.mockRejectedValue(new Error('out of stock'));
     const finishUpload = await startUpload();
     await finishUpload();
-    expect(messages()).toEqual([['danger', 'Error: out of stock']]);
+    expect(messages()).toEqual([['danger', 'out of stock']]);
     expect(isLocked()).toEqual([false, false, false]);
   });
 });

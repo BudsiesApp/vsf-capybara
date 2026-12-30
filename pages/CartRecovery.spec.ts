@@ -86,6 +86,20 @@ describe('CartRecovery', () => {
     );
   });
 
+  it.each([
+    ['opens the cart after it is loaded', true, 1],
+    ['stays on the page with the error when the cart cannot be loaded', false, 0]
+  ])('%s', async (_, isLoaded, openedPages) => {
+    const dispatch = jest.fn(async (action) => action === 'cart/switchCart' ? isLoaded : 'cart-token');
+    const viewModel = createViewModel({}, dispatch);
+
+    await recoverCart.call(viewModel);
+
+    expect(dispatch).toHaveBeenCalledWith('cart/switchCart', 'cart-token');
+    expect(viewModel.isShowError).toBe(!isLoaded);
+    expect(viewModel.$router.push).toHaveBeenCalledTimes(openedPages);
+  });
+
   it('omits the promo-code instruction for existing recovery links', async () => {
     const dispatch = jest.fn().mockResolvedValue('cart-token');
     const viewModel = createViewModel({}, dispatch);
