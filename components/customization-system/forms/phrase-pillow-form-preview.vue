@@ -20,9 +20,8 @@
             >
 
             <MLivePreview
-              ref="frontPreviewSmall"
+              :source="frontPreview"
               :template-fetch-url="svgPath"
-              :design-sku="frontDesign"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
               v-if="frontDesign"
@@ -38,9 +37,8 @@
             v-if="!isCustomizerPreviewBackSideFocused"
           >
             <MLivePreview
-              ref="backPreviewSmall"
+              :source="backPreview"
               :template-fetch-url="svgPath"
-              :design-sku="backDesign"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
               v-if="backDesign"
@@ -70,7 +68,6 @@
                   onBackgroundOffsetSettingsPrepared
                 "
                 v-if="frontDesign"
-                v-show="!isCustomizerPreviewBackSideFocused"
               />
             </slot>
           </MBackgroundEditor>
@@ -356,7 +353,8 @@ function useImagesProcessing (
   imageUploadCustomization: Ref<Customization | undefined>,
   imageUploadValue: Ref<FileUploadValue | undefined>,
   backendProductId: Ref<ProductValue>,
-  backgroundEditor: Ref<InstanceType<typeof MBackgroundEditor> | null>
+  backgroundEditor: Ref<InstanceType<typeof MBackgroundEditor> | null>,
+  getArtworkInputs: () => string
 ) {
   const fileProcessingRepositoryFactory =
     inject<FileProcessingRepositoryFactory>('FileProcessingRepositoryFactory');
@@ -371,7 +369,16 @@ function useImagesProcessing (
   const backPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
   const frontPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
 
+  // TODO: temporary - current TS version don't handle `value` type right in this case
+  const isPreviewUnfinished = computed<boolean>(() => {
+    return !!(backgroundEditor as any).value?.isFitting ||
+      [(frontPreview as any).value, (backPreview as any).value].some(
+        (preview) => preview?.isLoading || preview?.isLoadFailed
+      );
+  });
+
   async function getProcessedImageUploadCustomizationStateItem (): Promise<{
+    artworkInputs: string,
     customizationId: string,
     value: CustomizationOptionValue
   }> {
@@ -387,6 +394,8 @@ function useImagesProcessing (
     ) {
       throw new Error('Unable to get preview elements!');
     }
+
+    const artworkInputs = getArtworkInputs();
 
     // TODO: temporary - current TS version don't handle `value` type right in this case
     const image = await (backgroundEditor as any).value.getCroppedBackground();
@@ -435,6 +444,7 @@ function useImagesProcessing (
     result.push(imageUploadValue.value);
 
     return {
+      artworkInputs,
       customizationId: imageUploadCustomization.value.id,
       value: result
     };
@@ -443,7 +453,8 @@ function useImagesProcessing (
   return {
     backPreview,
     frontPreview,
-    getProcessedImageUploadCustomizationStateItem
+    getProcessedImageUploadCustomizationStateItem,
+    isPreviewUnfinished
   };
 }
 
@@ -587,6 +598,16 @@ export default defineComponent({
       customizationOptionValue
     );
 
+    function getArtworkInputs (): string {
+      return JSON.stringify([
+        frontDesign.value,
+        backDesign.value,
+        customTextValues.value,
+        accentColor.value,
+        (backgroundEditor as any).value?.getCropPoints()
+      ]);
+    }
+
     function switchFocusedSide (isBackSideFocused: boolean): void {
       isCustomizerPreviewBackSideFocused.value = isBackSideFocused;
     }
@@ -597,7 +618,8 @@ export default defineComponent({
         backgroundImage.relatedCustomization,
         backgroundImage.uploadedImage,
         backendProductId,
-        backgroundEditor
+        backgroundEditor,
+        getArtworkInputs
       ),
       accentColor,
       backDesign,
@@ -605,6 +627,7 @@ export default defineComponent({
       currentDesignImages,
       customTextValues,
       frontDesign,
+      getArtworkInputs,
       isCustomizerPreviewBackSideFocused,
       onBackCustomTextFieldsPrepared,
       onFrontCustomTextFieldsPrepared,

@@ -16,6 +16,7 @@ function toRawLocation (route: LocalizedRoute): RawLocation {
     path: route.path,
     name: route.name,
     hash: route.hash,
+    query: route.query,
     params
   };
 }
