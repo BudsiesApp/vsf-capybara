@@ -13,7 +13,8 @@ test('buttons are disabled when item is removing', async ({ page, cartPage, prin
   await expect(cartPage.cartItems).toHaveCount(2);
   const deleteResponse = cartPage.waitForDeleteResponse();
   await cartPage.removeCartItemWithDelay(cartPage.cartItems.first());
-  await expect(cartPage.cartItems).toHaveCount(1);
+  // The line stays until the server confirms the deletion
+  await expect(cartPage.cartItems).toHaveCount(2);
 
   for (const cartItem of await cartPage.cartItems.all()) {
     await expect(cartItem.locator('button:has-text("Remove")')).toBeDisabled();
@@ -32,4 +33,5 @@ test('buttons are disabled when item is removing', async ({ page, cartPage, prin
 
   const response = await deleteResponse;
   expect(response.ok()).toBeTruthy();
+  await expect(cartPage.cartItems).toHaveCount(1);
 });

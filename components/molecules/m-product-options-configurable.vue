@@ -71,7 +71,7 @@ export default {
     ...mapMobileObserver(),
     ...mapGetters({
       getCurrentProductOptions: 'product/getCurrentProductOptions',
-      isAddingToCart: 'cart/getIsAdding'
+      isAddingToCart: 'cart/isCartLocked'
     }),
     getActiveOption () {
       return (attribute) => get(this.configuration, `${attribute.attribute_code}.id`, attribute.id)

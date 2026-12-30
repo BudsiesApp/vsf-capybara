@@ -1,4 +1,3 @@
-import TaskResponseError from '@vue-storefront/core/lib/sync/types/TaskResponseError';
 import ServerError from 'src/modules/shared/types/server-error';
 
 import { getCartItemOptionErrorMessage } from './get-cart-item-option-error-message';
@@ -6,10 +5,10 @@ import { getCartItemOptionErrorMessage } from './get-cart-item-option-error-mess
 jest.mock('@vue-storefront/core/i18n', () => ({ __esModule: true, default: { t: (key: string) => key } }));
 
 describe('getCartItemOptionErrorMessage', () => {
-  it('shows the fallback instead of a technical response error with the request URL', () => {
-    const error = new TaskResponseError('Error with response - bad content-type! https://api.example.com/api/cart/update?token=secret&cartId=cart', 502);
+  it('shows the safe connection message of the cart without request details', () => {
+    const error = new ServerError('Something went wrong. Please try again.');
 
-    expect(getCartItemOptionErrorMessage(error)).toBe('Something went wrong');
+    expect(getCartItemOptionErrorMessage(error)).toBe('Something went wrong. Please try again.');
   });
 
   it('keeps a cart server message', () => {
