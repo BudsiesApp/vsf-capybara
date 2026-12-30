@@ -317,7 +317,7 @@ export function useCartItemRemovableOptions (
 
   onMounted(fillFromCartItem);
 
-  // Another tab or a pull can change the selections of the line. The row's own edit leaves them equal to its own.
+  // Ignore the row's own edits when reacting to external selection changes.
   watch(getSavedSelectionKey, (savedKey) => {
     if (savedKey !== getSelectionKey(customizationOptionValue.value)) {
       fillFromCartItem();
@@ -355,11 +355,11 @@ export function useCartItemRemovableOptions (
       }
     } catch (error) {
       if (getSavedSelectionKey() === savedSelectionKey) {
-        // Magento saved nothing, so the options that were removed before can still be restored
+        // The stored selections are unchanged, so previous removals can still be undone.
         selectSavedOptions();
         relatedRemovedOptionsByOptionKey.value = relatedRemovedOptions;
       } else {
-        // The pull after a lost response found the saved edit
+        // The stored selections changed; rebuild the row from the cart.
         fillFromCartItem();
       }
 
