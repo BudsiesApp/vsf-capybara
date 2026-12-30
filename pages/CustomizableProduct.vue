@@ -24,16 +24,19 @@
 </template>
 
 <script lang="ts">
-import { useRoute } from '@vue-storefront/core/application-services';
+import { useRoute, useRouter, useStore } from '@vue-storefront/core/application-services';
 import { useRequestServices } from '@vue-storefront/core/request-services';
 import {
   computed,
   defineComponent,
+  onBeforeMount,
+  onUnmounted,
   PropType,
   ref,
   toRefs,
   watch
 } from 'vue';
+import { Route } from 'vue-router';
 
 import { PRODUCT_UNSET_CURRENT } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 import { htmlDecode } from '@vue-storefront/core/filters';
@@ -52,6 +55,10 @@ import PhrasePillowFormPlaceholder from 'theme/components/customization-system/f
 enum LayoutType {
   WITH_IMAGES_GALLERY = 'with-images-gallery',
   VERTICAL = 'vertical',
+}
+
+function getPageComponent (route: Route) {
+  return route.matched[route.matched.length - 1]?.components.default;
 }
 
 export default defineComponent({
@@ -84,6 +91,8 @@ export default defineComponent({
     }
   },
   setup (props, context) {
+    const applicationRouter = useRouter();
+    const applicationStore = useStore();
     const currentRoute = useRoute();
     const requestServices = useRequestServices();
     const { existingPlushieId, sku } = toRefs(props);
@@ -125,7 +134,7 @@ export default defineComponent({
     }
 
     const showPlaceholder = computed<boolean>(() => {
-      return !isLeavePage.value && (!showForm.value || !isFormMounted.value);
+      return !showForm.value || !isFormMounted.value;
     });
 
     watch(
@@ -139,6 +148,19 @@ export default defineComponent({
         isLeavePage.value = false;
       }
     );
+
+    let unregisterDepartureHook: (() => void) | undefined;
+
+    // A leave guard also runs for a link that redirects back to this page, and the next page
+    // reads the current product before this one is destroyed.
+    onBeforeMount(() => {
+      unregisterDepartureHook = applicationRouter.afterEach((to, from) => {
+        if (getPageComponent(to) !== getPageComponent(from)) {
+          applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
+        }
+      });
+    });
+    onUnmounted(() => unregisterDepartureHook?.());
 
     const imageUrl = computed<string | undefined>(() => {
       let url = currentRoute.query['image-url'];
@@ -175,7 +197,6 @@ export default defineComponent({
     });
   },
   beforeRouteLeave (to, from, next) {
-    this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     this.isLeavePage = true;
     next();
   },

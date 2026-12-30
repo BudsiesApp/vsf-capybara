@@ -367,7 +367,8 @@ export default defineComponent({
       customizationOptionValue,
       product,
       mergeCustomizationState,
-      removeUnavailableOptionValues
+      removeUnavailableOptionValues,
+      updateCustomizationOptionValue
     );
 
     const preservationStorageKey = computed<string>(() => {

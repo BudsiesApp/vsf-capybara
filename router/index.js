@@ -1,4 +1,6 @@
 import { PageName } from 'theme/pages/page-name';
+import { buildUrlRewriteDestination } from 'src/modules/url-rewrite/helpers/build-url-rewrite-destination';
+import queryString from 'query-string';
 
 const ErrorPage = () =>
   import(/* webpackChunkName: "vsf-error" */ 'theme/pages/Error');
@@ -84,7 +86,7 @@ let routes = [
     name: 'url-rewrite',
     path: '/stub',
     beforeEnter: (to, from, next) => {
-      next(to.params.targetPath);
+      next(buildUrlRewriteDestination(to.params.targetPath, queryString.stringify(to.query)));
     }
   },
   {
