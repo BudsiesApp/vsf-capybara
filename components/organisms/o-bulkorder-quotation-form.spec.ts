@@ -47,7 +47,7 @@ describe('Get Sample Prototype', () => {
 
   function setUp ({ cartBefore = [] as any[], serverCart = [] as any[], choiceFails = false, cartToken = 'quote' } = {}) {
     const totals = deferred();
-    const pull = jest.fn();
+    const pull = jest.fn(() => true);
     const create = jest.fn();
     const choose = jest.fn();
     const notify = jest.fn();
@@ -61,9 +61,12 @@ describe('Get Sample Prototype', () => {
             create: () => create(),
             // Like the core pull: the server lines are stored first, then the totals refresh is awaited.
             async pullServerCart ({ state }) {
-              pull();
+              if (!pull()) return false;
+
               state.cartItems = serverCart;
               await totals.promise;
+
+              return true;
             }
           }
         },
@@ -84,6 +87,7 @@ describe('Get Sample Prototype', () => {
       isSubmitting: false,
       quoteId: '7',
       selectedAddons: [] as any[],
+      chosenQuote: undefined,
       sampleProduct: { sku: SAMPLE_SKU },
       validateAndGoToFirstError: async () => true,
       get3dRenderingAddonOptionValueId: () => 3,
@@ -159,6 +163,52 @@ describe('Get Sample Prototype', () => {
     expect(push).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
     expect(form.isSubmitting).toBe(false);
+  });
+
+  it('loads only the cart when the shopper tries again after a failed pull', async () => {
+    const existing = line(10);
+    const prototype = line(13);
+    const { submit, push, pull, totals, form, choose, notify } = setUp({
+      cartBefore: [existing],
+      serverCart: [existing, prototype]
+    });
+    pull.mockReturnValueOnce(false);
+    totals.resolve();
+
+    await submit();
+
+    expect(notify.mock.calls).toEqual([[{
+      ...generalError,
+      message: 'Your quote was selected, but your cart could not be loaded. Please try again.'
+    }]]);
+    expect(push).not.toHaveBeenCalled();
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(form.isSubmitting).toBe(false);
+
+    await submit();
+
+    expect(choose.mock.calls).toEqual([[{ quoteId: 7, include3dRendering: false }]]);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0][0].cartItem).toBe(prototype);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['another quote', { quoteId: '8' }, { quoteId: 8, include3dRendering: false }],
+    ['another add-on', { selectedAddons: [{ addonOptionValueId: 3 }] }, { quoteId: 7, include3dRendering: true }]
+  ])('sends %s chosen after a failed pull', async (_, change, payload) => {
+    const { submit, push, pull, totals, form, choose } = setUp({ serverCart: [line(13), line(14)] });
+    pull.mockReturnValueOnce(false);
+    totals.resolve();
+
+    await submit();
+    Object.assign(form, change);
+    await submit();
+
+    expect(choose.mock.calls).toEqual([[{ quoteId: 7, include3dRendering: false }], [payload]]);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledTimes(1);
   });
 
   it('stays silent when the pulled cart has no new prototype line', async () => {
