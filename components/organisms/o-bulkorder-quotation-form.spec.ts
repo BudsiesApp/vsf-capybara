@@ -34,67 +34,81 @@ function line (serverItemId: number, sku = SAMPLE_SKU) {
     sku,
     qty: 1,
     server_item_id: serverItemId,
+    server_cart_id: 'quote',
     extension_attributes: { budsies_quote_item_totals: { ...totalsDto, item: serverItemId } }
   };
 }
 
 describe('Get Sample Prototype', () => {
+  const { methods } = (OBulkorderQuotationForm as any).options;
+  const generalError = { type: 'danger', message: 'Something went wrong. Please try again.', action1: { label: 'OK' } };
   const onAdd = jest.fn();
   cartHooks.afterAddToCart(onAdd);
 
-  function setUp ({ cartBefore = [] as any[], serverCart = [] as any[], choiceFails = false } = {}) {
+  function setUp ({ cartBefore = [] as any[], serverCart = [] as any[], choiceFails = false, cartToken = 'quote' } = {}) {
     const totals = deferred();
-    const syncOptions: any[] = [];
+    const pull = jest.fn(() => true);
+    const create = jest.fn();
+    const choose = jest.fn();
+    const notify = jest.fn();
     const store: Store<any> = new Vuex.Store({
       modules: {
         cart: {
           namespaced: true,
           state: { cartItems: cartBefore },
-          getters: { getCartItems: state => state.cartItems },
+          getters: { getCartItems: state => state.cartItems, getCartToken: () => cartToken },
           actions: {
-            create: () => undefined,
-            // Like the core merge: the server lines are imported first, then the totals refresh is awaited.
-            async sync ({ state }, options) {
-              syncOptions.push(options);
+            create: () => create(),
+            // Like the core pull: the server lines are stored first, then the totals refresh is awaited.
+            async pullServerCart ({ state }) {
+              if (!pull()) return false;
+
               state.cartItems = serverCart;
               await totals.promise;
+
+              return true;
             }
           }
         },
         budsies: {
           namespaced: true,
           actions: {
-            chooseBulkOrderQuote: async () => {
+            chooseBulkOrderQuote: async (_, payload) => {
+              choose(payload);
               if (choiceFails) throw new Error('Error while choosing bulk order quote');
             }
           }
-        }
+        },
+        notification: { namespaced: true, actions: { spawnNotification: (_, notification) => notify(notification) } }
       }
     });
     const push = jest.fn();
     const form = {
       isSubmitting: false,
       quoteId: '7',
-      selectedAddons: [],
+      selectedAddons: [] as any[],
+      chosenQuote: undefined,
       sampleProduct: { sku: SAMPLE_SKU },
       validateAndGoToFirstError: async () => true,
-      get3dRenderingAddonOptionValueId: () => undefined,
+      get3dRenderingAddonOptionValueId: () => 3,
+      showError: methods.showError,
+      $t: (text: string) => text,
       $store: store,
       $router: { push }
     };
-    const submit = () => (OBulkorderQuotationForm as any).options.methods.submitQuote.call(form);
+    const submit = () => methods.submitQuote.call(form);
 
-    return { submit, push, syncOptions, totals, form };
+    return { submit, push, pull, totals, form, create, choose, notify };
   }
 
   beforeEach(() => onAdd.mockClear());
 
-  it('opens the cart after the sync, as before, and reports the new prototype line once before routing', async () => {
+  it('opens the cart after the pull and reports the new prototype line once before routing', async () => {
     const existing = line(10);
     const unrelated = line(11, 'otherProduct_bundle');
     const restoredSameSku = line(12);
     const prototype = line(13);
-    const { submit, push, syncOptions, totals } = setUp({
+    const { submit, push, pull, totals } = setUp({
       cartBefore: [existing],
       serverCart: [existing, unrelated, restoredSameSku, prototype]
     });
@@ -102,7 +116,7 @@ describe('Get Sample Prototype', () => {
     const submitted = submit();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(syncOptions).toEqual([{ forceSync: true }]);
+    expect(pull).toHaveBeenCalledTimes(1);
     expect(push).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
 
@@ -113,28 +127,91 @@ describe('Get Sample Prototype', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
     expect(onAdd.mock.invocationCallOrder[0]).toBeLessThan(push.mock.invocationCallOrder[0]);
 
-    const { cartItem, diffLog, source } = onAdd.mock.calls[0][0];
+    const { cartItem, savedItem } = onAdd.mock.calls[0][0];
     expect(cartItem).toBe(prototype);
-    expect(source).toBeUndefined();
-    expect(diffLog.serverResponses).toEqual([{
-      status: 200,
+    expect(savedItem).toEqual({
+      item_id: 13,
+      quote_id: 'quote',
       sku: SAMPLE_SKU,
-      result: { item_id: 13, qty: 1, extension_attributes: { budsies_quote_item_totals: prototype.extension_attributes.budsies_quote_item_totals } }
-    }]);
+      qty: 1,
+      extension_attributes: { budsies_quote_item_totals: prototype.extension_attributes.budsies_quote_item_totals }
+    });
   });
 
-  it('stays silent when the choice fails', async () => {
-    const { submit, push, syncOptions, form } = setUp({ choiceFails: true });
+  it.each([
+    ['rejects', () => Promise.reject(new Error('Network error')), 'quote'],
+    ['resolves without a cart', () => Promise.resolve({ resultCode: 500 }), '']
+  ])('shows an error and does not choose the quote when the cart creation %s', async (_, createCart, cartToken) => {
+    const { submit, push, form, create, choose, notify } = setUp({ cartToken });
+    create.mockImplementation(createCart);
 
-    await expect(submit()).rejects.toThrow('Error while choosing bulk order quote');
+    await submit();
 
-    expect(syncOptions).toEqual([]);
+    expect(choose).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(notify.mock.calls).toEqual([[generalError]]);
+    expect(form.isSubmitting).toBe(false);
+  });
+
+  it('shows an error when the choice fails', async () => {
+    const { submit, push, pull, form, notify } = setUp({ choiceFails: true });
+
+    await submit();
+
+    expect(notify.mock.calls).toEqual([[generalError]]);
+    expect(pull).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(onAdd).not.toHaveBeenCalled();
     expect(form.isSubmitting).toBe(false);
   });
 
-  it('stays silent when the synchronized cart has no new prototype line', async () => {
+  it('loads only the cart when the shopper tries again after a failed pull', async () => {
+    const existing = line(10);
+    const prototype = line(13);
+    const { submit, push, pull, totals, form, choose, notify } = setUp({
+      cartBefore: [existing],
+      serverCart: [existing, prototype]
+    });
+    pull.mockReturnValueOnce(false);
+    totals.resolve();
+
+    await submit();
+
+    expect(notify.mock.calls).toEqual([[{
+      ...generalError,
+      message: 'Your quote was selected, but your cart could not be loaded. Please try again.'
+    }]]);
+    expect(push).not.toHaveBeenCalled();
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(form.isSubmitting).toBe(false);
+
+    await submit();
+
+    expect(choose.mock.calls).toEqual([[{ quoteId: 7, include3dRendering: false }]]);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(onAdd.mock.calls[0][0].cartItem).toBe(prototype);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['another quote', { quoteId: '8' }, { quoteId: 8, include3dRendering: false }],
+    ['another add-on', { selectedAddons: [{ addonOptionValueId: 3 }] }, { quoteId: 7, include3dRendering: true }]
+  ])('sends %s chosen after a failed pull', async (_, change, payload) => {
+    const { submit, push, pull, totals, form, choose } = setUp({ serverCart: [line(13), line(14)] });
+    pull.mockReturnValueOnce(false);
+    totals.resolve();
+
+    await submit();
+    Object.assign(form, change);
+    await submit();
+
+    expect(choose.mock.calls).toEqual([[{ quoteId: 7, include3dRendering: false }], [payload]]);
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays silent when the pulled cart has no new prototype line', async () => {
     const existing = line(10);
     const { submit, push, totals } = setUp({ cartBefore: [existing], serverCart: [existing, line(14, 'otherProduct_bundle')] });
     totals.resolve();

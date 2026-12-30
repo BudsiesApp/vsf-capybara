@@ -11,7 +11,7 @@ jest.mock('@storefront-ui/vue', () => ({
 jest.mock('@vue-storefront/core/lib/multistore', () => ({ localizedRoute: jest.fn() }));
 jest.mock('@vue-storefront/core/lib/modules', () => ({ registerModule: jest.fn() }));
 jest.mock('src/modules/payment-braintree', () => ({ Braintree: {} }));
-jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_SYNCING: 'cart/IS_CART_SYNCING' }));
+jest.mock('@vue-storefront/core/modules/cart', () => ({ IS_CART_UPDATING: 'cart/IS_CART_UPDATING' }));
 jest.mock('theme/components/atoms/a-promo-code.vue', () => ({ render: h => h('div') }));
 jest.mock('theme/components/molecules/m-price-summary.vue', () => ({ render: h => h('div') }));
 jest.mock('theme/components/checkout/express-checkout-buttons.vue', () => ({ render: h => h('div') }));
@@ -19,14 +19,14 @@ jest.mock('theme/components/checkout/express-checkout-buttons.vue', () => ({ ren
 Vue.use(Vuex);
 
 describe('DetailedCart OrderSummary totals loader', () => {
-  function mountSummary (state: { isCartSyncing?: boolean, isTotalsSettling?: boolean, hasTotals?: boolean }) {
+  function mountSummary (state: { isCartUpdating?: boolean, isTotalsSettling?: boolean, hasTotals?: boolean }) {
     const store = new Vuex.Store({
       modules: {
         cart: {
           namespaced: true,
-          state: { isCartSyncing: false, isTotalsSettling: false, hasTotals: false, ...state },
+          state: { isCartUpdating: false, isTotalsSettling: false, hasTotals: false, ...state },
           getters: {
-            IS_CART_SYNCING: s => s.isCartSyncing,
+            IS_CART_UPDATING: s => s.isCartUpdating,
             isTotalsSettling: s => s.isTotalsSettling,
             getPaymentTotals: s => s.hasTotals ? { base_grand_total: 70 } : null
           }
@@ -39,12 +39,12 @@ describe('DetailedCart OrderSummary totals loader', () => {
 
   const isLoaderActive = (wrapper) => wrapper.find('.sf-loader').exists() && wrapper.find('.sf-loader').vm.loading;
 
-  it('keeps the loader from cart synchronization into a refresh without totals, then releases it', async () => {
-    const { store, wrapper } = mountSummary({ isCartSyncing: true, isTotalsSettling: false });
+  it('keeps the loader from a cart update into a refresh without totals, then releases it', async () => {
+    const { store, wrapper } = mountSummary({ isCartUpdating: true, isTotalsSettling: false });
     expect(isLoaderActive(wrapper)).toBe(true);
 
     store.state.cart.isTotalsSettling = true;
-    store.state.cart.isCartSyncing = false;
+    store.state.cart.isCartUpdating = false;
     await wrapper.vm.$nextTick();
     expect(isLoaderActive(wrapper)).toBe(true);
 
@@ -68,8 +68,8 @@ describe('DetailedCart OrderSummary totals loader', () => {
     expect(wrapper.find('.sf-loader').exists()).toBe(false);
   });
 
-  it('shows the loader for a cart synchronization while totals are usable', () => {
-    const { wrapper } = mountSummary({ isCartSyncing: true, hasTotals: true });
+  it('shows the loader for a cart update while totals are usable', () => {
+    const { wrapper } = mountSummary({ isCartUpdating: true, hasTotals: true });
     expect(isLoaderActive(wrapper)).toBe(true);
   });
 });

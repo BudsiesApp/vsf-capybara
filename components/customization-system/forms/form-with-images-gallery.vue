@@ -455,7 +455,7 @@ export default defineComponent({
       }
     });
 
-    const { addToCartHandler, isSubmitting: isSubmittingAddToCart } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting: isSubmittingAddToCart } = useAddToCart(
       product,
       quantity,
       customizationState,
@@ -523,7 +523,7 @@ export default defineComponent({
       } catch (error) {
         applicationStore.dispatch('notification/spawnNotification', {
           type: 'danger',
-          message: 'Error: ' + error,
+          message: (error as Error).message,
           action1: { label: i18n.t('OK') }
         });
       }
@@ -549,7 +549,7 @@ export default defineComponent({
     );
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isSomeEntityBusy.value || isDisabled.value;
+      return isSomeEntityBusy.value || isDisabled.value || isCartLocked.value;
     });
 
     const submitButtonText = computed<string>(() => {

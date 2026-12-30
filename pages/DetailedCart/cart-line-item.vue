@@ -2,6 +2,7 @@
   <div
     ref="cartItem"
     class="cart-line-item"
+    :class="{ '-removing': isRemoving }"
     tabindex="-1"
   >
     <div class="_product-grid">
@@ -67,7 +68,7 @@
               :product-options="productOptions"
               :removable-options="removableOptions"
               :removed-options="removedOptions"
-              :is-options-manage-disabled="isCartSyncing"
+              :is-options-manage-disabled="isCartLocked || isSubmittingOptions"
               @remove-option="removeOption"
               @restore-option="restoreOption"
             />
@@ -87,8 +88,8 @@
           <div class="_item-actions">
             <a-custom-product-quantity
               v-if="showQuantitySelector"
-              :value="product.qty"
-              :disabled="isCartSyncing"
+              :value="displayQuantity"
+              :disabled="isCartUpdating"
               @input="changeProductQuantity"
             />
 
@@ -99,7 +100,7 @@
             <SfButton
               v-if="showEditButton"
               class="-small _action-button"
-              :disabled="isCartSyncing"
+              :disabled="isCartLocked"
               @click="editHandler"
             >
               {{ $t('Edit') }}
@@ -107,7 +108,7 @@
 
             <SfButton
               class="-small color-secondary _action-button"
-              :aria-disabled="isCartSyncing.toString()"
+              :aria-disabled="isCartLocked.toString()"
               @click="removeHandler"
             >
               {{ $t('Remove') }}
@@ -121,16 +122,14 @@
 
 <script lang="ts">
 import { useI18n, useRouter, useStore } from '@vue-storefront/core/application-services';
-import debounce from 'lodash-es/debounce';
-import { computed, defineComponent, inject, onBeforeUnmount, onMounted, PropType, Ref, ref, toRef } from 'vue';
+import { computed, defineComponent, inject, PropType, Ref, ref, toRef } from 'vue';
 import {
   SfImage,
   SfPrice,
   SfButton
 } from '@storefront-ui/vue';
 import { getThumbnailForProduct } from '@vue-storefront/core/modules/cart/helpers';
-import { CART_ITEM_LOCALIZED_PRICE_DICTIONARY, IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
-import { CART_UPD_ITEM } from '@vue-storefront/core/modules/cart/store/mutation-types';
+import { IS_CART_UPDATING } from '@vue-storefront/core/modules/cart';
 import getCartItemKey from '@vue-storefront/core/modules/cart/helpers/get-cart-item-key.function';
 import { GET_ACTIVE_CURRENCY } from 'src/modules/currency';
 import {
@@ -153,8 +152,6 @@ import MGiftCardDetails from 'theme/components/molecules/m-gift-card-details.vue
 import { getCartItemGiftCardDetails } from 'src/modules/gift-card/helpers/gift-card-details';
 import { getCartItemOptions } from 'theme/helpers/get-cart-item-options.function';
 import { getCartItemTitle } from 'theme/helpers/get-cart-item-title.function';
-
-const CHANGE_QUANTITY_DEBOUNCE_TIME = 1000;
 
 const pillowSampleProductSku = 'pillowBulkSample_bundle';
 const keychainSampleProductSku = 'keychainBulkSample_bundle';
@@ -191,6 +188,10 @@ export default defineComponent({
     product: {
       type: Object as PropType<CartItem>,
       required: true
+    },
+    isRemoving: {
+      type: Boolean,
+      default: false
     }
   },
   setup (props, context) {
@@ -199,21 +200,24 @@ export default defineComponent({
     const applicationI18n = useI18n();
     const imageHandlerService = inject<ImageHandlerService>('ImageHandlerService');
 
-    let syncQuantityDebounced: ReturnType<typeof debounce> | undefined;
-
-    const isCartSyncing = computed<boolean>(() => applicationStore.getters[IS_CART_SYNCING]);
+    const isCartUpdating = computed<boolean>(() => applicationStore.getters[IS_CART_UPDATING]);
+    // Also blocked while a new quantity waits to be sent
+    const isCartLocked = computed<boolean>(() => applicationStore.getters['cart/isCartLocked']);
 
     const cartItemKey = computed<string>(() => getCartItemKey(props.product));
     const cartItem: Ref<HTMLElement | null> = ref(null);
 
     const title = computed<string>(() => getCartItemTitle(props.product));
 
-    const cartItemPrice = computed(() =>
-      applicationStore.getters[CART_ITEM_LOCALIZED_PRICE_DICTIONARY][cartItemKey.value]
+    const displayQuantity = computed<number>(
+      () => applicationStore.getters['cart/getDisplayQuantity'](props.product)
+    );
+
+    const cartItemPrice = computed(
+      () => applicationStore.getters['cart/getLocalizedDisplayPrice'](props.product)
     );
 
     const productCustomizations = computed(() => props.product.customizations || []);
-    const productQty = computed(() => props.product.qty);
     const showPrices = ref(true);
     const showCouponOfferSection = ref(false);
 
@@ -230,7 +234,7 @@ export default defineComponent({
       productCustomizations,
       cartItemRemovableOptions.initialCustomizationState,
       cartItemPrice,
-      productQty,
+      displayQuantity,
       showPrices,
       ref(true)
     );
@@ -290,33 +294,21 @@ export default defineComponent({
         : `${selectionsCount.value} ${applicationI18n.t('selections')}`;
     });
 
-    function syncQuantity (): Promise<any> {
-      return applicationStore.dispatch('cart/sync', { forceClientState: true });
-    }
-
-    async function changeProductQuantity (qty: number): Promise<void> {
-      if (!qty || Number.isNaN(qty) || qty < 1) {
+    function changeProductQuantity (qty: number): void {
+      if (isCartUpdating.value || !qty || Number.isNaN(qty) || qty < 1) {
         return;
       }
 
-      applicationStore.commit(`cart/${CART_UPD_ITEM}`, { product: props.product, qty });
-
-      if (applicationStore.getters['cart/isCartSyncEnabled']) {
-        syncQuantityDebounced?.();
-      }
+      applicationStore.dispatch('cart/updateQuantity', { product: props.product, qty });
     }
 
-    async function removeHandler (): Promise<void> {
-      if (isCartSyncing.value) {
+    function removeHandler (): void {
+      if (isCartLocked.value) {
         return;
       }
 
-      context.emit('removing', cartItemKey.value);
-
-      const removeItemPromise = applicationStore.dispatch('cart/removeItem', { product: props.product });
-
-      context.emit('removed');
-      await removeItemPromise;
+      // The page removes the line, because this row is destroyed with it
+      context.emit('remove', props.product);
     }
 
     function getItemKey (): string {
@@ -355,23 +347,18 @@ export default defineComponent({
       }
     }
 
-    onMounted(() => {
-      syncQuantityDebounced = debounce(syncQuantity, CHANGE_QUANTITY_DEBOUNCE_TIME);
-    });
-
-    onBeforeUnmount(() => {
-      syncQuantityDebounced?.cancel();
-    });
-
     return {
       ...cartItemRemovableOptions,
       cartItemPrice,
       cartItem,
       customizationGroups,
+      displayQuantity,
       formattedPrice,
       giftCardDetails,
       hasCustomizableProperties,
-      isCartSyncing,
+      isCartLocked,
+      isCartUpdating,
+      isSubmittingOptions: cartItemRemovableOptions.isSubmitting,
       plushieName,
       productOptions,
       selectionsCount,
@@ -400,6 +387,11 @@ export default defineComponent({
 
   padding: var(--spacer-sm);
   border: 1.5px solid #D2D2D2;
+
+  // On the content, so that the row still fades out when it leaves
+  &.-removing ._product-grid {
+    opacity: 0.5;
+  }
 
   ._product-grid {
     display: grid;

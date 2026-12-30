@@ -297,7 +297,6 @@ import {
 } from '@vue-storefront/core/additional-content';
 import { CartItemConfiguration, getCustomizationSystemThumbnail } from 'src/modules/customization-system';
 import {
-  IS_CART_SYNCING,
   IS_COUPON_PROCESSING,
   IS_TOTALS_SYNCING,
   IS_PAYMENT_METHODS_SYNCING,
@@ -450,7 +449,7 @@ export default {
         this.isCheckoutInProgress ||
         this.isGiftCardProcessing ||
         !this.paymentDetails.paymentMethod ||
-        this.$store.getters[IS_CART_SYNCING] ||
+        this.$store.getters['cart/isCartLocked'] ||
         this.$store.getters[IS_COUPON_PROCESSING] ||
         this.$store.getters[IS_TOTALS_SYNCING] ||
         this.$store.getters[IS_PAYMENT_METHODS_SYNCING];

@@ -88,7 +88,7 @@ export default {
   computed: {
     ...mapMobileObserver(),
     ...mapGetters({
-      isAddingToCart: 'cart/getIsAdding'
+      isAddingToCart: 'cart/isCartLocked'
     }),
     getError () {
       return optionId => {

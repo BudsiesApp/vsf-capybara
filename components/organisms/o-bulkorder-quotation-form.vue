@@ -204,6 +204,12 @@ import MFormErrors from 'theme/components/molecules/m-form-errors.vue';
 import AddonOption from '../interfaces/addon-option.interface';
 import SelectedAddon from '../interfaces/selected-addon.interface';
 
+interface ChosenQuote {
+  quoteId: number,
+  include3dRendering: boolean,
+  lineIdsBeforeChoice: ReturnType<typeof getServerLineIds>
+}
+
 function getAllFormRefs (): FormRefs {
   return {};
 }
@@ -235,7 +241,9 @@ export default Vue.extend({
       quoteId: undefined as string | undefined,
       selectedAddons: [] as SelectedAddon[],
       isDataLoaded: false,
-      isSubmitting: false
+      isSubmitting: false,
+      // The choice that Magento accepted while its cart is not loaded yet
+      chosenQuote: undefined as ChosenQuote | undefined
     }
   },
   components: {
@@ -489,33 +497,57 @@ export default Vue.extend({
 
       this.isSubmitting = true;
 
-      await this.$store.dispatch('cart/create', {
-        ignoreClientItemsCount: true
-      });
-
+      const quoteId = Number.parseInt(this.quoteId, 10);
       const include3dRendering = !!this.selectedAddons.find(
         (selectedAddon) => selectedAddon.addonOptionValueId === this.get3dRenderingAddonOptionValueId()
       );
 
-      const lineIdsBeforeChoice = getServerLineIds(this.$store.getters['cart/getCartItems']);
-
       try {
-        await this.$store.dispatch(
-          'budsies/chooseBulkOrderQuote',
-          {
-            quoteId: Number.parseInt(this.quoteId, 10),
-            include3dRendering
-          }
+        await this.$store.dispatch('cart/create', {
+          ignoreClientItemsCount: true
+        });
+
+        if (!this.$store.getters['cart/getCartToken']) {
+          throw new Error('The cart was not created');
+        }
+
+        // Magento adds another prototype for every choice, so a retry only loads the cart
+        if (this.chosenQuote?.quoteId !== quoteId || this.chosenQuote.include3dRendering !== include3dRendering) {
+          const lineIdsBeforeChoice = getServerLineIds(this.$store.getters['cart/getCartItems']);
+
+          await this.$store.dispatch('budsies/chooseBulkOrderQuote', { quoteId, include3dRendering });
+
+          this.chosenQuote = { quoteId, include3dRendering, lineIdsBeforeChoice };
+        }
+
+        const isCartLoaded = await this.$store.dispatch('cart/pullServerCart');
+
+        if (!isCartLoaded) {
+          this.showError(this.$t('Your quote was selected, but your cart could not be loaded. Please try again.'));
+          return;
+        }
+
+        reportQuotePrototypeAdd(
+          this.chosenQuote.lineIdsBeforeChoice,
+          this.$store.getters['cart/getCartItems'],
+          this.sampleProduct.sku
         );
-
-        await this.$store.dispatch('cart/sync', { forceSync: true });
-
-        reportQuotePrototypeAdd(lineIdsBeforeChoice, this.$store.getters['cart/getCartItems'], this.sampleProduct.sku);
+        this.chosenQuote = undefined;
 
         this.$router.push({ name: 'detailed-cart' });
+      } catch (error) {
+        Logger.error(error, 'bulkorder-quotation')();
+        this.showError(this.$t('Something went wrong. Please try again.'));
       } finally {
         this.isSubmitting = false;
       }
+    },
+    showError (message: TranslateResult): void {
+      this.$store.dispatch('notification/spawnNotification', {
+        type: 'danger',
+        message,
+        action1: { label: this.$t('OK') }
+      });
     }
   }
 })
