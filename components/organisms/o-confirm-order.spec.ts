@@ -143,7 +143,8 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
         isTotalsSyncing: false,
         isPaymentMethodsSyncing: false,
         isShippingMethodsSyncing: false,
-        isShippingMethodsSyncingError: false
+        isShippingMethodsSyncingError: false,
+        isTotalsSettling: false
       },
       checkout: {
         shippingDetails: {
@@ -164,6 +165,7 @@ function createStore ({ paymentMethod = 'checkmo', cartItems = [physicalItem] } 
     },
     getters: {
       'cart/getCartItems': (state) => state.cart.cartItems,
+      'cart/isTotalsSettling': (state) => state.cart.isTotalsSettling,
       'cart/getPaymentTotals': (state) => state.cart.paymentTotals,
       'cart/isVirtualCart': (state) => state.cart.cartItems.every((item) => item.extension_attributes.is_virtual_item),
       'cart/isCouponProcessing': (state) => state.cart.isCouponProcessing,
@@ -325,6 +327,17 @@ describe('OConfirmOrder', () => {
 
     expect(findPlaceOrderButton(wrapper).attributes('disabled')).toBeDefined();
     expect(wrapper.text()).toContain(unavailableShippingMessage);
+  });
+
+  it('does not let a payment method be chosen during a totals refresh', async () => {
+    const store = createStore();
+    const wrapper = mountConfirmOrder(store);
+    await Vue.nextTick();
+    expect((wrapper.vm as any).isPaymentMethodSelectorDisabled).toBe(false);
+
+    store.state.cart.isTotalsSettling = true;
+
+    expect((wrapper.vm as any).isPaymentMethodSelectorDisabled).toBe(true);
   });
 
   it('opens the shipping step from the notice', async () => {

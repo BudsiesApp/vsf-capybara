@@ -6,6 +6,7 @@
     <a
       class="sr-only"
       href="#main-content"
+      @click.exact.prevent="skipToContent"
     >
       {{ $t('Skip to Content') }}
     </a>
@@ -143,6 +144,11 @@ export default {
     ...mapActions('ui', {
       openModal: 'openModal'
     }),
+    // Following the link would add a history entry, and checkout goes back through its steps one entry at a time.
+    skipToContent () {
+      this.$refs.main.focus({ preventScroll: true });
+      this.$refs.main.scrollIntoView();
+    },
     onOrderConfirmation (payload) {
       this.openModal({ name: ModalList.OrderConfirmation, payload });
     }

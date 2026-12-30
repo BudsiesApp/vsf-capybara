@@ -27,6 +27,7 @@
         :get-field-anchor-name="getFieldAnchorName"
         @country-changed="onChangeCountry"
         @zip-code-blur="onZipCodeBlur"
+        @address-autocompleted="changeCountry"
       />
     </div>
     <SfHeading
@@ -97,6 +98,14 @@
       >
         {{ $t('No shipping methods are available for this address.') }}
       </p>
+      <p
+        v-if="saveError"
+        class="shipping__save-error"
+        role="alert"
+        aria-atomic="true"
+      >
+        {{ saveError }}
+      </p>
       <div class="form__action">
         <SfButton
           ref="submitStepButton"
@@ -138,7 +147,6 @@ import {
 import { ValidationObserver } from 'vee-validate';
 
 import EventBus from '@vue-storefront/core/compatibility/plugins/event-bus'
-import { Logger } from '@vue-storefront/core/lib/logger';
 import {
   IS_SHIPPING_METHODS_SYNCING,
   IS_SHIPPING_METHODS_SYNCING_ERROR
@@ -156,6 +164,7 @@ import { GET_ACTIVE_CURRENCY, GET_CURRENCY_EXCHANGE_RATE } from 'src/modules/cur
 import { PERSISTED_CUSTOMER_FIRST_NAME, PERSISTED_CUSTOMER_LAST_NAME, PERSISTED_CUSTOMER_PHONE_NUMBER, PERSISTED_CUSTOMER_SHIPPING_COUNTRY, PERSISTED_CUSTOMER_VAT_ID, SET_PERSISTED_CUSTOMER_FIRST_NAME, SET_PERSISTED_CUSTOMER_LAST_NAME, SET_PERSISTED_CUSTOMER_PHONE_NUMBER, SET_PERSISTED_CUSTOMER_SHIPPING_COUNTRY, SET_PERSISTED_CUSTOMER_VAT_ID } from 'src/modules/persisted-customer-data';
 import { PriceHelper } from 'src/modules/shared';
 import { useAddressValidation } from 'src/modules/address';
+import { useCheckoutAddressSave } from 'theme/helpers/use-checkout-address-save';
 import { useFormValidation, getFieldAnchorName } from 'theme/helpers/use-form-validation';
 import OBaseAddressForm from './o-base-address-form.vue';
 
@@ -178,7 +187,8 @@ export default defineComponent({
     const validationObserver = ref(null);
     const baseAddressForm = ref(null);
 
-    const { validateAddress, isValidating: isValidatingAddress, completeValidation: completeAddressValidation } = useAddressValidation();
+    const { validateAddress, isValidating: isValidatingAddress, completeValidation: completeAddressValidation } = useAddressValidation({ reuseLastResult: true });
+    const { saveError, saveAddress } = useCheckoutAddressSave();
 
     const { validateAndGoToFirstError } = useFormValidation(
       validationObserver,
@@ -192,6 +202,8 @@ export default defineComponent({
       validateAddress,
       isValidatingAddress,
       completeAddressValidation,
+      saveError,
+      saveAddress,
       validateAndGoToFirstError,
       getFieldAnchorName,
       validationObserver,
@@ -286,6 +298,12 @@ export default defineComponent({
       this.changeCountry();
     },
     onZipCodeBlur () {
+      // Chrome also reports a blur when it removes the focused field. Closing the step must not store the address,
+      // which can be the one of a signed-out customer.
+      if (this.$route.hash !== '#shipping') {
+        return;
+      }
+
       this.changeCountry();
     },
     changeCountry () {
@@ -318,12 +336,11 @@ export default defineComponent({
         return method.method_code === shippingMethod && method.carrier_code === shippingCarrier;
       });
     },
-    canAdvanceWithShippingMethod (selectedShippingMethod, submittedAddress) {
+    isSubmittedAddressCurrent (submittedAddress) {
       return !this.hasLeftShippingStep &&
         this.isDisplayedAddress(submittedAddress) &&
         !this.isShippingMethodsSyncing &&
-        !this.isShippingMethodsSyncingError &&
-        this.isSelectedShippingMethodAvailable(selectedShippingMethod);
+        !this.isShippingMethodsSyncingError;
     },
     async saveDataToCheckout () {
       if (this.isSavingShippingDetails) {
@@ -331,6 +348,7 @@ export default defineComponent({
       }
 
       this.isSavingShippingDetails = true;
+      this.saveError = '';
 
       try {
         const isFormValid = await this.validateAndGoToFirstError();
@@ -390,13 +408,28 @@ export default defineComponent({
         this.isShippingAddressLocked = true;
         this.updateCheckoutShippingAddress();
 
-        try {
-          await this.$store.dispatch('cart/syncTotals', { forceServerSync: true });
-        } catch (error) {
-          Logger.error(error, 'checkout')();
+        const save = await this.saveAddress({
+          isStepLeft: () => this.hasLeftShippingStep,
+          allowLookup: true
+        });
+
+        // A failed lookup has its own message.
+        if (!save || !this.isSubmittedAddressCurrent(submittedAddress)) {
+          return;
         }
 
-        if (!this.canAdvanceWithShippingMethod(selectedShippingMethod, submittedAddress)) {
+        if (save.result !== 'saved') {
+          this.saveError = save.errorMessage;
+          return;
+        }
+
+        if (!this.isSelectedShippingMethodAvailable(selectedShippingMethod)) {
+          return;
+        }
+
+        // The cart can change in another tab while the lookup or the save runs.
+        if (this.$store.getters['cart/isShippingMethodsLookupOutdated']) {
+          this.changeCountry();
           return;
         }
 
@@ -451,6 +484,13 @@ export default defineComponent({
     this.$refs.heading.$el.focus();
     this.fillLastUsedCustomerData();
     EventBus.$on('user-after-loggedin', this.fillLastUsedCustomerData);
+
+    // By the next tick the form holds the address it displays, so the lookup is checked against that one.
+    this.$nextTick(() => {
+      if (!this.hasLeftShippingStep) {
+        this.changeCountry();
+      }
+    });
   },
   beforeDestroy () {
     this.hasLeftShippingStep = true;
@@ -543,6 +583,12 @@ export default defineComponent({
       width: 2rem;
       height: 2rem;
     }
+  }
+
+  &__save-error {
+    flex: 0 0 100%;
+    margin: var(--spacer-base) 0 0;
+    color: var(--c-danger-variant);
   }
 
   &__feedback {
