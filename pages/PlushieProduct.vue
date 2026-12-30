@@ -10,7 +10,7 @@
     />
 
     <creation-wizard-form
-      v-if="!isLeavePage"
+      v-if="!leftRoute"
       :can-use-persisted-customization-state="canUsePersistedCustomizationState"
       :existing-cart-item="existingCartItem"
       :plushie-type="plushieType"
@@ -22,16 +22,20 @@
 </template>
 
 <script lang="ts">
-import { useStore } from '@vue-storefront/core/application-services';
+import { useRouter, useStore } from '@vue-storefront/core/application-services';
 import { useRequestServices } from '@vue-storefront/core/request-services';
 import {
   computed,
   defineComponent,
+  onBeforeUnmount,
+  onMounted,
   PropType,
   ref,
+  shallowRef,
   toRefs,
   watch
 } from 'vue';
+import { Route } from 'vue-router';
 import { SfHeading } from '@storefront-ui/vue';
 
 import { htmlDecode } from '@vue-storefront/core/filters';
@@ -78,6 +82,7 @@ export default defineComponent({
   setup (props, context) {
     const applicationStore = useStore();
     const requestServices = useRequestServices();
+    const router = useRouter();
     const { existingPlushieId, plushieType } = toRefs(props);
 
     const currentProduct = computed<Product | undefined>(
@@ -153,18 +158,33 @@ export default defineComponent({
     );
 
     const canUsePersistedCustomizationState = ref<boolean>(false);
-    const isLeavePage = ref(false);
+    const leftRoute = shallowRef<Route>();
 
     // the page is reused when navigating between the Forevers and golf head cover wizards
     watch(plushieType, () => {
-      isLeavePage.value = false;
+      leftRoute.value = undefined;
     });
+
+    // going back here before the next page loads cancels the navigation without any router hook
+    function onHistoryNavigation (): void {
+      const route = leftRoute.value;
+
+      if (router.currentRoute !== route || window.location.pathname !== route?.path) {
+        return;
+      }
+
+      canUsePersistedCustomizationState.value = true;
+      leftRoute.value = undefined;
+    }
+
+    onMounted(() => window.addEventListener('popstate', onHistoryNavigation));
+    onBeforeUnmount(() => window.removeEventListener('popstate', onHistoryNavigation));
 
     return {
       ...useExistingCartItem(existingPlushieId),
       canUsePersistedCustomizationState,
       currentProduct,
-      isLeavePage,
+      leftRoute,
       mainTitleText,
       onStoryRendered,
       productTypeButtonsList,
@@ -175,7 +195,7 @@ export default defineComponent({
   beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     // the wizard is removed before the next page loads, so its pending work can't restore the product
-    this.isLeavePage = true;
+    this.leftRoute = from;
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
     next();
   },
