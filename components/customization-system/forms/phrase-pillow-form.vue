@@ -297,7 +297,8 @@ export default defineComponent({
       customizationOptionValue,
       product,
       mergeCustomizationState,
-      removeUnavailableOptionValues
+      removeUnavailableOptionValues,
+      updateCustomizationOptionValue
     );
 
     const { removePreservedState, restorationSettled } =
@@ -347,34 +348,62 @@ export default defineComponent({
 
     const { isUnmounted } = useComponentUnmountedChecker();
 
+    const isAddingToCart = ref<boolean>(false);
+
+    function showNotification (type: 'info' | 'danger', message: string): void {
+      applicationStore.dispatch('notification/spawnNotification', {
+        type,
+        message,
+        action1: { label: i18n.t('OK') }
+      });
+    }
+
     async function onFormSubmit (): Promise<void> {
-      if (isSubmitButtonDisabled.value || !validationObserver.value) {
+      if (isSubmitButtonDisabled.value || !validationObserver.value || !preview.value) {
         return;
       }
 
-      const isValid = await validationObserver.value.validate();
+      const formPreview = preview.value;
+      isAddingToCart.value = true;
 
-      if (!isValid) {
-        formSteps.activateFirstStepWithError();
-        return;
+      try {
+        const isValid = await validationObserver.value.validate();
+
+        if (!isValid) {
+          formSteps.activateFirstStepWithError();
+          return;
+        }
+
+        const { artworkInputs, ...artwork } =
+          await formPreview.getProcessedImageUploadCustomizationStateItem();
+
+        if (isUnmounted.value) {
+          return;
+        }
+
+        if (formPreview.getArtworkInputs() !== artworkInputs) {
+          showNotification(
+            'info',
+            i18n.t('Please check your design in the preview, then click Add to Cart again.').toString()
+          );
+          return;
+        }
+
+        updateCustomizationOptionValue(artwork);
+        await addToCart();
+      } catch (error) {
+        showNotification(
+          'danger',
+          i18n.t('We could not prepare your pillow design. Please try again.').toString()
+        );
+
+        throw error;
+      } finally {
+        isAddingToCart.value = false;
       }
+    }
 
-      if (isSubmitButtonDisabled.value) return;
-
-      if (!preview.value) {
-        return;
-      }
-
-      const processedImageUploadCustomizationStateItem =
-        await preview.value.getProcessedImageUploadCustomizationStateItem();
-      updateCustomizationOptionValue(
-        processedImageUploadCustomizationStateItem
-      );
-
-      if (isUnmounted.value || isSubmitButtonDisabled.value) {
-        return;
-      }
-
+    async function addToCart (): Promise<void> {
       try {
         await addToCartHandler();
 
@@ -390,16 +419,12 @@ export default defineComponent({
           params: { parentSku: product.value.sku }
         });
       } catch (error) {
-        applicationStore.dispatch('notification/spawnNotification', {
-          type: 'danger',
-          message: (error as Error).message,
-          action1: { label: i18n.t('OK') }
-        });
+        showNotification('danger', (error as Error).message);
       }
     }
 
     const isDisabled = computed<boolean>(() => {
-      return isSubmitting.value;
+      return isAddingToCart.value || isSubmitting.value;
     });
 
     const submitButtonText = computed<string>(() => {
@@ -409,7 +434,8 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value || isCartLocked.value;
+      return isDisabled.value || isSomeEntityBusy.value || isCartLocked.value ||
+        !!preview.value?.isPreviewUnfinished;
     });
 
     const storyDependencies = computed<string[]>(() => {
