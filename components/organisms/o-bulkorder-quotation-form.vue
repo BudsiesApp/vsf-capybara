@@ -489,17 +489,21 @@ export default Vue.extend({
 
       this.isSubmitting = true;
 
-      await this.$store.dispatch('cart/create', {
-        ignoreClientItemsCount: true
-      });
-
-      const include3dRendering = !!this.selectedAddons.find(
-        (selectedAddon) => selectedAddon.addonOptionValueId === this.get3dRenderingAddonOptionValueId()
-      );
-
-      const lineIdsBeforeChoice = getServerLineIds(this.$store.getters['cart/getCartItems']);
-
       try {
+        await this.$store.dispatch('cart/create', {
+          ignoreClientItemsCount: true
+        });
+
+        if (!this.$store.getters['cart/getCartToken']) {
+          throw new Error('The cart was not created');
+        }
+
+        const include3dRendering = !!this.selectedAddons.find(
+          (selectedAddon) => selectedAddon.addonOptionValueId === this.get3dRenderingAddonOptionValueId()
+        );
+
+        const lineIdsBeforeChoice = getServerLineIds(this.$store.getters['cart/getCartItems']);
+
         await this.$store.dispatch(
           'budsies/chooseBulkOrderQuote',
           {
@@ -513,9 +517,19 @@ export default Vue.extend({
         reportQuotePrototypeAdd(lineIdsBeforeChoice, this.$store.getters['cart/getCartItems'], this.sampleProduct.sku);
 
         this.$router.push({ name: 'detailed-cart' });
+      } catch (error) {
+        Logger.error(error, 'bulkorder-quotation')();
+        this.showError(this.$t('Something went wrong. Please try again.'));
       } finally {
         this.isSubmitting = false;
       }
+    },
+    showError (message: TranslateResult): void {
+      this.$store.dispatch('notification/spawnNotification', {
+        type: 'danger',
+        message,
+        action1: { label: this.$t('OK') }
+      });
     }
   }
 })
