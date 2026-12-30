@@ -9,13 +9,21 @@ import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
 
+import { useComponentUnmountedChecker } from './use-component-unmounted-checker';
+
 export function useProductPage (
   sku: Ref<string>,
   isLeavePage: Ref<boolean>
 ) {
   const applicationStore = useStore();
   const applicationRouter = useRouter();
+  const { isUnmounted } = useComponentUnmountedChecker();
   let lastLoadId = 0;
+
+  // the current product is shared: only the latest load of a page which wasn't left may set it
+  function isAbandoned (loadId: number): boolean {
+    return loadId !== lastLoadId || isLeavePage.value || isUnmounted.value;
+  }
   const isDataLoaded = ref<boolean>(false);
 
   const currentProduct = computed<Product | undefined>(() => {
@@ -28,7 +36,7 @@ export function useProductPage (
     return product;
   });
 
-  async function loadData (): Promise<void> {
+  async function loadData (loadId: number): Promise<boolean> {
     isDataLoaded.value = false;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -45,9 +53,13 @@ export function useProductPage (
       ]
     );
 
+    if (isAbandoned(loadId)) {
+      return false;
+    }
+
     if (!product) {
       isDataLoaded.value = true;
-      return;
+      return true;
     }
 
     product = updateProductProductionTimeCustomizationData(
@@ -60,18 +72,18 @@ export function useProductPage (
     catalogHooksExecutors.productPageVisited(product);
 
     isDataLoaded.value = true;
+    return true;
   }
 
   async function loadDataInBrowser (): Promise<boolean> {
     const loadId = ++lastLoadId;
 
     try {
-      await loadData();
-      return true;
+      return await loadData(loadId);
     } catch (error) {
       Logger.error(error, 'product-page')();
 
-      if (!isLeavePage.value && loadId === lastLoadId) {
+      if (!isAbandoned(loadId)) {
         applicationRouter.replace({ name: 'error' });
       }
 
@@ -80,7 +92,7 @@ export function useProductPage (
   }
 
   onServerPrefetch(async () => {
-    await loadData();
+    await loadData(++lastLoadId);
   });
 
   onBeforeMount(async () => {

@@ -11,6 +11,8 @@ import Product from 'core/modules/catalog/types/Product';
 import { ProductEvent } from 'src/modules/shared';
 import { updateProductProductionTimeCustomizationData } from 'src/modules/customization-system';
 
+import { useComponentUnmountedChecker } from './use-component-unmounted-checker';
+
 export function useMultiProductsPage (
   skus: Ref<string[]>,
   isLeavePage: Ref<boolean>,
@@ -19,6 +21,13 @@ export function useMultiProductsPage (
   const applicationStore = useStore();
   const applicationRouter = useRouter();
   const isDataLoaded = ref<boolean>(false);
+  const { isUnmounted } = useComponentUnmountedChecker();
+  let lastLoadId = 0;
+
+  // the current product is shared: only the latest load of a page which wasn't left may set it
+  function isAbandoned (loadId: number): boolean {
+    return loadId !== lastLoadId || isLeavePage.value || isUnmounted.value;
+  }
 
   function getSearchQuery (productSkus: string[]) {
     let productsQuery = new SearchQuery();
@@ -66,7 +75,7 @@ export function useMultiProductsPage (
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
   }
 
-  async function loadData (): Promise<void> {
+  async function loadData (loadId: number): Promise<boolean> {
     isDataLoaded.value = false;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -83,6 +92,10 @@ export function useMultiProductsPage (
       )
     ]);
 
+    if (isAbandoned(loadId)) {
+      return false;
+    }
+
     const preferredSku = initialSku?.value && skus.value.includes(initialSku.value)
       ? initialSku.value
       : skus.value[0];
@@ -96,16 +109,18 @@ export function useMultiProductsPage (
     }
 
     isDataLoaded.value = true;
+    return true;
   }
 
   async function loadDataInBrowser (): Promise<boolean> {
+    const loadId = ++lastLoadId;
+
     try {
-      await loadData();
-      return true;
+      return await loadData(loadId);
     } catch (error) {
       Logger.error(error, 'multi-products-page')();
 
-      if (!isLeavePage.value) {
+      if (!isAbandoned(loadId)) {
         applicationRouter.replace({ name: 'error' });
       }
 
@@ -114,7 +129,7 @@ export function useMultiProductsPage (
   }
 
   onServerPrefetch(async () => {
-    await loadData();
+    await loadData(++lastLoadId);
   });
 
   onBeforeMount(async () => {

@@ -42,6 +42,8 @@ A draft read or product lookup can still be running when the customer leaves. Th
 
 All three form pages tear their form down in the leave guard. Returning through history before the next page loads cancels that navigation, and Vue Router 3 runs no hook for it. `helpers/use-cancelled-leave.ts` therefore listens for `popstate`: when the address is again the route the page has not actually left, the page allows restoration and brings the form back. The wizard page mounts a new wizard; product pages and customize later run their product load again.
 
+A page load can still be running when the customer leaves or switches products. `use-product-page.ts` and `use-multi-products-page.ts` let only the latest load of a page that was neither left nor destroyed set the shared product and report a product view.
+
 ### Start wizard preselection only when the draft is unavailable
 
 `helpers/use-creation-wizard-product-type-step.ts` currently starts URL preselection on mount in parallel with restoration. A late `setProductType` clears answers and advances the step even when both loads select Dog. If the saved type is Cat it also switches products. Waiting for both loads would still let both mutate the form.
