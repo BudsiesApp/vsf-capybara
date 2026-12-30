@@ -9,6 +9,8 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { CustomizationStateItem, filterCustomizationState } from 'src/modules/customization-system';
 import { normalizeProductPurchaseFlow, ProductPurchaseFlow, ServerError } from 'src/modules/shared';
 
+import { assertProductAdded } from './assert-product-added.function';
+
 export function useAddToCart (
   product: Ref<Product | undefined>,
   quantity: Ref<number>,
@@ -68,9 +70,11 @@ export function useAddToCart (
     }
 
     try {
-      await applicationStore.dispatch('cart/addItem', {
+      const addResult = await applicationStore.dispatch('cart/addItem', {
         productToAdd: Object.assign({}, product.value, productToAddData)
       });
+
+      assertProductAdded(addResult);
     } catch (err) {
       if (propagateAllErrors) {
         throw err;
