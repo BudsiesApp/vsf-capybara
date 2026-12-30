@@ -63,4 +63,4 @@ Move the helper's mount-time preselection into a callable function. In `creation
 
 - **Router timing or base path changes** → Exercise the guard with history-mode navigation, including a link to the same destination after a history return. Revisit the path comparison if the storefront moves under a URL prefix.
 - **Draft scope** → History reads the current saved draft. Per-visit copies could revive discarded or submitted data. Customize later customers must reselect Cat or Other to resume that type.
-- **A link to the open form while another page is loading** → It cancels that navigation without a history event and leaves the form hidden until reload. No such link was found on these pages.
+- **A link to the open form while another page is loading** → It cancels that navigation without a history event and leaves the form hidden until reload. The saved draft is kept. The header links directly to several product forms, for example Socks and Pajamas, so this can happen on product pages. No such link was found on the open wizard. Accepted: it needs a quick change of mind during loading, and it predates this change.
