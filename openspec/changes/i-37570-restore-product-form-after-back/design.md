@@ -4,9 +4,11 @@
 
 `CustomizableProduct`, `PlushieProduct` and `ForeversCustomizeLater` each compare `to.path` with `from.path` in a `beforeRouteEnter` callback. Both a history return and a link from another page fail that comparison. The resulting `false` tells `useCustomizationStatePreservation` to delete the draft on mount.
 
+The creation wizard also loses data on the way out. `PlushieProduct.beforeRouteLeave` commits `PRODUCT_UNSET_CURRENT` while the wizard is mounted. As the next route resolves, the wizard loses its SKU and available options. Its save watcher can overwrite the draft with this empty state. A subsequent restore rejects the missing SKU.
+
 ## Goals / Non-Goals
 
-Make the decision once per form entry, before the child form attempts restoration. Keep the existing rules for switches within an open form, cart edits and ordered-item customization. Leave the app's router and storage contracts unchanged.
+Decide once per form entry whether to restore. Save wizard work only when it can be restored. Keep the existing rules for switches within an open form, cart edits and ordered-item customization. Leave the app's router, storage keys and draft format unchanged.
 
 ## Decisions
 
@@ -16,19 +18,27 @@ Use the same `beforeRouteEnter` guard on all three pages. Compute the permission
 
 | Entry | At guard execution in Vue Router 3 history mode | Decision |
 | --- | --- | --- |
-| Direct visit or reload | Initial navigation (`from === VueRouter.START_LOCATION`) | Allow restoration |
+| Direct visit or reload | Registering queued routes matches the current path again (`to.path === from.path`) | Allow restoration |
 | Back or Forward from another page | The browser has already moved to `to.path` | Allow restoration |
 | Store link from another page | The router will update the browser address only after guards succeed | Start fresh |
 
-Retain the existing same-path allowance. For cross-page navigation, compare `window.location.pathname` with `to.path` only on the client (`!isServer`). The storefront serves these routes from the site root. Comparing paths leaves query parameters and fragments to their existing handlers.
+The client creates the root Vue instance before `RouterManager.flushRouteQueue()` registers the theme routes. The first transition has already reached the requested path when the form guard runs. Retain the same-path allowance. For cross-page navigation, compare `window.location.pathname` with `to.path` only on the client (`!isServer`). The storefront serves these routes from the site root. Comparing paths leaves query parameters and fragments to their existing handlers.
 
 This uses the existing page hook and a single browser read. The app's `url/isBackRoute` compares previously visited routes, so it can also match a link back to the product. The URL dispatcher resets `routerHelper.popStateDetected` before an asynchronous page necessarily resolves. A second listener would need its own rules for consuming and clearing events.
 
-### Keep the current draft as the only source of saved work
+### Skip wizard saves without a selected product
 
-The existing form prop already controls restoration and deletion. The wizard also reads the saved product and step, and the forms remove saved state after a successful add to cart. Keeping that flow means a return through history can only recover what a reload would recover. Per-visit copies would risk reviving discarded or submitted data.
+Keep the product reset so the next page cannot inherit the wizard's product. In the theme's `components/customization-system/forms/creation-wizard-form.vue`, have `additionalPreservedData` return `undefined` when the new-product wizard has no current SKU. With a selection it still returns the SKU and step. Keep ordered-item mode unchanged.
+
+In the app's `src/modules/customization-system/composables/use-customization-state-preservation.ts`, allow the supplied `additionalData` ref to yield `undefined`. This means the form has no complete draft to save: skip that write. Forms that omit the ref entirely continue saving as before. Capture its value alongside the answers before awaiting the storage mutex, so a queued save keeps the product and step that belong to those answers. This uses the existing watched input without teaching the shared composable about wizard fields.
+
+Apply this rule only to saves. A fresh entry or successful add to cart still removes the draft, and the product reset cannot recreate it. After a failed lookup, restoration still settles and the old draft survives while no product is selected. Selecting a product, including the same one or a link's preselection, makes the metadata available again and allows new work to save.
+
+### Keep Forevers customize later drafts separate
+
+`useMultiProductsPage` opens Dog. Each type uses its own SKU as the draft key. Keep the entry decision for the visit: on Back, Forward, reload or direct entry, selecting Cat or Other restores that type's draft. On a store-link visit the existing removal path clears Dog and each type opened. Unopened types remain available on a later resumable visit.
 
 ## Risks / Trade-offs
 
 - **Router timing or base path changes** → Exercise the guard with history-mode navigation, including a link to the same destination after a history return. Revisit the path comparison if the storefront moves under a URL prefix.
-- **Draft scope** → Keep the existing keys and saved fields. For example, Forevers customize later restores the draft for the SKU it loads on reload. This change does not add persistence for the product selector.
+- **Draft scope** → History reads the current saved draft. Per-visit copies could revive discarded or submitted data. Customize later customers must reselect Cat or Other to resume that type.
