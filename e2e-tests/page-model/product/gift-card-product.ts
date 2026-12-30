@@ -108,7 +108,7 @@ export class GiftCardProductPage {
     this.addToCartButton = page.locator('button._add-to-cart');
   }
 
-  // The cart has the card only after the server confirms it, so a page load before that drops the add
+  // Wait for confirmation before navigating away, or the add may be lost.
   public async addToCartAndVerifyResponse (): Promise<void> {
     const responsePromise = this.page.waitForResponse(
       response => response.url().includes(this.ADD_TO_CART_API_RESOURCE) && response.status() === 200
