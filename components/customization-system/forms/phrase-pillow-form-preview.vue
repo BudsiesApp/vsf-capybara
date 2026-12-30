@@ -123,7 +123,6 @@ import { SfHeading } from '@storefront-ui/vue';
 
 import config from 'config';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
-import i18n from '@vue-storefront/core/i18n';
 import {
   Customization,
   CustomizationOptionValue,
@@ -153,6 +152,11 @@ interface SmallBackgroundImageStyle extends CSSProperties {
   height: string,
   top: string,
   left: string
+}
+
+interface ArtworkSource {
+  inputs: string,
+  photo: string | undefined
 }
 
 const ACCENT_COLOR_SKU = 'accent_color';
@@ -357,7 +361,8 @@ function useImagesProcessing (
   imageUploadCustomization: Ref<Customization | undefined>,
   imageUploadValue: Ref<FileUploadValue | undefined>,
   backendProductId: Ref<ProductValue>,
-  backgroundEditor: Ref<InstanceType<typeof MBackgroundEditor> | null>
+  backgroundEditor: Ref<InstanceType<typeof MBackgroundEditor> | null>,
+  artworkInputs: Ref<string>
 ) {
   const fileProcessingRepositoryFactory =
     inject<FileProcessingRepositoryFactory>('FileProcessingRepositoryFactory');
@@ -372,14 +377,53 @@ function useImagesProcessing (
   const backPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
   const frontPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
 
-  const isTemplateLoading = computed<boolean>(() => {
-    // TODO: temporary - current TS version don't handle `value` type right in this case
-    return [(frontPreview as any).value, (backPreview as any).value].some(
-      (preview) => !!preview?.isLoading
-    );
+  const backPreviewSmall = ref<InstanceType<typeof MLivePreview> | null>(null);
+  const frontPreviewSmall = ref<InstanceType<typeof MLivePreview> | null>(null);
+
+  // TODO: temporary - current TS version don't handle `value` type right in this case
+  const mountedPreviews = computed<any[]>(() => {
+    return [frontPreview, backPreview, frontPreviewSmall, backPreviewSmall]
+      .map((preview) => (preview as any).value)
+      .filter(Boolean);
+  });
+  const isPreviewBusy = computed<boolean>(() => {
+    return !!(backgroundEditor as any).value?.isFitting ||
+      mountedPreviews.value.some((preview) => preview.isLoading);
+  });
+  const hasFailedTemplate = computed<boolean>(() => {
+    return mountedPreviews.value.some((preview) => preview.isLoadFailed);
   });
 
-  async function getProcessedImageUploadCustomizationStateItem (): Promise<{
+  async function retryFailedTemplates (): Promise<boolean> {
+    await Promise.allSettled(
+      mountedPreviews.value.map((preview) => preview.retryFailedLoad())
+    );
+
+    return !hasFailedTemplate.value;
+  }
+
+  async function getCroppedPhoto (): Promise<string | undefined> {
+    return (backgroundEditor as any).value?.getCroppedBackground();
+  }
+
+  async function getArtworkSource (): Promise<ArtworkSource> {
+    const inputs = artworkInputs.value;
+
+    return { inputs, photo: await getCroppedPhoto() };
+  }
+
+  async function isArtworkSourceCurrent (source: ArtworkSource): Promise<boolean> {
+    const isCurrent = () => !isPreviewBusy.value &&
+      !hasFailedTemplate.value &&
+      artworkInputs.value === source.inputs;
+
+    // Let a design change that has just happened reach the previews
+    await nextTick();
+
+    return isCurrent() && await getCroppedPhoto() === source.photo && isCurrent();
+  }
+
+  async function uploadArtwork ({ photo }: ArtworkSource): Promise<{
     customizationId: string,
     value: CustomizationOptionValue
   }> {
@@ -387,24 +431,15 @@ function useImagesProcessing (
       throw new Error('Unable to get original uploaded image');
     }
 
+    const originalImage = imageUploadValue.value;
+    const customizationId = imageUploadCustomization.value.id;
+
     // TODO: temporary - current TS version don't handle `value` type right in this case
-    if (
-      !(backgroundEditor as any).value ||
-      !(backPreview as any).value ||
-      !(frontPreview as any).value
-    ) {
+    if (!(backPreview as any).value || !(frontPreview as any).value) {
       throw new Error('Unable to get preview elements!');
     }
 
-    // A template that still fails to load has no SVG, which is reported below
-    await Promise.allSettled([
-      (backPreview as any).value.retryFailedLoad(),
-      (frontPreview as any).value.retryFailedLoad()
-    ]);
-
-    // TODO: temporary - current TS version don't handle `value` type right in this case
-    const image = await (backgroundEditor as any).value.getCroppedBackground();
-    if (!image) {
+    if (!photo) {
       throw new Error('Background image is unavailable!');
     }
 
@@ -414,13 +449,11 @@ function useImagesProcessing (
     );
     const frontSvg = (frontPreview as any).value.getCustomizedSVG(
       TARGET_IMAGE_SIZE,
-      image
+      photo
     );
 
     if (!backSvg || !frontSvg) {
-      throw new Error(
-        i18n.t('We could not load the pillow design. Please try again or choose another design.').toString()
-      );
+      throw new Error('Unable to get vector images for conversion!');
     }
 
     const backDesignBlob = new Blob([backSvg], { type: 'image/svg+xml' });
@@ -448,19 +481,25 @@ function useImagesProcessing (
       });
     });
 
-    result.push(imageUploadValue.value);
+    result.push(originalImage);
 
     return {
-      customizationId: imageUploadCustomization.value.id,
+      customizationId,
       value: result
     };
   }
 
   return {
     backPreview,
+    backPreviewSmall,
     frontPreview,
-    getProcessedImageUploadCustomizationStateItem,
-    isTemplateLoading
+    frontPreviewSmall,
+    getArtworkSource,
+    hasFailedTemplate,
+    isArtworkSourceCurrent,
+    isPreviewBusy,
+    retryFailedTemplates,
+    uploadArtwork
   };
 }
 
@@ -604,6 +643,16 @@ export default defineComponent({
       customizationOptionValue
     );
 
+    const artworkInputs = computed<string>(() => {
+      return JSON.stringify([
+        frontDesign.value,
+        backDesign.value,
+        backgroundImage.uploadedImage.value?.id,
+        customTextValues.value,
+        accentColor.value
+      ]);
+    });
+
     function switchFocusedSide (isBackSideFocused: boolean): void {
       isCustomizerPreviewBackSideFocused.value = isBackSideFocused;
     }
@@ -614,7 +663,8 @@ export default defineComponent({
         backgroundImage.relatedCustomization,
         backgroundImage.uploadedImage,
         backendProductId,
-        backgroundEditor
+        backgroundEditor,
+        artworkInputs
       ),
       accentColor,
       backDesign,

@@ -1,6 +1,6 @@
 <template>
   <div class="m-background-editor" :class="{ '-disabled': disabled }">
-    <div class="_croppie-stage">
+    <div class="_croppie-stage" :inert="disabled">
       <div class="_croppie-wrapper">
         <SfIcon
           class="_zoom-button _zoom-in"
@@ -96,6 +96,8 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     return {
       backgroundImageUrl: undefined as string | undefined,
       isImageAssigned: false,
+      isFitting: false,
+      isFitPending: false,
       previousWidth: undefined as number | undefined,
       croppieWidth: DEFAULT_CROPPIE_EDGE_SIZE,
       croppieHeight: DEFAULT_CROPPIE_EDGE_SIZE,
@@ -107,7 +109,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   methods: {
     getCroppedBackground (): Promise<string | undefined> {
       const croppie = this.getCroppieContainer();
-      if (!croppie || !this.isImageAssigned) {
+      if (!croppie || !this.isImageAssigned || this.isFitting) {
         return Promise.resolve(undefined);
       }
 
@@ -234,6 +236,23 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
 
       void this.setBackgroundImage(this.backgroundImageUrl);
     },
+    // Croppie shows whichever image arrives last, so fits must not overlap
+    async fitLatestImage (croppie: VueCroppieComponent): Promise<void> {
+      while (this.isFitPending) {
+        this.isFitPending = false;
+
+        try {
+          await croppie.bind({
+            url: this.backgroundImageUrl,
+            zoom: 0
+          });
+        } catch (error) {
+          if (!this.isFitPending) {
+            throw error;
+          }
+        }
+      }
+    },
     async setBackgroundImage (imageUrl: string): Promise<void> {
       this.backgroundImageUrl = imageUrl;
 
@@ -242,14 +261,25 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         throw Error('Croppie is not initialized yet!');
       }
 
-      await croppie.bind({
-        url: imageUrl,
-        zoom: 0
-      });
+      this.isFitPending = true;
+
+      if (this.isFitting) {
+        return;
+      }
+
+      this.isFitting = true;
+
+      try {
+        await this.fitLatestImage(croppie);
+        this.isImageAssigned = true;
+      } catch (error) {
+        this.isImageAssigned = false;
+        throw error;
+      } finally {
+        this.isFitting = false;
+      }
 
       this.previousWidth = this.window.innerWidth;
-
-      this.isImageAssigned = true;
 
       this.$emit('background-image-assigned');
     }

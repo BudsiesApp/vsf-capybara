@@ -56,6 +56,9 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   computed: {
     fullTemplateFetchUrl (): string {
       return this.templateFetchUrl + '/' + this.designSku + '/template.svg';
+    },
+    isLoadFailed (): boolean {
+      return !this.isLoading && !this.previewContent;
     }
   },
   methods: {
@@ -305,7 +308,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
       }
     },
     async retryFailedLoad (): Promise<void> {
-      if (this.isLoading || this.previewContent) {
+      if (!this.isLoadFailed) {
         return;
       }
 

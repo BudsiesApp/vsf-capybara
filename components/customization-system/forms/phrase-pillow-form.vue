@@ -348,35 +348,127 @@ export default defineComponent({
 
     const { isUnmounted } = useComponentUnmountedChecker();
 
-    async function onFormSubmit (): Promise<void> {
-      if (isSubmitButtonDisabled.value || !validationObserver.value) {
+    const isAddingToCart = ref<boolean>(false);
+
+    function showNotification (type: 'info' | 'danger', message: string): void {
+      applicationStore.dispatch('notification/spawnNotification', {
+        type,
+        message,
+        action1: { label: i18n.t('OK') }
+      });
+    }
+
+    function showPreviewReminder (): void {
+      showNotification(
+        'info',
+        i18n.t('Please check your design in the preview, then click Add to Cart again.').toString()
+      );
+    }
+
+    async function retryFailedTemplates (
+      formPreview: InstanceType<typeof PhrasePillowFormPreview>
+    ): Promise<void> {
+      const isRecovered = await formPreview.retryFailedTemplates();
+
+      if (isUnmounted.value) {
         return;
       }
 
-      const isValid = await validationObserver.value.validate();
+      if (isRecovered) {
+        showPreviewReminder();
+        return;
+      }
+
+      showNotification(
+        'danger',
+        i18n.t('We could not load the pillow design. Please try again or choose another design.').toString()
+      );
+    }
+
+    async function prepareArtwork (
+      formPreview: InstanceType<typeof PhrasePillowFormPreview>,
+      observer: InstanceType<typeof ValidationObserver>
+    ): Promise<{ customizationId: string, value: CustomizationOptionValue } | undefined> {
+      const source = await formPreview.getArtworkSource();
+      const isValid = await observer.validate();
+
+      if (isUnmounted.value) {
+        return;
+      }
 
       if (!isValid) {
         formSteps.activateFirstStepWithError();
         return;
       }
 
-      if (isSubmitButtonDisabled.value) return;
+      const canUpload = !isSomeEntityBusy.value && await formPreview.isArtworkSourceCurrent(source);
 
-      if (!preview.value) {
+      if (isUnmounted.value) {
         return;
       }
 
-      try {
-        const processedImageUploadCustomizationStateItem =
-          await preview.value.getProcessedImageUploadCustomizationStateItem();
-        updateCustomizationOptionValue(
-          processedImageUploadCustomizationStateItem
-        );
+      if (!canUpload) {
+        showPreviewReminder();
+        return;
+      }
 
-        if (isUnmounted.value || isSubmitButtonDisabled.value) {
+      const artwork = await formPreview.uploadArtwork(source);
+
+      if (isUnmounted.value) {
+        return;
+      }
+
+      const canUseArtwork = await formPreview.isArtworkSourceCurrent(source);
+
+      if (isUnmounted.value) {
+        return;
+      }
+
+      if (!canUseArtwork) {
+        showPreviewReminder();
+        return;
+      }
+
+      return artwork;
+    }
+
+    async function onFormSubmit (): Promise<void> {
+      if (isSubmitButtonDisabled.value || !validationObserver.value || !preview.value) {
+        return;
+      }
+
+      isAddingToCart.value = true;
+
+      try {
+        if (preview.value.hasFailedTemplate) {
+          await retryFailedTemplates(preview.value);
           return;
         }
 
+        const artwork = await prepareArtwork(preview.value, validationObserver.value);
+
+        if (!artwork) {
+          return;
+        }
+
+        updateCustomizationOptionValue(artwork);
+        await addToCart();
+      } catch (error) {
+        if (!isUnmounted.value) {
+          showNotification(
+            'danger',
+            i18n.t('We could not prepare your pillow design. Please try again.').toString()
+          );
+        }
+
+        throw error;
+      } finally {
+        isAddingToCart.value = false;
+      }
+    }
+
+    async function addToCart (): Promise<void> {
+      try {
         await addToCartHandler();
 
         persistCustomerEmail();
@@ -391,16 +483,12 @@ export default defineComponent({
           params: { parentSku: product.value.sku }
         });
       } catch (error) {
-        applicationStore.dispatch('notification/spawnNotification', {
-          type: 'danger',
-          message: 'Error: ' + error,
-          action1: { label: i18n.t('OK') }
-        });
+        showNotification('danger', 'Error: ' + error);
       }
     }
 
     const isDisabled = computed<boolean>(() => {
-      return isSubmitting.value;
+      return isAddingToCart.value || isSubmitting.value;
     });
 
     const submitButtonText = computed<string>(() => {
@@ -410,7 +498,7 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value || !!preview.value?.isTemplateLoading;
+      return isDisabled.value || isSomeEntityBusy.value || !!preview.value?.isPreviewBusy;
     });
 
     const storyDependencies = computed<string[]>(() => {
