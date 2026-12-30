@@ -43,6 +43,7 @@ import { ProductStructuredData } from 'src/modules/budsies';
 import { emitPageRenderedEvent, getCanonicalUrl } from 'src/modules/shared';
 
 import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
+import { useCancelledLeave } from 'theme/helpers/use-cancelled-leave';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useProductPage } from 'theme/helpers/use-product-page';
 
@@ -95,9 +96,13 @@ export default defineComponent({
     const requestServices = useRequestServices();
     const { existingPlushieId, sku } = toRefs(props);
 
-    const isLeavePage = ref(false);
-    const { currentProduct, isDataLoaded } = useProductPage(sku, isLeavePage);
     const canUsePersistedCustomizationState = ref<boolean>(false);
+    const { leftRoute } = useCancelledLeave(() => {
+      canUsePersistedCustomizationState.value = true;
+      void reloadData();
+    });
+    const isLeavePage = computed<boolean>(() => !!leftRoute.value);
+    const { currentProduct, isDataLoaded, reloadData } = useProductPage(sku, isLeavePage);
 
     const showForm = computed<boolean>(() => {
       return isDataLoaded.value && !!currentProduct.value;
@@ -147,7 +152,7 @@ export default defineComponent({
         }
 
         isFormMounted.value = false;
-        isLeavePage.value = false;
+        leftRoute.value = undefined;
       }
     );
 
@@ -172,7 +177,7 @@ export default defineComponent({
       imageUrl,
       formComponent,
       formPlaceholderComponent,
-      isLeavePage,
+      leftRoute,
       onFormMounted,
       onFormReady,
       requestServices,
@@ -183,7 +188,7 @@ export default defineComponent({
   beforeRouteEnter: customizationRestorationRouteGuard,
   beforeRouteLeave (to, from, next) {
     this.$store.commit(`product/${PRODUCT_UNSET_CURRENT}`);
-    this.isLeavePage = true;
+    this.leftRoute = from;
     next();
   },
   metaInfo () {

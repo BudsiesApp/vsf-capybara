@@ -23,6 +23,10 @@ Leaving a creation wizard for another store page SHALL preserve its last saved p
 - **THEN** the form shows the same answers, selections and uploaded photos
 - **AND** a wizard resumes on the step the customer left
 
+#### Scenario: Reverse before the other page has loaded
+- **WHEN** a customer presses Back or Forward from a form and then presses the opposite button while the other page is still loading
+- **THEN** the form is shown again with its saved entries
+
 #### Scenario: Reload or open the address directly
 - **WHEN** a customer reloads an unfinished product page or creation wizard or opens its address directly in the same browser with a saved draft
 - **THEN** the form resumes with its saved entries and progress

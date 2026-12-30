@@ -22,20 +22,16 @@
 </template>
 
 <script lang="ts">
-import { useRouter, useStore } from '@vue-storefront/core/application-services';
+import { useStore } from '@vue-storefront/core/application-services';
 import { useRequestServices } from '@vue-storefront/core/request-services';
 import {
   computed,
   defineComponent,
-  onBeforeUnmount,
-  onMounted,
   PropType,
   ref,
-  shallowRef,
   toRefs,
   watch
 } from 'vue';
-import { Route } from 'vue-router';
 import { SfHeading } from '@storefront-ui/vue';
 
 import { htmlDecode } from '@vue-storefront/core/filters';
@@ -48,6 +44,7 @@ import ProductTypeButton from 'theme/components/interfaces/product-type-button.i
 import PlushieProductType from 'theme/interfaces/plushie-product-type';
 import { PlushieType } from 'theme/interfaces/plushie.type';
 import { customizationRestorationRouteGuard } from 'theme/helpers/customization-restoration-route-guard';
+import { useCancelledLeave } from 'theme/helpers/use-cancelled-leave';
 import { useExistingCartItem } from 'theme/helpers/use-existing-cart-item';
 import { useStoryblokReadinessTracker } from 'src/modules/vsf-storyblok-module';
 
@@ -82,7 +79,6 @@ export default defineComponent({
   setup (props, context) {
     const applicationStore = useStore();
     const requestServices = useRequestServices();
-    const router = useRouter();
     const { existingPlushieId, plushieType } = toRefs(props);
 
     const currentProduct = computed<Product | undefined>(
@@ -158,27 +154,14 @@ export default defineComponent({
     );
 
     const canUsePersistedCustomizationState = ref<boolean>(false);
-    const leftRoute = shallowRef<Route>();
+    const { leftRoute } = useCancelledLeave(() => {
+      canUsePersistedCustomizationState.value = true;
+    });
 
     // the page is reused when navigating between the Forevers and golf head cover wizards
     watch(plushieType, () => {
       leftRoute.value = undefined;
     });
-
-    // going back here before the next page loads cancels the navigation without any router hook
-    function onHistoryNavigation (): void {
-      const route = leftRoute.value;
-
-      if (router.currentRoute !== route || window.location.pathname !== route?.path) {
-        return;
-      }
-
-      canUsePersistedCustomizationState.value = true;
-      leftRoute.value = undefined;
-    }
-
-    onMounted(() => window.addEventListener('popstate', onHistoryNavigation));
-    onBeforeUnmount(() => window.removeEventListener('popstate', onHistoryNavigation));
 
     return {
       ...useExistingCartItem(existingPlushieId),

@@ -38,7 +38,9 @@ Apply this rule only to saves. A fresh entry or successful add to cart still rem
 
 A draft read or product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it neither unsets nor sets the product, and drops a pending type selection. `PlushieProduct.vue` removes the wizard in its leave guard, as the other two form pages do with their forms, so this also covers work that completes while the next page is still loading.
 
-Returning through history before the next page loads cancels the navigation, and Vue Router 3 runs no hook for it. The wizard page therefore listens for `popstate`: when the address is again the route it has not actually left, it mounts a new wizard that restores the draft.
+### Restore the form when history cancels leaving the page
+
+All three form pages tear their form down in the leave guard. Returning through history before the next page loads cancels that navigation, and Vue Router 3 runs no hook for it. `helpers/use-cancelled-leave.ts` therefore listens for `popstate`: when the address is again the route the page has not actually left, the page allows restoration and brings the form back. The wizard page mounts a new wizard; product pages and customize later run their product load again.
 
 ### Start wizard preselection only when the draft is unavailable
 

@@ -97,16 +97,19 @@ export function useProductPage (
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
   });
 
-  watch(sku, async () => {
+  async function reloadData (): Promise<void> {
     if (!(await loadDataInBrowser()) || !currentProduct.value) {
       return;
     }
 
     EventBus.$emit(ProductEvent.PRODUCT_PAGE_SHOW, currentProduct.value);
-  });
+  }
+
+  watch(sku, reloadData);
 
   return {
     currentProduct,
-    isDataLoaded
+    isDataLoaded,
+    reloadData
   }
 }

@@ -1,14 +1,17 @@
 import Vuex from 'vuex';
 import Vue, { ref } from 'vue';
 import { shallowMount } from '@vue/test-utils';
-import { useStore } from '@vue-storefront/core/application-services';
+import { useRouter, useStore } from '@vue-storefront/core/application-services';
 import { emitPageRenderedEvent } from 'src/modules/shared';
 
 import Page from './ForeversCustomizeLater.vue';
 import { useMultiProductsPage } from 'theme/helpers/use-multi-products-page';
 import BlockStory from 'theme/components/molecules/m-block-story.vue';
 
-jest.mock('@vue-storefront/core/application-services', () => ({ useStore: jest.fn() }));
+jest.mock('@vue-storefront/core/application-services', () => ({
+  useRouter: jest.fn(() => ({})),
+  useStore: jest.fn()
+}));
 jest.mock('@vue-storefront/core/request-services', () => ({
   useRequestServices: () => ({ host: 'test' })
 }));
@@ -83,6 +86,22 @@ jest.mock(
   'theme/components/customization-system/forms/placeholders/form-with-images-gallery-placeholder.vue',
   () => ({ __esModule: true, default: {} })
 );
+
+it('loads the form again when history returns before the next page loads', () => {
+  const route = { path: '/forevers/customize-later/' };
+  const reloadData = jest.fn();
+  (useRouter as jest.Mock).mockReturnValueOnce({ currentRoute: route });
+  (useMultiProductsPage as jest.Mock).mockReturnValueOnce({ currentProduct: ref(), isDataLoaded: ref(false), reloadData });
+  const wrapper = shallowMount(Page, { mocks: { $store: { commit: jest.fn() } } });
+
+  (Page as any).beforeRouteLeave.call(wrapper.vm, {}, route, jest.fn());
+  window.history.replaceState({}, '', route.path);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+
+  expect(reloadData).toHaveBeenCalledTimes(1);
+  expect((wrapper.vm as any).canUsePersistedCustomizationState).toBe(true);
+  wrapper.destroy();
+});
 
 it('retains its rendered stable top slug without remounting when the selected SKU changes', async () => {
   Vue.use(Vuex);

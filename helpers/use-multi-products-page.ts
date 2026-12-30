@@ -98,23 +98,28 @@ export function useMultiProductsPage (
     isDataLoaded.value = true;
   }
 
+  async function loadDataInBrowser (): Promise<boolean> {
+    try {
+      await loadData();
+      return true;
+    } catch (error) {
+      Logger.error(error, 'multi-products-page')();
+
+      if (!isLeavePage.value) {
+        applicationRouter.replace({ name: 'error' });
+      }
+
+      return false;
+    }
+  }
+
   onServerPrefetch(async () => {
     await loadData();
   });
 
   onBeforeMount(async () => {
-    if (!currentProduct.value) {
-      try {
-        await loadData();
-      } catch (error) {
-        Logger.error(error, 'multi-products-page')();
-
-        if (!isLeavePage.value) {
-          applicationRouter.replace({ name: 'error' });
-        }
-
-        return;
-      }
+    if (!currentProduct.value && !(await loadDataInBrowser())) {
+      return;
     }
 
     isDataLoaded.value = true;
@@ -124,6 +129,7 @@ export function useMultiProductsPage (
     currentProduct,
     isDataLoaded,
     productBySkuDictionary,
+    reloadData: loadDataInBrowser,
     selectProduct
   };
 }
