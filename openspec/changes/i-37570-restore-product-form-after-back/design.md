@@ -34,13 +34,17 @@ In the app's `src/modules/customization-system/composables/use-customization-sta
 
 Apply this rule only to saves. A fresh entry or successful add to cart still removes the draft, and the product reset cannot recreate it. Selecting a product makes the metadata available again and allows new work to save.
 
+### A wizard that was left does not change the current product
+
+A draft read or product lookup can still be running when the customer leaves. The current product is shared with the next wizard, so `use-creation-wizard-product-type-step.ts` uses the theme's unmount checker: after the wizard is destroyed it neither unsets nor sets the product, and drops a pending type selection.
+
 ### Start wizard preselection only when the draft is unavailable
 
 `helpers/use-creation-wizard-product-type-step.ts` currently starts URL preselection on mount in parallel with restoration. A late `setProductType` clears answers and advances the step even when both loads select Dog. If the saved type is Cat it also switches products. Waiting for both loads would still let both mutate the form.
 
 Move the helper's mount-time preselection into a callable function. In `creation-wizard-form.vue`, pass it as `onPreservedStateUnavailable` to `useCustomizationStatePreservation`. Keep the checks for an existing product, a cart item and an absent URL type. Leave manual type selection and cart-item loading in place.
 
-- **Saved SKU:** Only the restore path loads the product, merges the answers and restores the step. Never start a competing URL selection.
+- **Saved SKU:** Only the restore path loads the product, merges the answers and restores the step, including the Type step (index 0) in a new-product wizard. Never start a competing URL selection.
 - **Missing draft or store link:** The existing callback applies the URL type once, after any required draft removal. Without a type the customer can choose one.
 - **Old draft missing its SKU:** The wizard already returns `false` from `beforeCustomizationStateMerge`. In the app composable, invoke the same callback once in this branch after removal settles, the stale restoration check passes and saving resumes. Starting selection before removal finishes could lose the new selection.
 - **Product or rush lookup throws:** Keep the existing catch path separate. Release the wizard without invoking the callback or removing the draft. The customer can select a product manually, including the same one, or leave the draft for a later restore. A subsequent store link can still start fresh.

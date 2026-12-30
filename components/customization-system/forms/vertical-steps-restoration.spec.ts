@@ -55,7 +55,7 @@ jest.mock('theme/helpers/use-creation-wizard-gtm-events', () => ({ useCreationWi
 jest.mock('theme/helpers/use-creation-wizard-preselected-size', () => ({ useCreationWizardPreselectedSize: () => ({ handlePreselectedSize: jest.fn() }) }));
 jest.mock('theme/helpers/use-creation-wizard-product-type-step', () => ({ useCreationWizardProductTypeStep: (...args) => mockRealTypeStep ? (jest.requireActual('theme/helpers/use-creation-wizard-product-type-step').useCreationWizardProductTypeStep as any)(...args) : ({ isProductLoading: ref(false), productTypeChooseStepName: 'Type', setPreselectedProductType: jest.fn(), setProductType: jest.fn(), loadProduct: mockLoadProduct }) }));
 jest.mock('theme/helpers/use-floating-photo', () => ({ useFloatingPhoto: () => ({ floatingPhotoUrl: ref('') }) }));
-jest.mock('theme/helpers/use-component-unmounted-checker', () => ({ useComponentUnmountedChecker: () => ({ isUnmounted: ref(true) }) }));
+jest.mock('theme/helpers/use-component-unmounted-checker', () => ({ useComponentUnmountedChecker: () => mockRealTypeStep ? (jest.requireActual('theme/helpers/use-component-unmounted-checker').useComponentUnmountedChecker as any)() : ({ isUnmounted: ref(true) }) }));
 jest.mock('theme/helpers/use-form-validation', () => ({ getNestedFormRefs: () => ({}), useFormValidation: observer => ({ getFieldAnchorName: () => '', goToFieldByName: jest.fn(), validateAndGoToFirstError: () => mockWizardMode.value ? observer.value.validate() : mockValidate(), validate: mockValidate, goToFirstError: jest.fn() }) }));
 jest.mock('theme/helpers/use-rendered-order-template-refs', () => ({ useRenderedOrderTemplateRefs: () => ({ templateRef: ref(null), getRefsInRenderedOrder: () => [] }) }));
 jest.mock('theme/helpers/use-product-quantity', () => ({ useProductQuantity: () => ({ quantity: ref(1) }) }));
@@ -439,6 +439,49 @@ describe('product-page Holiday restoration', () => {
         expect(loads.map(load => load.sku)).toEqual([dogSku]);
         expectWizard(wrapper, dogSku, 1);
       } finally { wrapper.destroy(); }
+    });
+
+    it('resumes on the Type step when the customer left it there', async () => {
+      db[key] = draft(catSku);
+      const first = mountForevers();
+      await completeLoads();
+      await (first.vm as any).onStepChanged(0);
+      await flush();
+      first.destroy();
+      mockStore.commit();
+
+      loads = [];
+      const second = mountForevers();
+      try {
+        await completeLoads();
+        expectWizard(second, catSku, 0);
+      } finally { second.destroy(); }
+    });
+
+    it.each(['draft read', 'product lookup'])('ignores a %s that completes after the wizard was left', async pending => {
+      db[key] = draft(catSku);
+      let completeRead;
+      if (pending === 'draft read') {
+        const stored = draft(catSku);
+        mockStorage.getItem.mockImplementationOnce((_key, callback) => { completeRead = () => callback(null, stored); return new Promise(() => {}); });
+      }
+      const first = mountForevers();
+      await flush();
+      mockStore.commit();
+      await flush();
+      first.destroy();
+
+      const second = mountForevers({ canUsePersistedCustomizationState: false });
+      try {
+        await flush();
+        loads.find(load => load.sku === dogSku).complete();
+        await flush();
+        completeRead?.();
+        loads.find(load => load.sku === catSku)?.complete();
+        await completeLoads();
+        expectWizard(second, dogSku, 1);
+        expect(db[key].additionalData.productSku).toBe(dogSku);
+      } finally { second.destroy(); }
     });
 
     it('resumes after the page was left and stays cleared after adding to cart', async () => {

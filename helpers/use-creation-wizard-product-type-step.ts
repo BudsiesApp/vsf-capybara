@@ -11,6 +11,7 @@ import { ProductEvent } from 'src/modules/shared';
 
 import { PlushieType } from 'theme/interfaces/plushie.type';
 import getPlushieSkuByTypes from './get-plushie-sku-by-types.function';
+import { useComponentUnmountedChecker } from './use-component-unmounted-checker';
 
 export function useCreationWizardProductTypeStep (
   plushieType: Ref<PlushieType>,
@@ -23,8 +24,14 @@ export function useCreationWizardProductTypeStep (
 ) {
   const applicationStore = useStore();
   const isProductLoading = ref<boolean>(false);
+  const { isUnmounted } = useComponentUnmountedChecker();
 
   async function loadProduct (sku: string): Promise<void> {
+    // the current product is shared: a wizard that was left must not change it
+    if (isUnmounted.value) {
+      return;
+    }
+
     isProductLoading.value = true;
     applicationStore.commit(`product/${PRODUCT_UNSET_CURRENT}`);
 
@@ -42,6 +49,10 @@ export function useCreationWizardProductTypeStep (
           )
         ]
       );
+
+      if (isUnmounted.value) {
+        return;
+      }
 
       product = updateProductProductionTimeCustomizationData(
         product,
@@ -65,6 +76,11 @@ export function useCreationWizardProductTypeStep (
     }
 
     await loadProduct(productSku);
+
+    if (isUnmounted.value) {
+      return;
+    }
+
     resetCustomizationState();
 
     afterProductTypeSet();

@@ -524,11 +524,14 @@ export default defineComponent({
     };
 
     const afterCustomizationStateMerge = (persistedData: PersistedData) => {
-      if (isAwaitingArtwork.value || !persistedData.additionalData?.stepIndex) {
+      const stepIndex = persistedData.additionalData?.stepIndex;
+
+      // step 0 is the product type step, which loading a new product moves past
+      if (isAwaitingArtwork.value || stepIndex === undefined || (isCustomizeMode.value && !stepIndex)) {
         return;
       }
 
-      formSteps.goToStep(persistedData.additionalData?.stepIndex);
+      formSteps.goToStep(stepIndex);
     }
 
     const preservationStorageKey = computed<string>(() => {
