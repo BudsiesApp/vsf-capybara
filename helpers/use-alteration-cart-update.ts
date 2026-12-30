@@ -1,9 +1,7 @@
 import { useStore } from '@vue-storefront/core/application-services';
 import { computed, Ref, ref } from 'vue';
 
-import { IS_CART_SYNCING } from '@vue-storefront/core/modules/cart';
 import CartItem from '@vue-storefront/core/modules/cart/types/CartItem';
-import throwServerErrorFromDiffLog from '@vue-storefront/core/modules/cart/helpers/throwServerErrorFromDiffLog';
 import { PRODUCTION_TIME_SELECTOR_STANDARD_OPTION_VALUE_ID } from 'src/modules/customization-system';
 
 export type AlterationCartOperation = 'save' | 'remove';
@@ -33,9 +31,9 @@ export function useAlterationCartUpdate (
   const isSubmitting = computed<boolean>(() => {
     return isRemoving.value || isAddingToCart.value;
   });
-  const isCartSyncing = computed<boolean>(() => store.getters[IS_CART_SYNCING]);
+  const isCartLocked = computed<boolean>(() => store.getters['cart/isCartLocked']);
   const canSubmit = computed<boolean>(() => {
-    return !!operation.value && !isSubmitting.value && !isCartSyncing.value;
+    return !!operation.value && !isSubmitting.value && !isCartLocked.value;
   });
 
   async function submit (pendingOperation: AlterationCartOperation): Promise<void> {
@@ -49,8 +47,7 @@ export function useAlterationCartUpdate (
       isRemoving.value = true;
 
       try {
-        const diffLog = await store.dispatch('cart/removeItem', { product: cartItem, removeByParentSku: false });
-        throwServerErrorFromDiffLog(diffLog);
+        await store.dispatch('cart/removeItem', { product: cartItem });
       } finally {
         isRemoving.value = false;
       }

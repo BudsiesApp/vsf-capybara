@@ -98,7 +98,7 @@ export default defineComponent({
   },
   computed: {
     isDisabled (): boolean {
-      return this.$store.getters['cart/getIsAdding'];
+      return this.$store.getters['cart/isCartLocked'];
     },
     productPriceDictionary (): Record<string, PriceHelper.ProductPrice> {
       return this.$store.getters[PRODUCT_LOCALIZED_PRICE_DICTIONARY];

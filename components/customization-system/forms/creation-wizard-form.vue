@@ -501,7 +501,8 @@ export default defineComponent({
       customizationOptionValue,
       currentProduct,
       mergeCustomizationState,
-      removeUnavailableOptionValues
+      removeUnavailableOptionValues,
+      updateCustomizationOptionValue
     );
 
     const showProductTypeChooseStep = computed<boolean>(() => {
@@ -556,7 +557,7 @@ export default defineComponent({
       );
 
     const { quantity } = useProductQuantity(existingCartItem);
-    const { addToCartHandler, isSubmitting: isSubmittingAddToCart } = useAddToCart(
+    const { addToCartHandler, isCartLocked, isSubmitting: isSubmittingAddToCart } = useAddToCart(
       currentProduct,
       quantity,
       customizationState,
@@ -623,7 +624,7 @@ export default defineComponent({
       } catch (error) {
         applicationStore.dispatch('notification/spawnNotification', {
           type: 'danger',
-          message: 'Error: ' + error.message,
+          message: error.message,
           action1: { label: i18n.t('OK') }
         });
       }
@@ -656,7 +657,7 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value ||
+      return isDisabled.value || isSomeEntityBusy.value || isCartLocked.value ||
         (hasHolidayTimeline(filteredCustomizations.value) && (!holidayLocationReady.value || !restorationSettled.value));
     });
 

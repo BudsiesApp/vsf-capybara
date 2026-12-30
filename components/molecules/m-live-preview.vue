@@ -1,8 +1,20 @@
 <template>
-  <div class="m-live-preview" :class="{ '-loading': isLoading }">
-    <div ref="svgContent" class="_svg-content" v-html="previewContent" />
-    <div class="_preview-overlay" v-show="isLoading">
-      <div>Loading...</div>
+  <div class="m-live-preview" :class="{ '-loading': owner.isLoading }">
+    <div ref="svgContent" class="_svg-content" v-html="owner.previewContent" />
+    <div
+      class="_preview-overlay"
+      :class="{ '-failed': owner.isLoadFailed }"
+      v-show="owner.isLoading || owner.isLoadFailed"
+    >
+      <div v-if="owner.isLoadFailed">
+        {{ $t('Could not load this design.') }}
+        <button class="_retry-button" type="button" @click="owner.loadSvgTemplate">
+          {{ $t('Try again') }}
+        </button>
+      </div>
+      <div v-else>
+        Loading...
+      </div>
     </div>
   </div>
 </template>
@@ -28,6 +40,10 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     window: { from: 'WindowObject' }
   } as unknown as InjectType<InjectedServices>,
   props: {
+    sourcePreview: {
+      type: Object as PropType<any>,
+      default: undefined
+    },
     designSku: {
       type: String,
       default: undefined
@@ -48,13 +64,20 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   data () {
     return {
       isLoading: true,
+      lastLoadId: 0,
       previewContent: undefined as string | undefined,
       customTextFields: [] as CustomTextFieldInterface[]
     };
   },
   computed: {
+    owner (): any {
+      return this.sourcePreview || this;
+    },
     fullTemplateFetchUrl (): string {
       return this.templateFetchUrl + '/' + this.designSku + '/template.svg';
+    },
+    isLoadFailed (): boolean {
+      return !this.isLoading && !this.previewContent;
     }
   },
   methods: {
@@ -62,6 +85,10 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
       targetSize: number,
       backgroundImage?: string
     ): string | undefined {
+      if (this.isLoading) {
+        return undefined;
+      }
+
       const svg = this.getSvgContentElement();
       if (!svg) {
         return undefined;
@@ -253,17 +280,23 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         return;
       }
 
+      const loadId = ++this.lastLoadId;
       this.isLoading = true;
 
       try {
         const response = await fetch(this.fullTemplateFetchUrl);
 
         if (!response.ok) {
-          this.previewContent = undefined;
           throw new Error('SVG template was not loaded!');
         }
 
-        this.previewContent = await response.text();
+        const previewContent = await response.text();
+
+        if (loadId !== this.lastLoadId) {
+          return;
+        }
+
+        this.previewContent = previewContent;
 
         const svgHtmlContent = this.parsePreviewContent();
 
@@ -280,10 +313,23 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
           'background-offset-settings-prepared',
           backgroundOffsetSettings
         );
+      } catch (error) {
+        if (loadId !== this.lastLoadId) {
+          return;
+        }
+
+        this.previewContent = undefined;
+        throw error;
       } finally {
-        this.isLoading = false;
+        if (loadId === this.lastLoadId) {
+          this.isLoading = false;
+        }
       }
     }
+  },
+  mounted (): void {
+    this.updateColorOnSvg();
+    this.updateTextValuesPreview();
   },
   updated (): void {
     this.updateColorOnSvg();
@@ -374,9 +420,28 @@ $fonts: (
     left: 0;
     justify-content: center;
     position: absolute;
+    text-align: center;
     top: 0;
     width: 100%;
     z-index: 10;
+
+    &.-failed {
+      background: rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  ._retry-button {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    display: block;
+    font: inherit;
+    margin: 0 auto;
+    padding: var(--spacer-xs);
+    // The large front preview lets clicks through to the photo under it
+    pointer-events: auto;
+    text-decoration: underline;
   }
 
   &.-loading {

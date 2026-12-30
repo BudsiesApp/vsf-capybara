@@ -3,6 +3,7 @@ import { expect, Locator, Page } from '@playwright/test';
 export class GiftCardProductPage {
   public readonly form: Locator;
   public readonly PRODUCT_NAME = 'Gift Card';
+  public readonly ADD_TO_CART_API_RESOURCE = '/api/cart/update';
   public readonly recipient: Locator;
   public readonly email: Locator;
   public readonly buyerEmail: Locator;
@@ -35,6 +36,18 @@ export class GiftCardProductPage {
 
   public stepButton (step: 1 | 2 | 3): Locator {
     return this.form.locator(`._step-button[data-step="${step}"]`);
+  }
+
+  // Wait for confirmation before navigating away, or the add may be lost.
+  public async addToCartAndVerifyResponse (): Promise<void> {
+    const responsePromise = this.page.waitForResponse(
+      response => response.url().includes(this.ADD_TO_CART_API_RESOURCE) && response.status() === 200
+    );
+
+    await this.addToCartButton.click();
+
+    const response = await responsePromise;
+    expect(response.ok()).toBeTruthy();
   }
 
   public async goto (): Promise<void> {
