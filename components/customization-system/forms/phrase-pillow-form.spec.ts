@@ -121,7 +121,6 @@ describe('PhrasePillowForm', () => {
     await settle();
   }
 
-  // Answers the only request for a template
   async function respond (sku: string, outcome: Outcome = 'succeed') {
     const matching = requests.filter(request => request.sku === sku);
     expect(matching).toHaveLength(1);
@@ -172,7 +171,7 @@ describe('PhrasePillowForm', () => {
       return loadSvgTemplate.call(this).catch(() => {});
     });
 
-    // As in a browser, text has no size inside an element that is not displayed
+    // Simulate zero-width text in a hidden preview.
     const isDisplayed = (element: HTMLElement | null): boolean => !element ||
       (element.style.display !== 'none' && isDisplayed(element.parentElement));
     (global as any).SVGTextElement = SVGElement;
@@ -282,7 +281,6 @@ describe('PhrasePillowForm', () => {
     ['name', () => select({ name: undefined })],
     ['accent color', () => select({ accent: undefined })]
   ])('discards the artwork when navigation changes the %s during upload', async (_name, navigate) => {
-    // The stubbed color of an option value is its SKU
     (preview().customizationOptionValues as any[]).forEach(value => Vue.set(value, 'color', value.sku));
     await select({ accent: 'star' });
     const finishUpload = await startUpload();

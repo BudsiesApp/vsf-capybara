@@ -40,8 +40,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     window: { from: 'WindowObject' }
   } as unknown as InjectType<InjectedServices>,
   props: {
-    // The preview of the same design whose template and loading state this one shows
-    source: {
+    sourcePreview: {
       type: Object as PropType<any>,
       default: undefined
     },
@@ -72,7 +71,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   },
   computed: {
     owner (): any {
-      return this.source || this;
+      return this.sourcePreview || this;
     },
     fullTemplateFetchUrl (): string {
       return this.templateFetchUrl + '/' + this.designSku + '/template.svg';
