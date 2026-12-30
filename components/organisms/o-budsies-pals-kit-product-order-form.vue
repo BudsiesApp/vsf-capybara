@@ -76,6 +76,7 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { PRODUCT_SET_CUSTOM_OPTION } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 import { Hospital } from 'src/modules/budsies';
 
+import { assertProductAdded } from 'theme/helpers/assert-product-added.function';
 import AProductPrice from 'theme/components/atoms/a-product-price.vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import { CustomOption } from 'core/modules/catalog/types/CustomOption';
@@ -143,11 +144,13 @@ export default Vue.extend({
           }
         );
 
-        await this.$store.dispatch('cart/addItem', {
+        const addResult = await this.$store.dispatch('cart/addItem', {
           productToAdd: Object.assign({}, this.product, {
             qty: this.quantity
           })
         });
+
+        assertProductAdded(addResult);
 
         this.$router.push({
           name: 'cross-sells',

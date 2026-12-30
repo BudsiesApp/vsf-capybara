@@ -54,6 +54,7 @@ import * as catalogTypes from '@vue-storefront/core/modules/catalog/store/produc
 import i18n from '@vue-storefront/i18n';
 import { PriceHelper, ServerError } from 'src/modules/shared';
 
+import { assertProductAdded } from 'theme/helpers/assert-product-added.function';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 
 import MCreativityKitFormOption, { CreativityKitFormOption } from './m-creativity-kit-form-option.vue';
@@ -210,11 +211,13 @@ export default Vue.extend({
 
       try {
         try {
-          await this.$store.dispatch('cart/addItem', {
+          const addResult = await this.$store.dispatch('cart/addItem', {
             productToAdd: Object.assign({}, this.product, {
               qty: this.quantity
             })
           });
+
+          assertProductAdded(addResult);
         } catch (error) {
           if (error instanceof ServerError) {
             throw error;
