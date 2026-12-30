@@ -366,17 +366,17 @@ export default defineComponent({
         return;
       }
 
-      const processedImageUploadCustomizationStateItem =
-        await preview.value.getProcessedImageUploadCustomizationStateItem();
-      updateCustomizationOptionValue(
-        processedImageUploadCustomizationStateItem
-      );
-
-      if (isUnmounted.value || isSubmitButtonDisabled.value) {
-        return;
-      }
-
       try {
+        const processedImageUploadCustomizationStateItem =
+          await preview.value.getProcessedImageUploadCustomizationStateItem();
+        updateCustomizationOptionValue(
+          processedImageUploadCustomizationStateItem
+        );
+
+        if (isUnmounted.value || isSubmitButtonDisabled.value) {
+          return;
+        }
+
         await addToCartHandler();
 
         persistCustomerEmail();
@@ -410,7 +410,7 @@ export default defineComponent({
     });
 
     const isSubmitButtonDisabled = computed<boolean>(() => {
-      return isDisabled.value || isSomeEntityBusy.value;
+      return isDisabled.value || isSomeEntityBusy.value || !!preview.value?.isTemplateLoading;
     });
 
     const storyDependencies = computed<string[]>(() => {

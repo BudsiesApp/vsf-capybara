@@ -48,6 +48,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
   data () {
     return {
       isLoading: true,
+      lastLoadId: 0,
       previewContent: undefined as string | undefined,
       customTextFields: [] as CustomTextFieldInterface[]
     };
@@ -62,6 +63,10 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
       targetSize: number,
       backgroundImage?: string
     ): string | undefined {
+      if (this.isLoading) {
+        return undefined;
+      }
+
       const svg = this.getSvgContentElement();
       if (!svg) {
         return undefined;
@@ -253,17 +258,23 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         return;
       }
 
+      const loadId = ++this.lastLoadId;
       this.isLoading = true;
 
       try {
         const response = await fetch(this.fullTemplateFetchUrl);
 
         if (!response.ok) {
-          this.previewContent = undefined;
           throw new Error('SVG template was not loaded!');
         }
 
-        this.previewContent = await response.text();
+        const previewContent = await response.text();
+
+        if (loadId !== this.lastLoadId) {
+          return;
+        }
+
+        this.previewContent = previewContent;
 
         const svgHtmlContent = this.parsePreviewContent();
 
@@ -280,9 +291,26 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
           'background-offset-settings-prepared',
           backgroundOffsetSettings
         );
+      } catch (error) {
+        if (loadId !== this.lastLoadId) {
+          return;
+        }
+
+        this.previewContent = undefined;
+        throw error;
       } finally {
-        this.isLoading = false;
+        if (loadId === this.lastLoadId) {
+          this.isLoading = false;
+        }
       }
+    },
+    async retryFailedLoad (): Promise<void> {
+      if (this.isLoading || this.previewContent) {
+        return;
+      }
+
+      await this.loadSvgTemplate();
+      await this.$nextTick();
     }
   },
   updated (): void {
@@ -293,6 +321,7 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     designSku: {
       handler () {
         if (!this.designSku) {
+          this.lastLoadId++;
           this.previewContent = undefined;
           return;
         }

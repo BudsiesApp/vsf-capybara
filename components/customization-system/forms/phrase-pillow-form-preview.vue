@@ -123,6 +123,7 @@ import { SfHeading } from '@storefront-ui/vue';
 
 import config from 'config';
 import { getThumbnailPath } from '@vue-storefront/core/helpers';
+import i18n from '@vue-storefront/core/i18n';
 import {
   Customization,
   CustomizationOptionValue,
@@ -371,6 +372,13 @@ function useImagesProcessing (
   const backPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
   const frontPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
 
+  const isTemplateLoading = computed<boolean>(() => {
+    // TODO: temporary - current TS version don't handle `value` type right in this case
+    return [(frontPreview as any).value, (backPreview as any).value].some(
+      (preview) => !!preview?.isLoading
+    );
+  });
+
   async function getProcessedImageUploadCustomizationStateItem (): Promise<{
     customizationId: string,
     value: CustomizationOptionValue
@@ -388,6 +396,12 @@ function useImagesProcessing (
       throw new Error('Unable to get preview elements!');
     }
 
+    // A template that still fails to load has no SVG, which is reported below
+    await Promise.allSettled([
+      (backPreview as any).value.retryFailedLoad(),
+      (frontPreview as any).value.retryFailedLoad()
+    ]);
+
     // TODO: temporary - current TS version don't handle `value` type right in this case
     const image = await (backgroundEditor as any).value.getCroppedBackground();
     if (!image) {
@@ -404,7 +418,9 @@ function useImagesProcessing (
     );
 
     if (!backSvg || !frontSvg) {
-      throw new Error('Unable to get vector images for conversion!');
+      throw new Error(
+        i18n.t('We could not load the pillow design. Please try again or choose another design.').toString()
+      );
     }
 
     const backDesignBlob = new Blob([backSvg], { type: 'image/svg+xml' });
@@ -443,7 +459,8 @@ function useImagesProcessing (
   return {
     backPreview,
     frontPreview,
-    getProcessedImageUploadCustomizationStateItem
+    getProcessedImageUploadCustomizationStateItem,
+    isTemplateLoading
   };
 }
 
