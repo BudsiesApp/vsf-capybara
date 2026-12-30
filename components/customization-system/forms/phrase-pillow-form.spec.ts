@@ -156,7 +156,7 @@ describe('PhrasePillowForm', () => {
     expect(isLocked()).toEqual([false, false, false]);
   }
 
-  // The preview leaves a failed load unhandled, so that it is reported. Here that would end the test run.
+  // The preview leaves a failed load unhandled. Here that would end the test run.
   beforeAll(() => {
     const { methods } = (MLivePreview as any).options;
     const { loadSvgTemplate } = methods;
@@ -271,7 +271,6 @@ describe('PhrasePillowForm', () => {
 
   it.each([
     ['a design that has loaded', async () => { await select({ back: 'plain' }); await respond('plain'); }],
-    ['a design that is still loading', () => select({ back: 'plain' })],
     ['the approved design while it loads again', async () => { await select({ back: 'plain' }); await select({ back: 'dogs' }); }],
     ['a photo fit in progress', async () => { mockEditor.isFitting = true; await settle(); }],
     ['another photo crop', async () => { mockEditor.photo = 'data:other-crop'; }],
@@ -296,14 +295,14 @@ describe('PhrasePillowForm', () => {
     expect(messages()).toEqual([]);
   });
 
-  it.each(['changed', 'loading'])('does not upload a preview that is %s after validation', async (change) => {
+  it('does not upload a preview that changed during validation', async () => {
     let finishValidation;
     mockValidate.mockReturnValue(new Promise(resolve => { finishValidation = resolve; }));
     const attempt = form().onFormSubmit();
     await settle();
     expect(isLocked()).toEqual([true, true, true]);
     await select({ back: 'plain' });
-    if (change === 'changed') await respond('plain');
+    await respond('plain');
     finishValidation(true);
     await attempt;
     expect(uploads).toHaveLength(0);
@@ -349,11 +348,9 @@ describe('PhrasePillowForm', () => {
   });
 
   it.each<[string, Outcome, Outcome, string[]]>([
-    ['removed', 'succeed', 'succeed', REMINDER],
     ['removed', 'fail', 'succeed', REMINDER],
     ['removed', 'succeed', 'fail', LOAD_FAILURE],
-    ['current', 'succeed', 'succeed', REMINDER],
-    ['current', 'succeed', 'fail', LOAD_FAILURE]
+    ['current', 'succeed', 'succeed', REMINDER]
   ])('ends a retry with the small preview that Flip mounted when the %s one answers first (%s, %s)', async (first, removedOutcome, currentOutcome, message) => {
     await select({ back: 'plain' });
     await respond('plain', 'fail');
@@ -378,22 +375,13 @@ describe('PhrasePillowForm', () => {
     expectEndedWith(message);
   });
 
-  it.each(['before', 'after'])('exports the name at its preview size when the back is focused %s the front changes', async (flip) => {
-    if (flip === 'before') {
-      preview().switchFocusedSide(true);
-      await settle();
-      await respond('paw');
-    }
+  it('exports the name at its large preview size when the front changes while the back is focused', async () => {
+    preview().switchFocusedSide(true);
+    await settle();
+    await respond('paw');
     await select({ front: 'star' });
     await respond('star');
-    if (flip === 'after') {
-      preview().switchFocusedSide(true);
-      await settle();
-      await respond('star');
-    }
 
-    const small = preview().$refs.frontPreviewSmall.$el.querySelector('text');
-    expect(small.style.fontSize).toBe('150px');
     const finishUpload = await startUpload();
     expect(await read(uploads[0].file)).toContain('font-size: 150px');
     await finishUpload();

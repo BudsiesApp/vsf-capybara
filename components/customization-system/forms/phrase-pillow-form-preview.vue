@@ -414,9 +414,7 @@ function useImagesProcessing (
   async function retryFailedTemplates (): Promise<boolean> {
     const templatesSettled = waitForTemplates();
 
-    void Promise.allSettled(
-      getMountedPreviews().map((preview) => preview.retryFailedLoad())
-    );
+    getMountedPreviews().forEach((preview) => preview.retryFailedLoad());
     await templatesSettled;
 
     return !hasFailedTemplate.value;
@@ -433,14 +431,15 @@ function useImagesProcessing (
   }
 
   async function isArtworkSourceCurrent (source: ArtworkSource): Promise<boolean> {
-    const isCurrent = () => !isPreviewBusy.value &&
-      !hasFailedTemplate.value &&
-      artworkInputs.value === source.inputs;
-
     // Let a design change that has just happened reach the previews
     await nextTick();
 
-    return isCurrent() && await getCroppedPhoto() === source.photo && isCurrent();
+    const photo = await getCroppedPhoto();
+
+    return !isPreviewBusy.value &&
+      !hasFailedTemplate.value &&
+      artworkInputs.value === source.inputs &&
+      photo === source.photo;
   }
 
   async function uploadArtwork ({ photo }: ArtworkSource): Promise<{

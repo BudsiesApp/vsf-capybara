@@ -307,13 +307,10 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
         }
       }
     },
-    async retryFailedLoad (): Promise<void> {
-      if (!this.isLoadFailed) {
-        return;
+    retryFailedLoad (): void {
+      if (this.isLoadFailed) {
+        void this.loadSvgTemplate();
       }
-
-      await this.loadSvgTemplate();
-      await this.$nextTick();
     }
   },
   updated (): void {
@@ -324,7 +321,6 @@ export default (Vue as VueConstructor<Vue & InjectedServices>).extend({
     designSku: {
       handler () {
         if (!this.designSku) {
-          this.lastLoadId++;
           this.previewContent = undefined;
           return;
         }
