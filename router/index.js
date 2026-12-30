@@ -1,5 +1,9 @@
 import { PageName } from 'theme/pages/page-name';
 import { LayoutType } from 'theme/helpers/use-product-form-layout';
+import { formatQueryList } from '@vue-storefront/core/helpers/query-list';
+import { readCustomizationRouteQuery } from 'src/modules/customization-system/helpers/customization-query';
+import { buildUrlRewriteDestination } from 'src/modules/url-rewrite/helpers/build-url-rewrite-destination';
+import queryString from 'query-string';
 
 const ErrorPage = () =>
   import(/* webpackChunkName: "vsf-error" */ 'theme/pages/Error');
@@ -92,19 +96,19 @@ let routes = [
     name: 'url-rewrite',
     path: '/stub',
     beforeEnter: (to, from, next) => {
-      next(to.params.targetPath);
+      next(buildUrlRewriteDestination(to.params.targetPath, queryString.stringify(to.query)));
     }
   },
   {
     name: 'pillowSideDesign-product-redirect',
     path: '/p/phraseBudsies:parentSku?/:slug?/',
-    redirect: (route) => ({
-      name: 'phrase-pillow-customize',
-      query: {
-        back_design: route.query.back_design,
-        front_design: 'phraseBudsies' + route.params.parentSku
-      }
-    })
+    redirect: (route) => {
+      const customization = [
+        ['front_design', `phraseBudsies${route.params.parentSku}`],
+        ...readCustomizationRouteQuery(route.query).filter(([option]) => option !== 'front_design')
+      ];
+      return { name: 'phrase-pillow-customize', query: { customization: formatQueryList(customization) } };
+    }
   },
   {
     path: '/authenticate/',
@@ -399,7 +403,6 @@ let routes = [
     component: CustomizableProduct,
     props: route => ({
       sku: 'customPrintedSocks_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })
@@ -419,7 +422,6 @@ let routes = [
     component: CustomizableProduct,
     props: route => ({
       sku: 'customPrintedMasks_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })
@@ -438,7 +440,6 @@ let routes = [
     component: CustomizableProduct,
     props: route => ({
       sku: 'customPrintedKeychains_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })
@@ -507,8 +508,7 @@ let routes = [
     component: CustomizableProduct,
     props: (route) => ({
       sku: 'customCutOutBlankets_bundle',
-      existingPlushieId: route.query.existingPlushieId,
-      productDesign: route.query.product_design
+      existingPlushieId: route.query.existingPlushieId
     })
   },
   {
@@ -751,7 +751,6 @@ let routes = [
     component: CustomizableProduct,
     props: (route) => ({
       sku: 'customPajamas_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })
@@ -762,7 +761,6 @@ let routes = [
     component: CustomizableProduct,
     props: (route) => ({
       sku: 'customTumblers_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId
     })
   },
@@ -779,7 +777,6 @@ let routes = [
     component: CustomizableProduct,
     props: (route) => ({
       sku: 'customGolfShirts_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })
@@ -820,7 +817,6 @@ let routes = [
     component: CustomizableProduct,
     props: route => ({
       sku: 'customCartoonPillows_bundle',
-      productDesign: route.query.product_design,
       existingPlushieId: route.query.existingPlushieId,
       layout: 'with-images-gallery'
     })

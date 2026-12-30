@@ -496,7 +496,8 @@ export default defineComponent({
       customizationOptionValue,
       currentProduct,
       mergeCustomizationState,
-      removeUnavailableOptionValues
+      removeUnavailableOptionValues,
+      updateCustomizationOptionValue
     );
 
     const showProductTypeChooseStep = computed<boolean>(() => {
