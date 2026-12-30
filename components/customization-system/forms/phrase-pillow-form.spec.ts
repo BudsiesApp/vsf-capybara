@@ -369,7 +369,7 @@ describe('PhrasePillowForm', () => {
   });
 
   it('shows a cart error and unlocks the form', async () => {
-    mockAddToCart.mockRejectedValue('out of stock');
+    mockAddToCart.mockRejectedValue(new Error('out of stock'));
     const finishUpload = await startUpload();
     await finishUpload();
     expect(messages()).toEqual([['danger', 'out of stock']]);
