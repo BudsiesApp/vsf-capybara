@@ -13,28 +13,54 @@ jest.mock('@vue-storefront/core/modules/cart/helpers', () => ({
 const localVue = createLocalVue();
 localVue.use(Vuex);
 
-it('shows the translated cart-lost message when adding fails', async () => {
-  const message = 'Your cart is no longer available. Please add your items again.';
-  const addItem = jest.fn().mockRejectedValue(new ServerError(message));
-  const notify = jest.fn();
+function mountButton (addItem: jest.Mock, notify: jest.Mock) {
   const store = new Vuex.Store({
     modules: {
-      cart: { namespaced: true, getters: { getIsAdding: () => false }, actions: { addItem } },
+      cart: { namespaced: true, getters: { isCartLocked: () => false }, actions: { addItem } },
       notification: { namespaced: true, actions: { spawnNotification: notify } }
     }
   });
-  const wrapper = mount(AAddToCart, {
+
+  return mount(AAddToCart, {
     localVue,
     store,
     propsData: { product: { sku: 'collar' } },
     mocks: { $t: (text: string) => text }
   });
+}
+
+const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+
+it('gives no feedback until the add is confirmed', async () => {
+  let confirm!: (result: unknown) => void;
+  const addItem = jest.fn(() => new Promise(resolve => { confirm = resolve; }));
+  const notify = jest.fn();
+  const wrapper = mountButton(addItem, notify);
 
   await wrapper.find('button').trigger('click');
-  await new Promise(resolve => setTimeout(resolve, 0));
+  await flush();
 
-  expect(notify).toHaveBeenCalledWith(expect.anything(), {
-    type: 'danger', message, timeToLive: 10000
-  });
+  expect(notify).not.toHaveBeenCalled();
+
+  confirm({ clientNotifications: [{ message: 'Product has been added to the cart!' }], savedItem: {} });
+  await flush();
+
+  expect(notify.mock.calls.map(([, notification]) => notification.message))
+    .toEqual(['Product has been added to the cart!']);
+  wrapper.destroy();
+});
+
+it.each([
+  'Your cart is no longer available. Please add your items again.',
+  'Something went wrong. Please try again.'
+])('shows only the error when adding fails: %s', async (message) => {
+  const notify = jest.fn();
+  const wrapper = mountButton(jest.fn().mockRejectedValue(new ServerError(message)), notify);
+
+  await wrapper.find('button').trigger('click');
+  await flush();
+
+  expect(notify.mock.calls.map(([, notification]) => notification))
+    .toEqual([{ type: 'danger', message, timeToLive: 10000 }]);
   wrapper.destroy();
 });

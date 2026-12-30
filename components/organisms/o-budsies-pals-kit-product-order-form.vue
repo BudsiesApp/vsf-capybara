@@ -50,7 +50,7 @@
 
           <SfButton
             class="_button"
-            :disabled="isSubmitting"
+            :disabled="isSubmitting || isCartLocked"
             @click.prevent="passes(() => onSubmit())"
           >
             {{ $t('Purchase') }}
@@ -76,9 +76,12 @@ import Product from '@vue-storefront/core/modules/catalog/types/Product';
 import { PRODUCT_SET_CUSTOM_OPTION } from '@vue-storefront/core/modules/catalog/store/product/mutation-types';
 import { Hospital } from 'src/modules/budsies';
 
+import { assertProductAdded } from 'theme/helpers/assert-product-added.function';
 import AProductPrice from 'theme/components/atoms/a-product-price.vue';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 import { CustomOption } from 'core/modules/catalog/types/CustomOption';
+import { Logger } from '@vue-storefront/core/lib/logger';
+import i18n from '@vue-storefront/i18n';
 
 extend('required', {
   ...required,
@@ -115,6 +118,9 @@ export default Vue.extend({
     }
   },
   computed: {
+    isCartLocked (): boolean {
+      return this.$store.getters['cart/isCartLocked'];
+    },
     hospitalCustomOption (): CustomOption | undefined {
       return this.product.custom_options?.find(
         (option) => option.title.toLowerCase() === hospitalCustomOptionTitle
@@ -138,17 +144,27 @@ export default Vue.extend({
           }
         );
 
-        await this.$store.dispatch('cart/addItem', {
+        const addResult = await this.$store.dispatch('cart/addItem', {
           productToAdd: Object.assign({}, this.product, {
             qty: this.quantity
           })
         });
+
+        assertProductAdded(addResult);
 
         this.$router.push({
           name: 'cross-sells',
           params: {
             parentSku: this.product.sku
           }
+        });
+      } catch (error) {
+        Logger.error(error, 'budsies')();
+
+        this.$store.dispatch('notification/spawnNotification', {
+          type: 'danger',
+          message: (error as Error).message,
+          action1: { label: i18n.t('OK') }
         });
       } finally {
         this.isSubmitting = false;

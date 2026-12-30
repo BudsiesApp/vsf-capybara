@@ -17,6 +17,7 @@ jest.mock('src/modules/customization-system', () => ({
 jest.mock('src/modules/customization-system/helpers/get-customization-id-by-option-value-id', () => ({
   getCustomizationIdByOptionValueId: (_, id) => id === 'known' ? 'customization' : undefined
 }));
+jest.mock('src/modules/shared', () => ({ ServerError: class extends Error {} }));
 jest.mock('theme/helpers/use-add-to-cart', () => ({ useAddToCart: () => ({ addToCartHandler: mockAddToCart }) }));
 
 // The first item has no product details, because its product lookup failed
@@ -76,7 +77,7 @@ describe('ExtraChargePurchase', () => {
   it('replaces the matching item and opens the cart after a successful lookup', async () => {
     const { cartWrites, dispatch, replace } = await open();
     expect(cartWrites).toBe(2);
-    expect(dispatch).toHaveBeenCalledWith('cart/removeItem', { product: cartItems[0], removeByParentSku: false });
+    expect(dispatch).toHaveBeenCalledWith('cart/removeItem', { product: cartItems[0] });
     expect(dispatch.mock.calls.filter(([action]) => action === 'product/loadProduct')).toHaveLength(1);
     expect(replace).toHaveBeenCalledWith({ name: 'detailed-cart' });
   });

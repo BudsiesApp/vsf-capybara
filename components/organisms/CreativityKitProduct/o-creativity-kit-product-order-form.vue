@@ -25,7 +25,7 @@
         <SfButton
           class="_add-to-cart color-primary"
           type="submit"
-          :disabled="isSubmitting"
+          :disabled="isSubmitting || isCartLocked"
         >
           {{ $t('Add to Cart') }}
         </SfButton>
@@ -54,6 +54,7 @@ import * as catalogTypes from '@vue-storefront/core/modules/catalog/store/produc
 import i18n from '@vue-storefront/i18n';
 import { PriceHelper, ServerError } from 'src/modules/shared';
 
+import { assertProductAdded } from 'theme/helpers/assert-product-added.function';
 import ACustomProductQuantity from 'theme/components/atoms/a-custom-product-quantity.vue';
 
 import MCreativityKitFormOption, { CreativityKitFormOption } from './m-creativity-kit-form-option.vue';
@@ -94,6 +95,9 @@ export default Vue.extend({
     }
   },
   computed: {
+    isCartLocked (): boolean {
+      return this.$store.getters['cart/isCartLocked'];
+    },
     productPriceDictionary (): Record<string, PriceHelper.ProductPrice> {
       return this.$store.getters[PRODUCT_PRICE_DICTIONARY];
     },
@@ -207,11 +211,13 @@ export default Vue.extend({
 
       try {
         try {
-          await this.$store.dispatch('cart/addItem', {
+          const addResult = await this.$store.dispatch('cart/addItem', {
             productToAdd: Object.assign({}, this.product, {
               qty: this.quantity
             })
           });
+
+          assertProductAdded(addResult);
         } catch (error) {
           if (error instanceof ServerError) {
             throw error;
@@ -224,7 +230,7 @@ export default Vue.extend({
       } catch (error) {
         Logger.error(error, 'budsies')();
 
-        this.onFailure('Unexpected error: ' + error);
+        this.onFailure((error as Error).message);
       } finally {
         this.isSubmitting = false;
       }
