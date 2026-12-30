@@ -20,7 +20,7 @@
             >
 
             <MLivePreview
-              :source="frontPreview"
+              :source-preview="frontPreview"
               :template-fetch-url="svgPath"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
@@ -37,7 +37,7 @@
             v-if="!isCustomizerPreviewBackSideFocused"
           >
             <MLivePreview
-              :source="backPreview"
+              :source-preview="backPreview"
               :template-fetch-url="svgPath"
               :accent-color="accentColor"
               :custom-text-values="customTextValues"
@@ -369,7 +369,6 @@ function useImagesProcessing (
   const backPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
   const frontPreview = ref<InstanceType<typeof MLivePreview> | null>(null);
 
-  // TODO: temporary - current TS version don't handle `value` type right in this case
   const isPreviewUnfinished = computed<boolean>(() => {
     return !!(backgroundEditor as any).value?.isFitting ||
       [(frontPreview as any).value, (backPreview as any).value].some(
