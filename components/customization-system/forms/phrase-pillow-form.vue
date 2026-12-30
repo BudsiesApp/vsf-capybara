@@ -297,7 +297,8 @@ export default defineComponent({
       customizationOptionValue,
       product,
       mergeCustomizationState,
-      removeUnavailableOptionValues
+      removeUnavailableOptionValues,
+      updateCustomizationOptionValue
     );
 
     const { removePreservedState, restorationSettled } =
